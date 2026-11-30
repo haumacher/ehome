@@ -7,6 +7,8 @@ import java.io.ByteArrayInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -162,6 +164,9 @@ public class Importer {
 	private Set<String> _manufacturers = new LinkedHashSet<>();
 
 	private BufferingI18NLog _messages = new BufferingI18NLog();
+
+	/** The encoding of the names of the entries of the archive being imported, see {@link #names}. */
+	private Charset _names = StandardCharsets.UTF_8;
 
 	/**
 	 * The size limit of a file of a manufacturer's baggage, see {@link #setBaggageSizeLimit(long)}.
@@ -325,7 +330,7 @@ public class Importer {
 			throws XMLStreamException, IOException, KnowledgeBaseException {
 		BaggageImport baggage = new BaggageImport(_baggageSizeLimit);
 		try (InputStream in = source.open()) {
-			ZipInputStream zip = new ZipInputStream(in);
+			ZipInputStream zip = new ZipInputStream(in, _names);
 			FilterInputStream entryIn = entryStream(zip);
 			Handler handler = _configured;
 			String last = null;
@@ -358,7 +363,7 @@ public class Importer {
 		}
 
 		try (InputStream in = source.open()) {
-			ZipInputStream zip = new ZipInputStream(in);
+			ZipInputStream zip = new ZipInputStream(in, _names);
 			FilterInputStream entryIn = entryStream(zip);
 			String last = null;
 			ZipEntry entry;
@@ -1173,7 +1178,17 @@ public class Importer {
 	 * A source of an archive that can be read once (a project file is read in one pass).
 	 */
 	private static ArchiveSource source(InputStream in) {
-		return () -> in;
+		return new ArchiveSource() {
+			@Override
+			public InputStream open() {
+				return in;
+			}
+
+			@Override
+			public boolean isRepeatable() {
+				return false;
+			}
+		};
 	}
 
 	/**
@@ -1194,12 +1209,37 @@ public class Importer {
 		 */
 		InputStream open() throws IOException;
 
+		/**
+		 * Whether the archive can be opened more than once.
+		 */
+		default boolean isRepeatable() {
+			return true;
+		}
+
+	}
+
+	/**
+	 * The encoding of the names of the archive's entries not marked as UTF-8 (see
+	 * {@link ArchiveContents#names(InputStream)}); UTF-8 for an archive that can be read only once
+	 * and whose contents were not read beforehand.
+	 */
+	private static Charset names(ArchiveSource source, ArchiveContents contents) throws IOException {
+		if (contents != null) {
+			return contents.getNames();
+		}
+		if (!source.isRepeatable()) {
+			return StandardCharsets.UTF_8;
+		}
+		try (InputStream in = source.open()) {
+			return ArchiveContents.names(in);
+		}
 	}
 
 	private void importStream(ArchiveSource source, boolean productData, ArchiveContents contents,
 			ImportProgress progress, ImportSteps steps)
 			throws IOException, XMLStreamException, ConfigurationException {
 		_messages = new BufferingI18NLog();
+		_names = names(source, contents);
 		_progress = progress == ImportProgress.NONE
 			? new EntryProgress(progress, 0, 0, Set.of())
 			: new EntryProgress(progress, contents == null ? 0 : contents.getEntries(),
@@ -1229,7 +1269,7 @@ public class Importer {
 				importProducts(source, importContext, steps);
 			} else {
 				try (InputStream in = source.open()) {
-					importProject(new ZipInputStream(in), importContext, contents);
+					importProject(new ZipInputStream(in, _names), importContext, contents);
 				}
 			}
 			// Reported at the end of each program already; none is left unless a parameter lies

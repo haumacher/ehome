@@ -3,13 +3,17 @@
  */
 package de.haumacher.ehome.importer;
 
+import java.io.ByteArrayInputStream;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
 import java.util.zip.ZipInputStream;
 
 import javax.xml.stream.XMLStreamConstants;
@@ -44,12 +48,51 @@ public final class ArchiveContents {
 
 	private final boolean _hasProject;
 
+	private final Charset _names;
+
+	/**
+	 * The encoding of the ZIP format for the names of entries without the flag saying UTF-8 (IBM
+	 * 437), in which ETS writes them in some product files (MDT names a picture
+	 * <code>TW_2Kanäle_75%.PNG</code> so).
+	 */
+	static final Charset IBM437 = Charset.forName("IBM437");
+
 	private ArchiveContents(int entries, int programs, Map<String, Map<String, byte[]>> projectArchives,
-			boolean hasProject) {
+			boolean hasProject, Charset names) {
 		_entries = entries;
 		_programs = programs;
 		_projectArchives = Collections.unmodifiableMap(projectArchives);
 		_hasProject = hasProject;
+		_names = names;
+	}
+
+	/**
+	 * The encoding of the names of the archive's entries that are not marked as UTF-8, see
+	 * {@link #names(InputStream)}.
+	 */
+	public Charset getNames() {
+		return _names;
+	}
+
+	/**
+	 * The encoding of the names of the entries of the archive in the given stream that are not marked
+	 * as UTF-8: UTF-8 if all of them are UTF-8, the encoding of the ZIP format (IBM 437) otherwise.
+	 * An entry marked as UTF-8 is read as UTF-8 in either case.
+	 */
+	public static Charset names(InputStream in) throws IOException {
+		ZipInputStream zip = new ZipInputStream(in, StandardCharsets.UTF_8);
+		try {
+			while (zip.getNextEntry() != null) {
+				// Only the names are read.
+			}
+			return StandardCharsets.UTF_8;
+		} catch (IllegalArgumentException ex) {
+			// The JDK refuses a name that is no UTF-8 with this exception.
+			return IBM437;
+		} catch (ZipException ex) {
+			// No archive, or one that cannot be read: the import refuses it with its reason.
+			return StandardCharsets.UTF_8;
+		}
 	}
 
 	/**
@@ -104,7 +147,9 @@ public final class ArchiveContents {
 	 */
 	public static ArchiveContents read(InputStream in, String password, boolean productData)
 			throws IOException, XMLStreamException {
-		ZipInputStream zip = new ZipInputStream(in);
+		byte[] content = in.readAllBytes();
+		Charset names = names(new ByteArrayInputStream(content));
+		ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(content), names);
 		FilterInputStream entryIn = new FilterInputStream(zip) {
 			@Override
 			public void close() {
@@ -147,7 +192,7 @@ public final class ArchiveContents {
 				}
 			}
 		}
-		return new ArchiveContents(entries, programs, projectArchives, hasProject);
+		return new ArchiveContents(entries, programs, projectArchives, hasProject, names);
 	}
 
 	/**
