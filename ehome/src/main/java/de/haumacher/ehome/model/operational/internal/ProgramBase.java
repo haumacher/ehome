@@ -214,6 +214,15 @@ public interface ProgramBase extends de.haumacher.ehome.model.operational.Config
 	String LOAD_PROCEDURES_ATTR = "loadProcedures";
 
 	/**
+	 * Part <code>loadSwitchesRead</code> of <code>Program</code>
+	 * 
+	 * <p>
+	 * Declared as <code>tl.core:Boolean</code> in configuration.
+	 * </p>
+	 */
+	String LOAD_SWITCHES_READ_ATTR = "loadSwitchesRead";
+
+	/**
 	 * Part <code>locations</code> of <code>Program</code>
 	 * 
 	 * <p>
@@ -923,6 +932,20 @@ public interface ProgramBase extends de.haumacher.ehome.model.operational.Config
 	 */
 	default void removeLoadProcedure(de.haumacher.ehome.model.operational.LoadProcedure oldValue) {
 		tRemoveByName(LOAD_PROCEDURES_ATTR, oldValue);
+	}
+
+	/**
+	 * Getter for part {@link #LOAD_SWITCHES_READ_ATTR}.
+	 */
+	default boolean getLoadSwitchesRead() {
+		return (Boolean) tValueByName(LOAD_SWITCHES_READ_ATTR);
+	}
+
+	/**
+	 * Setter for part {@link #LOAD_SWITCHES_READ_ATTR}.
+	 */
+	default void setLoadSwitchesRead(boolean newValue) {
+		tUpdateByName(LOAD_SWITCHES_READ_ATTR, newValue);
 	}
 
 	/**

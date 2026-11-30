@@ -37,6 +37,7 @@ import de.haumacher.ehome.programming.DeviceConfiguration;
 import de.haumacher.ehome.programming.DownloadImage;
 import de.haumacher.ehome.programming.DownloadImage.Block;
 import de.haumacher.ehome.programming.DownloadImage.PropertyWrite;
+import de.haumacher.ehome.programming.LoadProcedures;
 import de.haumacher.ehome.programming.ParameterEncoding;
 import de.haumacher.ehome.programming.PluginRequirements;
 import de.haumacher.ehome.modules.ModuleInstances;
@@ -51,7 +52,9 @@ import de.haumacher.ehome.modules.ModuleInstances;
  * (sub type <code>full</code>, else <code>all</code>), <code>MergedProcedure</code> the mask's with
  * each <code>Merge</code> step replaced by the program's procedures of that merge ID. Of the steps,
  * those apply whose <code>appliesTo</code> is empty, <code>auto</code>, <code>all</code>,
- * <code>full</code>, <code>fullpar</code> or <code>fullgrp</code>.
+ * <code>full</code>, <code>fullpar</code> or <code>fullgrp</code>. A switch among the steps (ETS:
+ * <code>choose</code>, haumacher/ehome #230) stands for the steps of its cases in effect for the device, at
+ * its place ({@link LoadProcedures}).
  * </p>
  *
  * <h2>Load controls</h2>
@@ -250,6 +253,9 @@ public class DownloadPlanner {
 	private MaskConfiguration _configuration;
 
 	private DownloadImage _image;
+
+	/** The configuration of the device deciding the switches among the steps, computed when one is met. */
+	private DeviceConfiguration _switchConfiguration;
 
 	private ResKey _procedureName;
 
@@ -602,7 +608,7 @@ public class DownloadPlanner {
 					return null;
 				}
 				_procedureName = I18NConstants.PROCEDURE_PRODUCT;
-				steps.addAll(procedure.getSteps());
+				steps.addAll(effective(procedure.getSteps()));
 				break;
 			}
 			case "MergedProcedure":
@@ -619,11 +625,11 @@ public class DownloadPlanner {
 				boolean merged = "MergedProcedure".equals(style);
 				_procedureName = (merged ? I18NConstants.PROCEDURE_MERGED__SCOPE_MASK : I18NConstants.PROCEDURE_DEFAULT__SCOPE_MASK)
 					.fill(name(procedure.getScope()), maskName());
-				for (LoadStep step : procedure.getSteps()) {
+				for (LoadStep step : effective(procedure.getSteps())) {
 					if (merged && "Merge".equals(step.getKind().getName())) {
 						for (LoadProcedure part : _program.getLoadProcedures()) {
 							if (Objects.equals(part.getMergeId(), step.getMergeId())) {
-								steps.addAll(part.getSteps());
+								steps.addAll(effective(part.getSteps()));
 							}
 						}
 					} else {
@@ -651,6 +657,21 @@ public class DownloadPlanner {
 			result.add(new Step(result.size() + 1, step));
 		}
 		return result;
+	}
+
+	/**
+	 * The steps the given ones of a procedure stand for in the download into the device: the steps of the
+	 * cases in effect for each switch among them (haumacher/ehome #230, {@link LoadProcedures}).
+	 */
+	private List<LoadStep> effective(List<? extends LoadStep> steps) {
+		return LoadProcedures.effective(steps, this::switchConfiguration);
+	}
+
+	private DeviceConfiguration switchConfiguration() {
+		if (_switchConfiguration == null) {
+			_switchConfiguration = new DeviceConfiguration(_device);
+		}
+		return _switchConfiguration;
 	}
 
 	private LoadProcedure programProcedure() {

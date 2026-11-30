@@ -469,6 +469,17 @@ allocation of the code segment AppliesTo "full", those of the object table (4400
 catalog sections get IDs and names of their own (M-0083_H-TEST.2E72-1, M-0083_H-TEST.2E73-1); the projects are
 named "TestPartialDownload" and "TestPartialSteps".
 
+TestLoadSwitches.knxproj (haumacher/ehome #230): a copy of samples/KNX-Testsystem.knxproj like TestPartialDownload,
+whose MDT actuator 1.3.5 runs an artificial program made from its program, marked as test data by its name ("TEST:
+Ladeschritte nach Parametern", M-0083_A-FF75-01-0000, application number 65397, version 1), whose load procedure has
+switches among its steps (choose/when in a LoadProcedure, as ETS 5 and 6 write them, here in the file of schema 11).
+After the CompareProp of the hardware type, a switch on "Send state" (P-5026_R-5026, values 0 to 3, default 1):
+when test="0 2" two delays of 30 and 31 ms, when test=">=3" a nested switch on "Manual control" (P-9_R-15, values
+0 to 2, default 0) with when test="!=0" a delay of 40 ms and a default case with one of 41 ms, and a default case
+with a delay of 32 ms. Before the Restart a switch on "Manual control" with when test="2" a delay of 20 ms only (no
+default case, the form of the MDT programs). The device 1.3.5 sets neither parameter. The hardware, its product and
+the catalog section get IDs and names of their own (M-0083_H-TEST.2E75-1); the project is named "TestLoadSwitches".
+
 TestModulePlacements.knxprod, TestModuleRepeats.knxprod and TestModuleBaseValue.knxprod: product files (the master
 data trimmed) with artificial programs of dynamic modules (haumacher/ehome #119), marked as test data by their names,
 for the tests of test.de.haumacher.ehome.modules; they replace product databases of manufacturers the tests used before.
@@ -3892,6 +3903,59 @@ write('src/test/fixtures/TestPartialSteps.knxproj',
     partial('FF73', 65395, 'Teil-Download mit Schritten', 'TestPartialSteps', True),
     rename=lambda name: name.replace('000C-21-83B5', 'FF73-01-0000'), source='samples/KNX-Testsystem.knxproj')
 
+
+# TestLoadSwitches.knxproj: switches among the steps of a load procedure (haumacher/ehome #230), see the module
+# comment.
+LOAD_SWITCH_PROGRAM = 'M-0083_A-FF75-01-0000'
+
+
+def load_switches(entry, xml):
+    ids = [
+        ('000C-21-83B5', 'FF75-01-0000'),
+        ('M-0083_H-3.2E13-2', 'M-0083_H-TEST.2E75-1'),
+        ('M-0083_CS-A.2001', 'M-0083_CS-TEST75'),
+    ]
+    name = 'Ladeschritte nach Parametern'
+    names = [
+        ('"Switching, Staircase 4fold AKK"', '"TEST: ' + name + ' (künstliche Testdaten)"'),
+        ('"Schalten, Treppenlicht 4fach AKK"', '"TEST: ' + name + ' (künstliche Testdaten)"'),
+        ('"AKK-0416.03 Switch Actuator 4fold, 2SU, 16A"', '"TEST ' + name + '"'),
+        ('"AKK-0416.03 Schaltaktor 4fach, 2TE, 16A"', '"TEST ' + name + '"'),
+        ('"Schaltaktor 4fach, 2TE, 230VAC, 16A"', '"TEST ' + name + '"'),
+        ('OrderNumber="AKK-0416.03"', 'OrderNumber="TEST-0075"'),
+    ]
+    for old, new in ids:
+        xml = xml.replace(old, new)
+    if entry == 'P-0563/Project.xml':
+        return replace_once(xml, '<ProjectInformation Name="KNX-Testsystem"', '<ProjectInformation Name="TestLoadSwitches"')
+    if not entry.startswith('M-0083/'):
+        return xml
+    for old, new in names:
+        xml = xml.replace(old, new)
+    if entry == 'M-0083/M-0083_A-000C-21-83B5.xml':
+        p = LOAD_SWITCH_PROGRAM
+        xml = replace_once(xml, 'ApplicationNumber="12" ApplicationVersion="33"', 'ApplicationNumber="65397" ApplicationVersion="1"')
+        nl = '\r\n                '
+        compare = '<LdCtrlCompareProp ObjIdx="0" PropId="78" InlineData="00000000030D00000000" />'
+        send_state = (nl + '<choose ParamRefId="' + p + '_P-5026_R-5026">'
+            + nl + '  <when test="0 2">' + nl + '    <LdCtrlDelay MilliSeconds="30" />' + nl + '    <LdCtrlDelay MilliSeconds="31" />'
+            + nl + '  </when>'
+            + nl + '  <when test="&gt;=3">' + nl + '    <choose ParamRefId="' + p + '_P-9_R-15">'
+            + nl + '      <when test="!=0">' + nl + '        <LdCtrlDelay MilliSeconds="40" />' + nl + '      </when>'
+            + nl + '      <when default="true">' + nl + '        <LdCtrlDelay MilliSeconds="41" />' + nl + '      </when>'
+            + nl + '    </choose>' + nl + '  </when>'
+            + nl + '  <when default="true">' + nl + '    <LdCtrlDelay MilliSeconds="32" />' + nl + '  </when>'
+            + nl + '</choose>')
+        xml = replace_once(xml, compare, compare + send_state)
+        manual = ('<choose ParamRefId="' + p + '_P-9_R-15">'
+            + nl + '  <when test="2">' + nl + '    <LdCtrlDelay MilliSeconds="20" />' + nl + '  </when>'
+            + nl + '</choose>' + nl)
+        xml = replace_once(xml, '<LdCtrlRestart />', manual + '<LdCtrlRestart />')
+    return xml
+
+
+write('src/test/fixtures/TestLoadSwitches.knxproj', load_switches,
+    rename=lambda name: name.replace('000C-21-83B5', 'FF75-01-0000'), source='samples/KNX-Testsystem.knxproj')
 
 # TestBcu2.knxproj: three artificial BCU 2 programs (see the module comment).
 BCU2_HARDWARE = 'M-0008_H-TEST.20BCU2-1'

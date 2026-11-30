@@ -753,7 +753,9 @@ class DownloadImageBuilder {
 		List<LoadProcedure> procedures = new ArrayList<>(program.getLoadProcedures());
 		procedures.addAll(mask.getProcedures(program));
 		for (LoadProcedure procedure : procedures) {
-			for (LoadStep step : procedure.getSteps()) {
+			// Of the program, also where no device is known (read-back): the first allocation of load state
+			// machine 1 in the order of the document, also in a case of a switch (haumacher/ehome #230).
+			for (LoadStep step : LoadProcedures.all(procedure.getSteps())) {
 				if (step.getKind() != null && "AbsSegment".equals(step.getKind().getName())
 					&& Objects.equals(step.getStateMachine(), 1)) {
 					Integer flags = step.getSegmentFlags();

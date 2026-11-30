@@ -275,8 +275,9 @@ public class Importer {
 				byte[] program = entryIn.readAllBytes();
 				_programFiles++;
 				scanModules(context, program);
-				importXml(context, handler, name, new ByteArrayInputStream(program));
 				ProgramFacts facts = new ProgramFacts(program);
+				markLoadSwitches(facts);
+				importXml(context, handler, name, new ByteArrayInputStream(program));
 				completeAssigns(facts);
 				completeButtons(facts);
 				completeRequirements(facts);
@@ -395,8 +396,9 @@ public class Importer {
 		try {
 			try (ImportContext context = newContext()) {
 				scanModules(context, content);
-				importXml(context, _configured, name, new ByteArrayInputStream(content));
 				ProgramFacts facts = new ProgramFacts(content);
+				markLoadSwitches(facts);
+				importXml(context, _configured, name, new ByteArrayInputStream(content));
 				completeAssigns(facts);
 				completeButtons(facts);
 				completeRequirements(facts);
@@ -504,6 +506,24 @@ public class Importer {
 					Logger.warn("Program '" + id + "' cannot be completed: " + ex.getMessage(), Importer.class);
 					_messages.log(Level.WARN, I18NConstants.WARN_MODULES_NOT_COMPLETED__PROGRAM.fill(id));
 				}
+			}
+		}
+	}
+
+	/**
+	 * Marks the switches among the steps of the load procedures (<code>choose</code>, haumacher/ehome #230) as
+	 * read for the known programs of the given program file an earlier import left without that mark, if the
+	 * file has no such switch: there is nothing to complete. A program whose file may have one stays unmarked
+	 * and has its load procedures read again by the import of the file ({@link CompleteModules}).
+	 */
+	private void markLoadSwitches(ProgramFacts facts) {
+		if (facts.scan().mayHaveLoadSwitches()) {
+			return;
+		}
+		for (String id : facts.scan().getProgramIds()) {
+			Program existing = existingProgram(id);
+			if (existing != null && !existing.getLoadSwitchesRead()) {
+				existing.setLoadSwitchesRead(true);
 			}
 		}
 	}

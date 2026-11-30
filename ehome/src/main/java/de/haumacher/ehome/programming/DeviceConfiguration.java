@@ -12,6 +12,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 import com.top_logic.basic.util.ResKey;
 import com.top_logic.model.TLClassifier;
@@ -1161,12 +1163,29 @@ public class DeviceConfiguration {
 	 * {@link #selectAll(Switch)}.
 	 */
 	public static List<Case> casesFor(Switch choice, String value) {
-		List<Case> result = new ArrayList<>(1);
-		Case fallback = null;
-		for (Case alternative : choice.getAlternatives()) {
-			if (alternative.getPattern() != null && matches(alternative.getPattern(), value)) {
+		return casesFor(choice.getAlternatives(), Case::getPattern, Case::getIsDefault, value);
+	}
+
+	/**
+	 * The cases among the given ones a value of their switch's input in ETS notation takes, in their order:
+	 * every case whose pattern matches the value, else the first default case; empty if none (see
+	 * {@link #selectAll(Switch)}). The one rule for the cases of the structure and those of a load procedure
+	 * (haumacher/ehome #230).
+	 *
+	 * @param pattern
+	 *        The pattern of a case (ETS: <code>when@test</code>), <code>null</code> for none.
+	 * @param isDefault
+	 *        Whether a case is the default case (ETS: <code>when@default</code>).
+	 */
+	public static <T> List<T> casesFor(List<? extends T> cases, Function<? super T, String> pattern,
+			Predicate<? super T> isDefault, String value) {
+		List<T> result = new ArrayList<>(1);
+		T fallback = null;
+		for (T alternative : cases) {
+			String test = pattern.apply(alternative);
+			if (test != null && matches(test, value)) {
 				result.add(alternative);
-			} else if (alternative.getIsDefault() && fallback == null) {
+			} else if (isDefault.test(alternative) && fallback == null) {
 				fallback = alternative;
 			}
 		}

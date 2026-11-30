@@ -145,6 +145,11 @@ public final class LoadStepKind {
 	public static final String SET_CONTROL_VARIABLE_CLASSIFIER = "SetControlVariable";
 
 	/**
+	 * Name of the classifier <code>Switch</code> in enumeration {@value #TYPE_NAME}.
+	 */
+	public static final String SWITCH_CLASSIFIER = "Switch";
+
+	/**
 	 * Name of the classifier <code>TaskCtrl1</code> in enumeration {@value #TYPE_NAME}.
 	 */
 	public static final String TASK_CTRL1_CLASSIFIER = "TaskCtrl1";
@@ -364,6 +369,13 @@ public final class LoadStepKind {
 	 */
 	public static com.top_logic.model.TLClassifier setControlVariableClassifier() {
 		return type().getClassifier(SET_CONTROL_VARIABLE_CLASSIFIER);
+	}
+
+	/**
+	 * Lookup the classifier {@value #SWITCH_CLASSIFIER} of enumeration {@value #TYPE_NAME}.
+	 */
+	public static com.top_logic.model.TLClassifier switchClassifier() {
+		return type().getClassifier(SWITCH_CLASSIFIER);
 	}
 
 	/**

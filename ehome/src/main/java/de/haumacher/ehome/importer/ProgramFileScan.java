@@ -11,7 +11,8 @@ import java.util.List;
 /**
  * What the completions of known programs ask of a program file before they read it, found in one pass
  * over its bytes (haumacher/ehome #213): which of the elements they complete it mentions, the IDs of
- * its application programs, and whether a channel may have a number that is not an integer.
+ * its application programs, whether a channel may have a number that is not an integer, and whether a load
+ * procedure may have a switch among its steps.
  *
  * <p>
  * A program file has megabytes. The completions read it (as XML, see <code>Importer.ProgramFacts</code>)
@@ -27,7 +28,8 @@ import java.util.List;
  * so a superset of the programs of the file. If an element name has a namespace prefix, or an
  * <code>ApplicationProgram</code> tag has no ID of plain characters, the IDs are not known
  * ({@link #getProgramIds()} is <code>null</code>). A channel number with a character reference counts
- * as one that may not be an integer.
+ * as one that may not be an integer. A <code>choose</code> between a start tag <code>LoadProcedures</code> and
+ * its end tag counts as a switch of a load procedure.
  * </p>
  */
 final class ProgramFileScan {
@@ -41,6 +43,10 @@ final class ProgramFileScan {
 	private static final byte[] EXTENSION = name("Extension");
 
 	private static final byte[] APPLICATION_PROGRAM = name("ApplicationProgram");
+
+	private static final byte[] LOAD_PROCEDURES = name("LoadProcedures");
+
+	private static final byte[] CHOOSE = name("choose");
 
 	private static final byte[] ID = name("Id");
 
@@ -65,6 +71,8 @@ final class ProgramFileScan {
 	private boolean _noManufacturerCheck;
 
 	private boolean _newCouplerStyle;
+
+	private boolean _loadSwitches;
 
 	private List<String> _programIds = new ArrayList<>();
 
@@ -128,6 +136,15 @@ final class ProgramFileScan {
 	}
 
 	/**
+	 * Whether a load procedure of the file may have a switch among its steps (<code>choose</code>,
+	 * haumacher/ehome #230); <code>true</code> also if the IDs of the file are not known (see
+	 * {@link #getProgramIds()}).
+	 */
+	boolean mayHaveLoadSwitches() {
+		return _loadSwitches || _programIds == null;
+	}
+
+	/**
 	 * Whether a channel of the file may have a number that is not an integer; <code>true</code> also
 	 * if the IDs of the file are not known (see {@link #getProgramIds()}).
 	 */
@@ -145,6 +162,7 @@ final class ProgramFileScan {
 
 	private void read(byte[] content) {
 		int length = content.length;
+		boolean inLoadProcedures = false;
 		for (int n = 0; n < length; n++) {
 			if (content[n] != '<') {
 				continue;
@@ -154,7 +172,18 @@ final class ProgramFileScan {
 				break;
 			}
 			byte first = content[nameStart];
-			if (first == '!' || first == '?' || first == '/') {
+			if (first == '/') {
+				int endStart = nameStart + 1;
+				int endEnd = endStart;
+				while (endEnd < length && !isNameEnd(content[endEnd])) {
+					endEnd++;
+				}
+				if (is(content, endStart, endEnd, LOAD_PROCEDURES)) {
+					inLoadProcedures = false;
+				}
+				continue;
+			}
+			if (first == '!' || first == '?') {
 				continue;
 			}
 			int nameEnd = nameStart;
@@ -165,7 +194,11 @@ final class ProgramFileScan {
 				nameEnd++;
 			}
 			boolean spaced = nameEnd < length && content[nameEnd] == ' ';
-			if (is(content, nameStart, nameEnd, ASSIGN)) {
+			if (is(content, nameStart, nameEnd, LOAD_PROCEDURES)) {
+				inLoadProcedures = true;
+			} else if (is(content, nameStart, nameEnd, CHOOSE)) {
+				_loadSwitches |= inLoadProcedures;
+			} else if (is(content, nameStart, nameEnd, ASSIGN)) {
 				_assigns |= spaced;
 			} else if (is(content, nameStart, nameEnd, BUTTON)) {
 				_buttons |= spaced;

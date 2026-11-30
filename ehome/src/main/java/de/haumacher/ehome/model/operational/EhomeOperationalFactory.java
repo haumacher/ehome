@@ -1169,6 +1169,14 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	public static final String SET_CONTROL_VARIABLE_LOAD_STEP_KIND_CLASSIFIER = LoadStepKind.SET_CONTROL_VARIABLE_CLASSIFIER;
 
 	/**
+	 * Name of the classifier <code>Switch</code> in enumeration <code>LoadStepKind</code>.
+	 * 
+	 * @deprecated Use {@link LoadStepKind#SWITCH_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String SWITCH_LOAD_STEP_KIND_CLASSIFIER = LoadStepKind.SWITCH_CLASSIFIER;
+
+	/**
 	 * Name of the classifier <code>TaskCtrl1</code> in enumeration <code>LoadStepKind</code>.
 	 * 
 	 * @deprecated Use {@link LoadStepKind#TASK_CTRL1_CLASSIFIER}.
@@ -2577,6 +2585,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup {@link Program#LOAD_SWITCHES_READ_ATTR} of {@link Program}.
+	 */
+	public static com.top_logic.model.TLProperty getLoadSwitchesReadProgramAttr() {
+		return (com.top_logic.model.TLProperty) getProgramType().getPart(Program.LOAD_SWITCHES_READ_ATTR);
+	}
+
+	/**
 	 * Lookup {@link Program#LOCATIONS_ATTR} of {@link Program}.
 	 */
 	public static com.top_logic.model.TLReference getLocationsProgramAttr() {
@@ -3417,6 +3432,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup {@link LoadStep#CASES_ATTR} of {@link LoadStep}.
+	 */
+	public static com.top_logic.model.TLReference getCasesLoadStepAttr() {
+		return (com.top_logic.model.TLReference) getLoadStepType().getPart(LoadStep.CASES_ATTR);
+	}
+
+	/**
 	 * Lookup {@link LoadStep#CHANNEL_NUMBER_ATTR} of {@link LoadStep}.
 	 */
 	public static com.top_logic.model.TLProperty getChannelNumberLoadStepAttr() {
@@ -3477,6 +3499,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	public static com.top_logic.model.TLProperty getInlineDataLoadStepAttr() {
 		return (com.top_logic.model.TLProperty) getLoadStepType().getPart(LoadStep.INLINE_DATA_ATTR);
+	}
+
+	/**
+	 * Lookup {@link LoadStep#INPUT_ATTR} of {@link LoadStep}.
+	 */
+	public static com.top_logic.model.TLReference getInputLoadStepAttr() {
+		return (com.top_logic.model.TLReference) getLoadStepType().getPart(LoadStep.INPUT_ATTR);
 	}
 
 	/**
@@ -3687,6 +3716,34 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	public static com.top_logic.model.TLProperty getWriteLevelLoadStepAttr() {
 		return (com.top_logic.model.TLProperty) getLoadStepType().getPart(LoadStep.WRITE_LEVEL_ATTR);
+	}
+
+	/**
+	 * Lookup {@link LoadCase} type.
+	 */
+	public static com.top_logic.model.TLClass getLoadCaseType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_OPERATIONAL_MODULE).getType(LoadCase.LOAD_CASE_TYPE);
+	}
+
+	/**
+	 * Lookup {@link LoadCase#IS_DEFAULT_ATTR} of {@link LoadCase}.
+	 */
+	public static com.top_logic.model.TLProperty getIsDefaultLoadCaseAttr() {
+		return (com.top_logic.model.TLProperty) getLoadCaseType().getPart(LoadCase.IS_DEFAULT_ATTR);
+	}
+
+	/**
+	 * Lookup {@link LoadCase#PATTERN_ATTR} of {@link LoadCase}.
+	 */
+	public static com.top_logic.model.TLProperty getPatternLoadCaseAttr() {
+		return (com.top_logic.model.TLProperty) getLoadCaseType().getPart(LoadCase.PATTERN_ATTR);
+	}
+
+	/**
+	 * Lookup {@link LoadCase#STEPS_ATTR} of {@link LoadCase}.
+	 */
+	public static com.top_logic.model.TLReference getStepsLoadCaseAttr() {
+		return (com.top_logic.model.TLReference) getLoadCaseType().getPart(LoadCase.STEPS_ATTR);
 	}
 
 	/**
@@ -5453,6 +5510,16 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup classifier <code>Switch</code> of enumeration <code>LoadStepKind</code>.
+	 * 
+	 * @deprecated Use {@link LoadStepKind#switchClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getSwitchLoadStepKindClassifier() {
+		return LoadStepKind.switchClassifier();
+	}
+
+	/**
 	 * Lookup classifier <code>TaskCtrl1</code> of enumeration <code>LoadStepKind</code>.
 	 * 
 	 * @deprecated Use {@link LoadStepKind#taskCtrl1Classifier()}.
@@ -6253,6 +6320,22 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	public static final String KO_NAME_LOAD_STEP = de.haumacher.ehome.model.operational.internal.LoadStepBase.TABLE_NAME;
 
 	/**
+	 * Name of type <code>LoadCase</code> in module {@link #EHOME_OPERATIONAL_MODULE}.
+	 * 
+	 * @deprecated Use {@link LoadCase#LOAD_CASE_TYPE}.
+	 */
+	@Deprecated
+	public static final String LOAD_CASE_NODE = LoadCase.LOAD_CASE_TYPE;
+
+	/**
+	 * Storage table name of {@link #LOAD_CASE_NODE} objects.
+	 * 
+	 * @deprecated Use {@link de.haumacher.ehome.model.operational.internal.LoadCaseBase#TABLE_NAME}.
+	 */
+	@Deprecated
+	public static final String KO_NAME_LOAD_CASE = de.haumacher.ehome.model.operational.internal.LoadCaseBase.TABLE_NAME;
+
+	/**
 	 * Name of type <code>MaskVersions</code> in module {@link #EHOME_OPERATIONAL_MODULE}.
 	 * 
 	 * @deprecated Use {@link MaskVersions#MASK_VERSIONS_TYPE}.
@@ -6988,6 +7071,20 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	public final LoadStep createLoadStep() {
 		return createLoadStep(null);
+	}
+
+	/**
+	 * Create an instance of {@link LoadCase} type.
+	 */
+	public final LoadCase createLoadCase(com.top_logic.model.TLObject context) {
+		return (LoadCase) createObject(getLoadCaseType(), context);
+	}
+
+	/**
+	 * Create an instance of {@link LoadCase} type.
+	 */
+	public final LoadCase createLoadCase() {
+		return createLoadCase(null);
 	}
 
 	/**

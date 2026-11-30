@@ -296,6 +296,7 @@
 																									<object model-type="ehome.operational:LoadStep" id="load-step">
 																										<linking>
 																											<list-linking name="ehome.operational:LoadProcedure#steps"/>
+																											<list-linking name="ehome.operational:LoadCase#steps"/>
 																										</linking>
 
 																										<property name="appliesTo" xml-attribute="AppliesTo">
@@ -548,6 +549,39 @@
 																								<chain>
 																									<ref handler-id="load-step"/>
 																									<assign target-var="scope" property="kind" value="`ehome.operational:LoadStepKind#MasterReset`"/>
+																								</chain>
+																							</tag>
+																							<!--
+																								A switch on a parameter among the steps (ETS 5 and 6, haumacher/ehome #230): a step of the kind Switch whose
+																								cases hold steps, nested switches too; a download takes the steps of the cases in effect for the device
+																								(de.haumacher.ehome.programming.LoadProcedures).
+																							-->
+																							<tag name="choose">
+																								<chain>
+																									<object model-type="ehome.operational:LoadStep">
+																										<linking>
+																											<list-linking name="ehome.operational:LoadProcedure#steps"/>
+																											<list-linking name="ehome.operational:LoadCase#steps"/>
+																										</linking>
+
+																										<reference name="input" id-attribute="ParamRefId"/>
+
+																										<dispatch>
+																											<tag name="when">
+																												<object model-type="ehome.operational:LoadCase">
+																													<linking>
+																														<list-linking name="ehome.operational:LoadStep#cases"/>
+																													</linking>
+
+																													<property name="pattern" xml-attribute="test"/>
+																													<property name="isDefault" xml-attribute="default" format="de.haumacher.ehome.etsImport.importer.format.XmlBooleanFormat"/>
+
+																													<ref handler-id="load-steps"/>
+																												</object>
+																											</tag>
+																										</dispatch>
+																									</object>
+																									<assign target-var="scope" property="kind" value="`ehome.operational:LoadStepKind#Switch`"/>
 																								</chain>
 																							</tag>
 																						</dispatch>
@@ -1524,7 +1558,7 @@
 																				</object>
 																			</tag>
 																			<tag name="LoadProcedures">
-																				<dispatch>
+																				<dispatch id="load-procedures">
 																					<tag name="LoadProcedure">
 																						<object model-type="ehome.operational:LoadProcedure">
 																							<linking>
@@ -1981,6 +2015,8 @@
 																<assign argument-var="this" property="assignsRead" value="p -> true"/>
 																<!-- Its buttons are read (also where it has none): an import of its file does not complete it (haumacher/ehome #158). -->
 																<assign argument-var="this" property="buttonsRead" value="p -> true"/>
+																<!-- The switches among the steps of its load procedures are read (also where it has none): an import of its file does not complete it (haumacher/ehome #230). -->
+																<assign argument-var="this" property="loadSwitchesRead" value="p -> true"/>
 																<!-- Its requirements of ETS are read (also where it has none): an import of its file does not complete it (haumacher/ehome #159). -->
 																<assign argument-var="this" property="requirementsRead" value="p -> true"/>
 																<!-- The program is read: the languages of its texts are recorded, the held-back warnings about the values of its parameters decided. -->
@@ -1995,6 +2031,7 @@
 																	<repeat><ref handler-id="repeat"/></repeat>
 																	<calculations><ref handler-id="calculations"/></calculations>
 																	<validations><ref handler-id="validations"/></validations>
+																	<load-procedures><ref handler-id="load-procedures"/></load-procedures>
 																	<known-program-texts>
 																		<ref handler-id="program-texts"/>
 																		<update-known>

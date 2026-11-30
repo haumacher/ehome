@@ -52,6 +52,15 @@ public interface LoadStepBase extends com.top_logic.model.TLObject {
 	String CALLBACK_ATTR = "callback";
 
 	/**
+	 * Part <code>cases</code> of <code>LoadStep</code>
+	 * 
+	 * <p>
+	 * Declared as <code>ehome.operational:LoadCase</code> in configuration.
+	 * </p>
+	 */
+	String CASES_ATTR = "cases";
+
+	/**
 	 * Part <code>channelNumber</code> of <code>LoadStep</code>
 	 * 
 	 * <p>
@@ -131,6 +140,15 @@ public interface LoadStepBase extends com.top_logic.model.TLObject {
 	 * </p>
 	 */
 	String INLINE_DATA_ATTR = "inlineData";
+
+	/**
+	 * Part <code>input</code> of <code>LoadStep</code>
+	 * 
+	 * <p>
+	 * Declared as <code>ehome.operational:ParameterView</code> in configuration.
+	 * </p>
+	 */
+	String INPUT_ATTR = "input";
 
 	/**
 	 * Part <code>kind</code> of <code>LoadStep</code>
@@ -464,6 +482,49 @@ public interface LoadStepBase extends com.top_logic.model.TLObject {
 	}
 
 	/**
+	 * Getter for part {@link #CASES_ATTR}.
+	 */
+	@SuppressWarnings("unchecked")
+	default java.util.List<? extends de.haumacher.ehome.model.operational.LoadCase> getCases() {
+		return (java.util.List<? extends de.haumacher.ehome.model.operational.LoadCase>) tValueByName(CASES_ATTR);
+	}
+
+	/**
+	 * Live view of the {@link #CASES_ATTR} part.
+	 * <p>
+	 * Changes to this {@link java.util.Collection} change directly the attribute value.
+	 * The caller has to take care of the transaction handling.
+	 * </p>
+	 */
+	default java.util.List<de.haumacher.ehome.model.operational.LoadCase> getCasesModifiable() {
+		com.top_logic.model.TLStructuredTypePart attribute = tType().getPart(CASES_ATTR);
+		@SuppressWarnings("unchecked")
+		java.util.List<de.haumacher.ehome.model.operational.LoadCase> result = (java.util.List<de.haumacher.ehome.model.operational.LoadCase>) com.top_logic.element.meta.kbbased.WrapperMetaAttributeUtil.getLiveCollection(this, attribute);
+		return result;
+	}
+
+	/**
+	 * Setter for part {@link #CASES_ATTR}.
+	 */
+	default void setCases(java.util.List<de.haumacher.ehome.model.operational.LoadCase> newValue) {
+		tUpdateByName(CASES_ATTR, newValue);
+	}
+
+	/**
+	 * Adds a value to the {@link #CASES_ATTR} reference.
+	 */
+	default void addCase(de.haumacher.ehome.model.operational.LoadCase newValue) {
+		tAddByName(CASES_ATTR, newValue);
+	}
+
+	/**
+	 * Removes the given value from the {@link #CASES_ATTR} reference.
+	 */
+	default void removeCase(de.haumacher.ehome.model.operational.LoadCase oldValue) {
+		tRemoveByName(CASES_ATTR, oldValue);
+	}
+
+	/**
 	 * Getter for part {@link #CHANNEL_NUMBER_ATTR}.
 	 */
 	default Integer getChannelNumber() {
@@ -587,6 +648,20 @@ public interface LoadStepBase extends com.top_logic.model.TLObject {
 	 */
 	default void setInlineData(com.top_logic.basic.io.binary.BinaryDataSource newValue) {
 		tUpdateByName(INLINE_DATA_ATTR, newValue);
+	}
+
+	/**
+	 * Getter for part {@link #INPUT_ATTR}.
+	 */
+	default de.haumacher.ehome.model.operational.ParameterView getInput() {
+		return (de.haumacher.ehome.model.operational.ParameterView) tValueByName(INPUT_ATTR);
+	}
+
+	/**
+	 * Setter for part {@link #INPUT_ATTR}.
+	 */
+	default void setInput(de.haumacher.ehome.model.operational.ParameterView newValue) {
+		tUpdateByName(INPUT_ATTR, newValue);
 	}
 
 	/**

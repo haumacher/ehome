@@ -25,6 +25,7 @@ import de.haumacher.ehome.model.operational.LoadStep;
 import de.haumacher.ehome.model.operational.Program;
 import de.haumacher.ehome.model.physical.Device;
 import de.haumacher.ehome.programming.DeviceConfiguration;
+import de.haumacher.ehome.programming.LoadProcedures;
 import de.haumacher.ehome.programming.ParameterEncoding;
 import de.haumacher.ehome.programming.download.DownloadPlan;
 
@@ -305,10 +306,16 @@ public class CatalogMatch {
 	/**
 	 * The hardware type the load procedure of a program compares (a <code>CompareProp</code> of
 	 * property 78), <code>null</code> if it compares none.
+	 *
+	 * <p>
+	 * A property of the program, read without a device (a device found by a scan is identified by it): of
+	 * the steps in a case of a switch among the steps (haumacher/ehome #230), the first in the order of the
+	 * document counts, whatever the condition of its case ({@link LoadProcedures#all(List)}).
+	 * </p>
 	 */
 	public static byte[] comparedHardwareType(Program program) {
 		for (LoadProcedure procedure : program.getLoadProcedures()) {
-			for (LoadStep step : procedure.getSteps()) {
+			for (LoadStep step : LoadProcedures.all(procedure.getSteps())) {
 				if (step.getKind() != null && "CompareProp".equals(step.getKind().getName())
 					&& step.getPropertyId() != null && step.getPropertyId().intValue() == BusScanner.PID_HARDWARE_TYPE
 					&& (step.getObjectIndex() == null || step.getObjectIndex().intValue() == 0)) {

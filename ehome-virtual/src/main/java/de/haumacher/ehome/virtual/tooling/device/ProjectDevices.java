@@ -20,6 +20,7 @@ import de.haumacher.ehome.model.operational.Program;
 import de.haumacher.ehome.model.operational.Segment;
 import de.haumacher.ehome.model.physical.Device;
 import de.haumacher.ehome.programming.DeviceConfiguration;
+import de.haumacher.ehome.programming.LoadProcedures;
 import de.haumacher.ehome.programming.download.DownloadPlanner;
 import de.haumacher.ehome.programming.download.LoadStateMachines;
 import de.haumacher.ehome.programming.DownloadImage;
@@ -203,7 +204,8 @@ public class ProjectDevices {
 			}
 		}
 		for (LoadProcedure procedure : program.getLoadProcedures()) {
-			for (LoadStep step : procedure.getSteps()) {
+			// The steps the download into the device runs (haumacher/ehome #230).
+			for (LoadStep step : LoadProcedures.effective(procedure.getSteps(), device)) {
 				if (step.getKind() != null && "CompareProp".equals(step.getKind().getName())
 					&& Objects.equals(step.getObjectIndex(), 0)
 					&& Objects.equals(step.getPropertyId(), SimulatedDevice.PID_HARDWARE_TYPE)) {

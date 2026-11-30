@@ -5,11 +5,14 @@ package de.haumacher.ehome.exporter;
 
 import static de.haumacher.ehome.exporter.Values.bool;
 import static de.haumacher.ehome.exporter.Values.classifier;
+import static de.haumacher.ehome.exporter.Values.extId;
 import static de.haumacher.ehome.exporter.Values.hex;
 import static de.haumacher.ehome.exporter.Values.list;
 import static de.haumacher.ehome.exporter.Values.number;
+import static de.haumacher.ehome.exporter.Values.ref;
 import static de.haumacher.ehome.exporter.Values.string;
 
+import java.util.List;
 import java.util.Set;
 
 import javax.xml.stream.XMLStreamException;
@@ -17,11 +20,16 @@ import javax.xml.stream.XMLStreamException;
 import com.top_logic.model.TLObject;
 
 import de.haumacher.ehome.model.operational.LoadStep;
+import de.haumacher.ehome.model.operational.LoadStepKind;
 
 /**
  * Writes the steps of a load procedure (<code>ehome.operational:LoadStep</code>) of a mask version or
  * an application program, as the import reads them (<code>load-step</code> in
- * <code>etsImporter.xml</code>): the element name is <code>LdCtrl</code> and the kind of the step.
+ * <code>etsImporter.xml</code>): the element name is <code>LdCtrl</code> and the kind of the step. A switch
+ * among the steps (haumacher/ehome #230) is written as <code>choose</code> with its <code>when</code>
+ * holding their steps, as ETS 5 and 6 write it: schema 11 has no counterpart, and leaving it out would
+ * give a download of the program read back from the export steps that do not depend on the configuration
+ * (doc/knx/export.md).
  */
 final class LoadSteps {
 
@@ -45,10 +53,26 @@ final class LoadSteps {
 	 * Writes the steps of the given load procedure as children of the open element.
 	 */
 	static void write(XmlOut out, TLObject procedure) throws XMLStreamException {
-		for (TLObject step : list(procedure, "steps")) {
+		writeSteps(out, list(procedure, "steps"));
+	}
+
+	private static void writeSteps(XmlOut out, List<TLObject> steps) throws XMLStreamException {
+		for (TLObject step : steps) {
 			String kind = ((LoadStep) step).getKind().getName();
 			if (SCHEMA_23_ONLY.contains(kind)) {
 				// No such step in schema 11 (doc/knx/export.md).
+				continue;
+			}
+			if (LoadStepKind.SWITCH_CLASSIFIER.equals(kind)) {
+				out.open("choose").attr("ParamRefId", extId(ref(step, "input")));
+				for (TLObject alternative : list(step, "cases")) {
+					out.open("when")
+						.attr("test", string(alternative, "pattern"))
+						.attr("default", Values.trueOnly(alternative, "isDefault", "true"));
+					writeSteps(out, list(alternative, "steps"));
+					out.close();
+				}
+				out.close();
 				continue;
 			}
 			out.open("LdCtrl" + kind)

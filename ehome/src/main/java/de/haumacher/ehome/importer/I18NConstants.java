@@ -172,6 +172,11 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey1 INFO_VALIDATIONS_COMPLETED__PROGRAM;
 
 	/**
+	 * @en The application program "{0}", imported earlier without the switches among the steps of its load procedures, is completed: its load procedures are read again. A download takes the steps the configuration of the device selects from now on.
+	 */
+	public static ResKey1 INFO_LOAD_SWITCHES_COMPLETED__PROGRAM;
+
+	/**
 	 * @en The application program "{0}", imported earlier without the assignments of its structure, is completed: {1} assignments are added. The values they give take effect at once.
 	 */
 	public static ResKey2 INFO_ASSIGNS_COMPLETED__PROGRAM_COUNT;

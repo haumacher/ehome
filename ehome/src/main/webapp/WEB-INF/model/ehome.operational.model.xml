@@ -223,6 +223,11 @@
 			<classifier name="Merge"/>
 			<!-- A master reset of the device (ETS 6, schema 23): eraseCode, channelNumber. -->
 			<classifier name="MasterReset"/>
+			<!--
+				A switch on a parameter among the steps (ETS 5 and 6: choose in a LoadProcedure, haumacher/ehome
+				#230): input, cases.
+			-->
+			<classifier name="Switch"/>
 		</enum>
 		<!--
 			A memory segment of an application program: what ETS writes into the device besides the
@@ -2190,6 +2195,14 @@
 					type="tl.core:Boolean"
 				/>
 				<!--
+					Whether the import read the switches among the steps of the load procedures of the program (ETS:
+					choose in a LoadProcedure, haumacher/ehome #230). A program an earlier import left without them is
+					completed by the next import of its file: its load procedures are read again.
+				-->
+				<property name="loadSwitchesRead"
+					type="tl.core:Boolean"
+				/>
+				<!--
 					The files of the manufacturer's baggage the program names (ETS: Static/Extension/Baggage,
 					haumacher/ehome #154): its pictures, archives of icons and help texts, plug-in installers. A
 					program an earlier import left without them gains them from the next import of its file.
@@ -2890,6 +2903,10 @@
 			  readLevel, writeLevel, writable.
 			- ClearLCFilterTable: useFunctionProperty.
 			- Merge: mergeId (where the program's procedure with this merge ID is inserted).
+			- Switch: input, cases (ETS: choose with its when, haumacher/ehome #230). For a device, the steps of
+			  the cases in effect with its value of the input take the place of the switch, chosen as the cases of
+			  a switch of the program's structure (Switch, Case): every case whose pattern matches, else the
+			  default case (de.haumacher.ehome.programming.LoadProcedures).
 		-->
 		<class name="LoadStep">
 			<generalizations>
@@ -3032,6 +3049,47 @@
 				<!-- The channel a master reset applies to, 0 for the device (ETS: LdCtrlMasterReset@ChannelNumber). -->
 				<property name="channelNumber"
 					type="tl.core:Integer"
+				/>
+				<!-- Of a switch: the parameter placement whose value chooses the cases (ETS: choose@ParamRefId). -->
+				<reference name="input"
+					kind="forwards"
+					type="ParameterView"
+				/>
+				<!-- Of a switch: its cases, in the order of ETS (ETS: when). -->
+				<reference name="cases"
+					composite="true"
+					kind="forwards"
+					multiple="true"
+					ordered="true"
+					type="LoadCase"
+				/>
+			</attributes>
+		</class>
+		<!--
+			A case of a switch among the steps of a load procedure (ETS: when in a choose of a LoadProcedure,
+			haumacher/ehome #230): the steps it contributes while it is in effect, taken as a case of a switch of
+			the program's structure (Case).
+		-->
+		<class name="LoadCase">
+			<generalizations>
+				<generalization type="tl.model:TLObject"/>
+			</generalizations>
+			<attributes>
+				<!-- The values of the switch's parameter this case is taken for (ETS: when@test). -->
+				<property name="pattern"
+					type="tl.core:String"
+				/>
+				<!-- Whether the case is taken when no other one matches (ETS: when@default). -->
+				<property name="isDefault"
+					type="tl.core:Boolean"
+				/>
+				<!-- The steps of the case, in order; a switch among them is nested. -->
+				<reference name="steps"
+					composite="true"
+					kind="forwards"
+					multiple="true"
+					ordered="true"
+					type="LoadStep"
 				/>
 			</attributes>
 		</class>
