@@ -1905,6 +1905,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup {@link Parameter#BASE_ATTR} of {@link Parameter}.
+	 */
+	public static com.top_logic.model.TLReference getBaseParameterAttr() {
+		return (com.top_logic.model.TLReference) getParameterType().getPart(Parameter.BASE_ATTR);
+	}
+
+	/**
 	 * Lookup {@link Parameter#DESCRIPTION_ATTR} of {@link Parameter}.
 	 */
 	public static com.top_logic.model.TLProperty getDescriptionParameterAttr() {

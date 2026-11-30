@@ -884,6 +884,7 @@
 																																</linking>
 
 																																<ref handler-id="parameter-properties"/>
+																																<reference name="base" id-attribute="BaseValue"/>
 																																<property name="unionOffset" xml-attribute="Offset" format="com.top_logic.basic.config.format.IntegerWrapperFormat"/>
 																																<property name="unionBitOffset" xml-attribute="BitOffset" format="com.top_logic.basic.config.format.IntegerWrapperFormat"/>
 
@@ -900,6 +901,8 @@
 																													</linking>
 
 																													<ref handler-id="parameter-properties"/>
+																													<!-- The argument whose value in an instance is added to the value. -->
+																													<reference name="base" id-attribute="BaseValue"/>
 
 																													<dispatch>
 																														<tag name="Memory">

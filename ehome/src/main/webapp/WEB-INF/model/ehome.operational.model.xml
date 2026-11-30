@@ -1267,6 +1267,15 @@
 				<property name="unionBitOffset"
 					type="tl.core:Integer"
 				/>
+				<!--
+					For a parameter of a module definition: the argument whose value in an instance is added to
+					the value (ETS: BaseValue); a read-only parameter so gives the instance's channel number or
+					mode to the conditions of the module.
+				-->
+				<reference name="base"
+					kind="forwards"
+					type="ModuleArgument"
+				/>
 				<!-- The references placing this parameter in the structure. -->
 				<reference name="views"
 					inverse-reference="parameter"

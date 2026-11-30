@@ -232,11 +232,6 @@ final class ModuleScan {
 					}
 					break;
 				}
-				case "Parameter":
-					if (inModules && in.getAttributeValue(null, "BaseValue") != null) {
-						refuse("Parameter BaseValue");
-					}
-					break;
 				case "Property":
 					if (inModules && (in.getAttributeValue(null, "BaseIndex") != null
 						|| in.getAttributeValue(null, "BaseOccurrence") != null)) {

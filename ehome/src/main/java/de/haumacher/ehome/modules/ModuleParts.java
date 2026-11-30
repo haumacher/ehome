@@ -21,6 +21,8 @@ import de.haumacher.ehome.model.operational.Button;
 import de.haumacher.ehome.model.operational.Case;
 import de.haumacher.ehome.model.operational.Channel;
 import de.haumacher.ehome.model.operational.ChannelIndependent;
+import de.haumacher.ehome.model.operational.EnumerationType;
+import de.haumacher.ehome.model.operational.EnumerationValue;
 import de.haumacher.ehome.model.operational.Interface;
 import de.haumacher.ehome.model.operational.Location;
 import de.haumacher.ehome.model.operational.ModuleArgument;
@@ -50,6 +52,9 @@ import de.haumacher.ehome.model.physical.ModuleInstance;
  * <li>The byte offset of a parameter's location is its <code>Offset</code> plus the value of the
  * argument its <code>BaseOffset</code> names ({@link Location#getBaseOffset()}); the bit offset is
  * unchanged.</li>
+ * <li>The value of a parameter (and of a reference to it holding a value of its own) is its value plus
+ * the value of the argument its <code>BaseValue</code> names ({@link Parameter#getBase()}): the number,
+ * or for an enumeration the entry whose value is the sum.</li>
  * <li>A text (in every language) has <code>{{name}}</code> replaced by the value of the instance's
  * argument of that name; other placeholders (<code>{{0}}</code> of a text parameter) stay.</li>
  * <li>A part of the module the part refers to or contains is that part in the same instance.</li>
@@ -77,6 +82,10 @@ public final class ModuleParts {
 	private static final String INDEX = "index";
 
 	private static final String BYTE_OFFSET = "byteOffset";
+
+	private static final String NUMBER = "number";
+
+	private static final String CHOICE = "choice";
 
 	/** A placeholder of an argument: <code>{{name}}</code>. */
 	private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([^{}:]+)\\}\\}");
@@ -202,6 +211,9 @@ public final class ModuleParts {
 		if (value instanceof ResKey key) {
 			return substitute(key, instance);
 		}
+		if (value instanceof EnumerationValue choice && CHOICE.equals(part.getName())) {
+			return choice(choice, instance, valueBase(template));
+		}
 		if (value instanceof TLObject obj) {
 			return wrap(obj, instance);
 		}
@@ -220,8 +232,45 @@ public final class ModuleParts {
 			if (BYTE_OFFSET.equals(name) && template instanceof Location location) {
 				return add(number, instance, location.getBaseOffset());
 			}
+			if (NUMBER.equals(name)) {
+				ModuleArgument base = valueBase(template);
+				if (base != null) {
+					return Long.valueOf(number.longValue() + instance.number(base));
+				}
+			}
 		}
 		return value;
+	}
+
+	/**
+	 * The argument whose value is added to the value of the given parameter or reference to a
+	 * parameter, <code>null</code> if there is none.
+	 */
+	private static ModuleArgument valueBase(TLObject template) {
+		if (template instanceof Parameter parameter) {
+			return parameter.getBase();
+		}
+		if (template instanceof ParameterView view && view.getParameter() != null) {
+			return view.getParameter().getBase();
+		}
+		return null;
+	}
+
+	/**
+	 * The entry of the enumeration of the given choice whose value is the value of the choice plus the
+	 * value of the given argument; the choice itself without an argument or without such an entry.
+	 */
+	private static EnumerationValue choice(EnumerationValue choice, InstanceInfo instance, ModuleArgument base) {
+		if (base == null || !(choice.tContainer() instanceof EnumerationType type)) {
+			return choice;
+		}
+		long value = choice.getUnsignedValue() + instance.number(base);
+		for (EnumerationValue entry : type.getValues()) {
+			if (entry.hasValue(value)) {
+				return entry;
+			}
+		}
+		return choice;
 	}
 
 	private static Object add(Number number, InstanceInfo instance, ModuleArgument base) {

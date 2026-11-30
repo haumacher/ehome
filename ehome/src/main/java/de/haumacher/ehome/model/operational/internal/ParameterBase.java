@@ -34,6 +34,15 @@ public interface ParameterBase extends de.haumacher.ehome.model.core.Externalize
 	String ADDRESS_ATTR = "address";
 
 	/**
+	 * Part <code>base</code> of <code>Parameter</code>
+	 * 
+	 * <p>
+	 * Declared as <code>ehome.operational:ModuleArgument</code> in configuration.
+	 * </p>
+	 */
+	String BASE_ATTR = "base";
+
+	/**
 	 * Part <code>description</code> of <code>Parameter</code>
 	 * 
 	 * <p>
@@ -127,6 +136,20 @@ public interface ParameterBase extends de.haumacher.ehome.model.core.Externalize
 	 */
 	default void setAddress(de.haumacher.ehome.model.operational.Location newValue) {
 		tUpdateByName(ADDRESS_ATTR, newValue);
+	}
+
+	/**
+	 * Getter for part {@link #BASE_ATTR}.
+	 */
+	default de.haumacher.ehome.model.operational.ModuleArgument getBase() {
+		return (de.haumacher.ehome.model.operational.ModuleArgument) tValueByName(BASE_ATTR);
+	}
+
+	/**
+	 * Setter for part {@link #BASE_ATTR}.
+	 */
+	default void setBase(de.haumacher.ehome.model.operational.ModuleArgument newValue) {
+		tUpdateByName(BASE_ATTR, newValue);
 	}
 
 	/**
