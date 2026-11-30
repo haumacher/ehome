@@ -126,8 +126,9 @@ contains, in order:
     sample projects that tests only read (`SharedData.sharedProject`, CLAUDE.md). The earlier budget
     of 95 s together is out of reach with the present tests: about 30 s of the app's suite are ETS
     imports (337, a re-import of a known program about 90 ms) of fixtures the tests change, the rest
-    is the tests themselves (`TestZennioDaliBox` 14 s, `TestRoundTrip` 10 s, `TestSecurityCoverage`
-    8.5 s) and about 19 s of setups and teardowns in both suites. A test that only reads a sample
+    is the tests themselves (`TestRoundTrip` 10 s, `TestSecurityCoverage`
+    8.5 s; the module tests of `test.de.haumacher.ehome.modules` take 1.8–3.4 s each since 2026-11-30 on
+    artificial product files, the slowest of them 14 s before on a manufacturer's database) and about 19 s of setups and teardowns in both suites. A test that only reads a sample
     project uses `SharedData.sharedProject` (extending `SharedProjectTestCase`) instead of importing
     it. Measure a new test against these numbers, not against 95 s. `bin/slowest-tests.py`
     prints the time of each suite (with the part outside the test methods), the total, the 10

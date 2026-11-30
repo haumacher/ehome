@@ -28,6 +28,8 @@ import com.top_logic.util.model.ModelService;
 
 import de.haumacher.ehome.model.catalog.Product;
 import de.haumacher.ehome.model.catalog.ProgramAssignment;
+import de.haumacher.ehome.model.operational.EnumerationValue;
+import de.haumacher.ehome.model.operational.ModuleArgument;
 import de.haumacher.ehome.model.operational.ModuleDefinition;
 import de.haumacher.ehome.model.operational.Parameter;
 import de.haumacher.ehome.model.operational.ParameterView;
@@ -39,50 +41,49 @@ import de.haumacher.ehome.programming.DeviceConfiguration;
 import de.haumacher.ehome.programming.DeviceSettings;
 
 /**
- * A parameter of a module definition whose value is based on an argument (ETS: <code>Parameter@BaseValue</code>):
- * the product database of the Theben MIX 2 actuators (<code>src/test/fixtures/Theben_MIX2_V21.knxprod</code>,
- * the public database of Theben), program <code>M-0048_A-493B-21-B471</code>.
+ * A parameter of a module definition whose value is based on an argument (ETS:
+ * <code>Parameter@BaseValue</code>): the artificial product file
+ * <code>src/test/fixtures/TestModuleBaseValue.knxprod</code> (made by
+ * <code>src/test/fixtures/make-fixtures.py</code>), program <code>M-0008_A-FF91-01-0000</code>.
  *
  * <p>
- * The channel module of the RMG 8 S (<code>MD-1</code>, argument <code>ChannelNr</code> from the
- * allocator <code>L-3</code>, Start 1) has the read-only parameter "MIRROR_ChannelNr"
- * (<code>MD-1_P-79</code>, <code>Value="0" BaseValue="..._MD-1_A-3"</code>): its value in an instance
- * is the channel's number, and the module's parameter "Hauptparameter von C1 kopieren"
- * (<code>MD-1_P-80_R-89</code>, hidden) is in effect only where it is greater than 1. Before, the import refused the
- * program's modules for this construct.
- * </p>
- *
- * <p>
- * The test takes about 6 s, above the budget of 5 s, for the import of the database (one program of
- * 7.7 MB of XML, most of it translations): its modules are placed in the switches of the program's
- * dynamic part by the kind of the base module, which the reduction to the module structure
- * (<code>ModuleStructure</code>) leaves out.
+ * The program places its channel module (<code>MD-1</code>, argument <code>Kanal</code> from the
+ * allocator <code>L-3</code>, Start 1) in a switch on the kind of its base module, inside a switch on
+ * the same parameter (<code>&gt;0</code>, then <code>1</code>): three times by a repeat of a fixed
+ * count, then once more with a fixed object number. The module has the read-only parameter
+ * "Kanalnummer" (<code>MD-1_P-1</code>, <code>Value="0" BaseValue="..._MD-1_A-3"</code>, no memory):
+ * its value in an instance is the channel's number, and the module's parameter "Einstellungen von
+ * Kanal 1 übernehmen" (<code>MD-1_P-2_R-1</code>, hidden) is in effect only where it is greater than 1.
+ * Its read-only parameter "Kanalart" (<code>MD-1_P-3</code>) of an enumeration with the entries 0 to 4
+ * has the same base: its choice in an instance is the entry of the channel's number.
  * </p>
  */
 @SuppressWarnings("javadoc")
-public class TestThebenMix2Modules extends BasicTestCase {
+public class TestModuleBaseValue extends BasicTestCase {
 
-	private static final String DATABASE = "src/test/fixtures/Theben_MIX2_V21.knxprod";
+	private static final String FILE = "src/test/fixtures/TestModuleBaseValue.knxprod";
 
-	private static final String PROGRAM = "M-0048_A-493B-21-B471";
+	private static final String PROGRAM = "M-0008_A-FF91-01-0000";
 
 	private static final String P = PROGRAM + "_";
 
-	private static final String ASSIGNMENT = "M-0048_H-4930220-2_HP-493B-21-B471";
+	private static final String ASSIGNMENT = "M-0008_H-TEST.20MODULBASIS-1_HP-FF91-01-0000";
 
 	public void testChannelNumber() throws Exception {
 		List<TLObject> before = instances("ehome.project:Project");
-		// The samples' master data first, which the database's program refers to.
+		// The samples' master data first, which the product file's program refers to.
 		importSample("samples/Test.knxproj");
-		assertEquals(List.of(), ProductDatabases.importWithoutMasterData(DATABASE));
+		assertEquals(List.of(), ModuleFixtures.importProduct(FILE));
 		Program program = program();
 		assertFalse(program.getUsesModules());
 		ModuleDefinition channel = program.getModules().stream()
 			.filter(m -> (P + "MD-1").equals(m.getExtId())).findFirst().orElseThrow();
-		Parameter mirror = channel.getParameters().stream()
-			.filter(p -> (P + "MD-1_P-79").equals(p.getExtId())).findFirst().orElseThrow();
-		assertSame(channel.getArguments().stream().filter(a -> "ChannelNr".equals(a.getName())).findFirst()
-			.orElseThrow(), mirror.getBase());
+		ModuleArgument number = channel.getArguments().stream().filter(a -> "Kanal".equals(a.getName())).findFirst()
+			.orElseThrow();
+		Parameter mirror = parameter(channel, "MD-1_P-1");
+		Parameter kind = parameter(channel, "MD-1_P-3");
+		assertSame(number, mirror.getBase());
+		assertSame(number, kind.getBase());
 
 		try {
 			TLObject line = SharedData.within("ehome.physical:Line", SharedData.newProjects(before)).get(0);
@@ -90,36 +91,49 @@ public class TestThebenMix2Modules extends BasicTestCase {
 			try (Transaction tx = kb().beginTransaction()) {
 				TLObject assignment = assignment();
 				TLObject variant = ((Product) assignment.tContainer()).getVariants().iterator().next();
-				device = DevicePlanning.create(line, variant, assignment, Integer.valueOf(20), "TEST RMG 8 S", null);
+				device = DevicePlanning.create(line, variant, assignment, Integer.valueOf(20), "TEST Modulbasis", null);
 				tx.commit();
 			}
-			// The kind of the base module: RMG 8 S.
-			set(device, P + "P-57_R-57", 1);
+			// Without a base module, no channel.
+			assertEquals(List.of(), new DeviceConfiguration(device).getInstances());
+			// The kind of the base module: Aktor.
+			set(device, P + "P-1_R-1", 1);
 
 			DeviceConfiguration configuration = new DeviceConfiguration(device);
 			assertEquals(List.of(), configuration.getModuleProblems());
 			Map<String, String> channels = new TreeMap<>();
+			Map<String, String> kinds = new TreeMap<>();
 			List<String> copies = new ArrayList<>();
 			for (InstanceInfo instance : configuration.getInstances()) {
 				if (instance.getDefinition() != channel) {
 					continue;
 				}
+				String channelNumber = instance.getValues().get(number);
 				ParameterView view = (ParameterView) ModuleParts.wrap(mirror.getViews().iterator().next(), instance);
-				channels.put(instance.getValues().get(mirror.getBase()), configuration.value(view));
+				channels.put(channelNumber, configuration.value(view));
+				ParameterView kindView = (ParameterView) ModuleParts.wrap(kind.getViews().iterator().next(), instance);
+				EnumerationValue choice = ((Parameter) ModuleParts.wrap(kind, instance)).getChoice();
+				kinds.put(channelNumber, configuration.value(kindView) + " " + choice.getValue() + " " + choice.getName());
 			}
 			for (ParameterView view : configuration.getActiveViews().values()) {
-				if (ModuleParts.partId(view).matches(".*_MD-1_.*_P-80_R-89")) {
-					copies.add(ModuleParts.instance(view).getValues().get(mirror.getBase()));
+				if (ModuleParts.partId(view).matches(".*_MD-1_M-\\d+_MI-\\d+_P-2_R-1")) {
+					copies.add(ModuleParts.instance(view).getValues().get(number));
 				}
 			}
-			// Eight channels, the value of the mirror the channel number.
-			assertEquals(Map.of("1", "1", "2", "2", "3", "3", "4", "4", "5", "5", "6", "6", "7", "7", "8", "8"),
-				channels);
-			// "Copy from C1" in effect in every channel but C1.
-			assertEquals(List.of("2", "3", "4", "5", "6", "7", "8"), copies.stream().sorted().toList());
+			// Four channels, the value of the mirror the channel number.
+			assertEquals(Map.of("1", "1", "2", "2", "3", "3", "4", "4"), channels);
+			// The enumeration: the entry of the channel's number.
+			assertEquals(Map.of("1", "1 1 Kanal 1", "2", "2 2 Kanal 2", "3", "3 3 Kanal 3", "4", "4 4 Kanal 4"), kinds);
+			// "Take from channel 1" in effect in every channel but channel 1.
+			assertEquals(List.of("2", "3", "4"), copies.stream().sorted().toList());
 		} finally {
 			SharedData.deleteProjects(SharedData.newProjects(before));
 		}
+	}
+
+	private static Parameter parameter(ModuleDefinition definition, String id) {
+		return definition.getParameters().stream()
+			.filter(p -> (P + id).equals(p.getExtId())).findFirst().orElseThrow();
 	}
 
 	private static void set(TLObject device, String id, int value) {
@@ -152,7 +166,7 @@ public class TestThebenMix2Modules extends BasicTestCase {
 	}
 
 	public static Test suite() {
-		return KBSetup.getSingleKBTest(ServiceTestSetup.createSetup(TestThebenMix2Modules.class,
+		return KBSetup.getSingleKBTest(ServiceTestSetup.createSetup(TestModuleBaseValue.class,
 			ModelService.Module.INSTANCE, LabelProviderService.Module.INSTANCE, PersonManager.Module.INSTANCE));
 	}
 

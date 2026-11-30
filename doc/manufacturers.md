@@ -75,9 +75,9 @@ ekinex.
   are ZIP archives of one `.txt` per topic in Markdown (UTF-8, Theben's `Context_Help_*` with a byte order
   mark, CRLF line ends; bold, italics, rules); Theben ships one per language (DE, EN, ES, FR, IT, NL, SV).
   MDT writes `HelpContext=""` (empty) at parameters of 7 files and ships no help.
-- The product files of the test fixtures (`MDT_AKK_V23.knxprod`, `Zennio_DALI_BOX_64_v3.knxprod`)
-  hold no baggage; `TestBaggage*.knxprod` and `TestBaggage.knxproj` (`make-fixtures.py`) hold
-  artificial baggage, `TestResources*.knxprod` and `TestResources.knxproj` artificial icons and help texts.
+- The test fixtures hold no product file of a manufacturer, only artificial ones made by
+  `make-fixtures.py`: `TestBaggage*.knxprod` and `TestBaggage.knxproj` hold artificial baggage,
+  `TestResources*.knxprod` and `TestResources.knxproj` artificial icons and help texts.
 
 ## What the files contain
 

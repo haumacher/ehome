@@ -42,11 +42,11 @@ import de.haumacher.ehome.template.Presets;
 
 /**
  * The presets of the device templates (haumacher/ehome #146) on the channels of module instances:
- * the program <code>M-0083_A-000C-23-216C</code> of MDT AKK V2.3
- * (<code>src/test/fixtures/MDT_AKK_V23.knxprod</code>, see {@link TestMdtAkkModules}) places each of
- * the channels A to D as an instance of a module definition. A preset of the switching instance of
- * channel A (its mode "normally closed", a parameter of the module) is offered on the switching
- * instance of channel B by the module, without a declaration, and sets B's mode.
+ * the artificial program <code>M-0083_A-FF74-01-0000</code>
+ * (<code>src/test/fixtures/TestModulePlacements.knxprod</code>, see {@link TestModulePlacements})
+ * places each of the channels A to D as an instance of a module definition. A preset of the switching
+ * instance of channel A (its contact "normally closed", a parameter of the module) is offered on the
+ * switching instance of channel B by the module, without a declaration, and sets B's contact.
  */
 @SuppressWarnings("javadoc")
 public class TestModulePresets extends BasicTestCase {
@@ -54,25 +54,25 @@ public class TestModulePresets extends BasicTestCase {
 	public void testModuleChannels() throws Exception {
 		List<TLObject> before = instances("ehome.project:Project");
 		importSample("samples/KNX-Testsystem.knxproj");
-		assertEquals(List.of(), ProductDatabases.importWithoutMasterData("src/test/fixtures/MDT_AKK_V23.knxprod"));
+		assertEquals(List.of(), ModuleFixtures.importProduct("src/test/fixtures/TestModulePlacements.knxprod"));
 		TLObject[] template = { null };
 		try {
 			TLObject device = actuator(SharedData.newProjects(before));
 			ProgramAssignment assignment = instances("ehome.catalog:ProgramAssignment").stream()
 				.map(ProgramAssignment.class::cast)
-				.filter(a -> "M-0083_H-3.2E13-2_HP-000C-23-216C".equals(a.getExtId())).findFirst()
+				.filter(a -> "M-0083_H-3.2E13-2_HP-FF74-01-0000".equals(a.getExtId())).findFirst()
 				.orElseThrow();
 			inTransaction(() -> ((Device) device).setProgram(assignment));
 			assertNull(DeviceTemplates.template(DeviceConfiguration.program(device)));
 			List<String> channels = Presets.channels(device);
-			String a = channel(channels, "MD-2_M-1_MI-1");
-			String b = channel(channels, "MD-2_M-4_MI-1");
+			String a = channel(channels, "MD-1_M-1_MI-1");
+			String b = channel(channels, "MD-1_M-4_MI-1");
 			ChannelShape shapeA = ChannelShape.of(device).get(a);
 			assertNotNull(shapeA.getInstance());
 			assertSame(shapeA.getModuleChannel(), ChannelShape.of(device).get(b).getModuleChannel());
 
 			ParameterView modeA = shapeA.getParameters().stream()
-				.filter(v -> ModuleParts.partId(v).contains("MD-2_M-1_MI-1_P-1_R-")).findFirst().orElseThrow();
+				.filter(v -> ModuleParts.partId(v).contains("MD-1_M-1_MI-1_P-1_R-")).findFirst().orElseThrow();
 			Object other = otherChoice(modeA, encoded(device, modeA));
 			inTransaction(() -> DeviceSettings.setValue(device, modeA, other));
 			TLObject[] preset = { null };
@@ -85,7 +85,7 @@ public class TestModulePresets extends BasicTestCase {
 
 			assertEquals(List.of(preset[0]), Presets.offered(device, b));
 			ParameterView modeB = Presets.values(device, b, preset[0]).keySet().iterator().next();
-			assertTrue(ModuleParts.partId(modeB), ModuleParts.partId(modeB).contains("MD-2_M-4_MI-1_P-1_R-"));
+			assertTrue(ModuleParts.partId(modeB), ModuleParts.partId(modeB).contains("MD-1_M-4_MI-1_P-1_R-"));
 			assertFalse(encoded(device, modeA).equals(encoded(device, modeB)));
 			inTransaction(() -> Presets.apply(device, b, preset[0]));
 			assertEquals(encoded(device, modeA), encoded(device, modeB));

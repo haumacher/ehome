@@ -459,6 +459,62 @@ allocation of the code segment AppliesTo "full", those of the object table (4400
 catalog sections get IDs and names of their own (M-0083_H-TEST.2E72-1, M-0083_H-TEST.2E73-1); the projects are
 named "TestPartialDownload" and "TestPartialSteps".
 
+TestModulePlacements.knxprod, TestModuleRepeats.knxprod and TestModuleBaseValue.knxprod: product files (the master
+data trimmed) with artificial programs of dynamic modules (haumacher/ehome #119), marked as test data by their names,
+for the tests of test.de.haumacher.ehome.modules; they replace product databases of manufacturers the tests used before.
+
+TestModulePlacements.knxprod: fixed placements of modules. "TEST: feste Modulplatzierungen (künstliche Testdaten)"
+(M-0083_A-FF74-01-0000, application number 65396, version 1) is the program of the test system's actuator 1.3.5
+(samples/KNX-Testsystem.knxproj, M-0083_A-000C-21-83B5) reduced to its memory (its segments, the parameter segment
+44EC of 304 bytes zeroed, the object table of 58 descriptors at 4400), its tables and its load procedure (mask 7.5),
+with parameters, objects and a structure of its own: the parameters "Kanal A: Betriebsart" to "Kanal D:
+Betriebsart" (P-1 to P-4, an enumeration Schalten 0 / Treppenlicht 1 / Impuls 2, default Schalten, at 0 to 3 of
+44EC) and the object "Zentral" (O-0, Number 0) in a channel independent block, and three module definitions
+"Schalten" (MD-1), "Treppenlicht" (MD-2) and "Impuls" (MD-3), each with the arguments ParamOffsBase (Allocates 70),
+ObjNumberBase (Allocates 10) and ChNo (Type Text): the parameter P-1 ("Kontakt", an enumeration Schließer 0 / Öffner
+1, at offset 4; "Treppenlichtzeit" 1 to 255, default 60, at 4; "Impulsdauer", default 5, at 5) and "Beschreibung"
+(P-2, a text of 10 bytes at offset 10, default empty) at BaseOffset ParamOffsBase, the objects "Schalten" (Number 0),
+"Sperren" (Number 1, MD-2 only) and "Status" (Number 4) at BaseNumber ObjNumberBase, all texts with {{ChNo}}, and a
+channel "Kanal {{ChNo}}: {{0}}" with a block "{{0:Kanal {{ChNo}}}}: <name>", both filled from "Beschreibung". The
+program places the three modules for each channel in a switch on its mode (when 0, 1, 2), 12 placements MD-1_M-1,
+MD-2_M-2, MD-3_M-3 (A) to MD-1_M-10, MD-2_M-11, MD-3_M-12 (D), with ParamOffsBase 20, 90, 160, 230, ObjNumberBase
+1, 11, 21, 31 and ChNo A to D. The product file holds the hardware of the actuator (M-0083_H-3.2E13-2, as the test
+system has it) with the program assigned (M-0083_H-3.2E13-2_HP-FF74-01-0000) instead of its own.
+
+TestModuleRepeats.knxprod: repeats, allocators and sub-modules. "TEST: Wiederholungen, Allocatoren, Untermodule
+(künstliche Testdaten)" (M-0008_A-FF90-01-0000, application number 65424, mask 07B0, parameters in the relative
+segment RS-04-00000 of 700 bytes) on the hardware "TEST Wiederholung": the channel count "Anzahl Kanäle" (P-1, 1 to
+1, default 1, access None) with the references R-1 (hidden) and R-2 (ReadWrite), and "Anzahl Kanäle einstellen"
+(P-2, Nein 0 / Ja 1, default Nein), whose case Ja shows R-2 and assigns it to R-1 (Assign), the case Nein R-1; the
+object "Zentral" (O-0); the allocators Kanal_nummer (L-1, Start 1, maxInclusive 2), Kanal_parameter (L-2, 40, 640)
+and Kanal_objekte (L-3, 5, 45); a Repeat over P-1_R-1 placing the module "Kanal" (MD-1: KanalParameter Allocates 600
+from L-2, KanalObjekte Allocates 40 from L-3, KanalNummer Allocates 1 from L-1). The channel has the switches
+"Szenen", "Sequenzen", "Standby" (P-1 to P-3, Nein/Ja, default Nein, at offsets 0 to 2) and the counts "Anzahl
+Szenen" (P-4, 1 to 8), "Anzahl Sequenzen" (P-5, 1 to 4), "Anzahl Standby" (P-6, 1 to 4), default 1 each, at 3 to 5,
+the objects "Schalten" (Number 0) and "Status" (Number 1), the allocators Szene_nummer (MD-1_L-1, 1, 8),
+Szene_parameter (L-2, 10, 290), Sequenz_nummer (L-3, 1, 4), Sequenz_parameter (L-4, 330, 390), Standby_nummer (L-5,
+1, 4), Standby_parameter (L-6, 420, 438), Standby_objekte (L-7, 2, 5), and three sub-modules, each placed by a
+Repeat over its count in a block in the case Ja of its switch: "Szene" (SM-1: SzeneNummer from L-1, SzeneParameter
+Allocates 40 from L-2 on top of KanalParameter; "Helligkeit", default 100), "Sequenz" (SM-2: SequenzNummer from L-3,
+SequenzParameter Allocates 20 from L-4 on top of KanalParameter; "Schritte", default 2) and "Standby" (SM-3:
+StandbyNummer from L-5, StandbyParameter Allocates 6 from L-6 on top of KanalParameter, StandbyObjekt from L-7 on
+top of KanalObjekte, KanalNummer 0 on top of the channel's KanalNummer; "Zeit", 16 bits, default 600, and the object
+"Standby" at Number 0 on top of StandbyObjekt). So the channel lies at 40 with its objects from 5, its scenes at 50,
+90, 130, ..., its sequences at 370 and 390, its standby entries at 460 and 466 with the objects 7 and 8.
+
+TestModuleBaseValue.knxprod: parameters whose value is based on a module argument (Parameter@BaseValue). "TEST:
+Parameterwert auf Modulargument (künstliche Testdaten)" (M-0008_A-FF91-01-0000, application number 65425, mask 07B0,
+relative segment of 200 bytes) on the hardware "TEST Modulbasis": the parameter "Art des Grundmoduls" (P-1, Kein 0 /
+Aktor 1 / Sensor 2, default Kein), the allocators Kanal_parameter (L-1, 10, 130), Kanal_objekte (L-2, 1, 41) and
+Kanal_nummer (L-3, 1, 9), and the module "Kanal" (MD-1: KanalParameter Allocates 30, KanalObjekte Allocates 10,
+Kanal Allocates 1, Geraet of Type Text) with the read-only parameters "Kanalnummer" (P-1, 0 to 24) and "Kanalart"
+(P-3, an enumeration "Kein Kanal" 0, "Kanal 1" 1 to "Kanal 4" 4), both Value 0 with BaseValue Kanal and without
+memory, and "Einstellungen von Kanal 1 übernehmen" (P-2, Nein/Ja at offset 0 of KanalParameter); the references of
+P-1 and P-2 have access None. The channel's block places P-1, P-2 in a switch on P-1 (when >1), P-3 and the object
+"Schalten" (Number 0 on top of KanalObjekte). The program places the module in a switch on P-1 (when >0) in a switch
+on P-1 (when 1): a Repeat of Count 3 (MD-1_M-1, every argument from its allocator) and once more (MD-1_M-2, its
+objects at 35, the others from the allocators), all with Geraet "Aktor".
+
 Usage (from the app module, ehome/ in the repository): python3 src/test/fixtures/make-fixtures.py
 """
 import base64
@@ -4017,3 +4073,358 @@ def bcu2(name, xml):
 write('src/test/fixtures/TestBcu2.knxproj', bcu2,
     [('M-0008/' + program + '.xml', bcu2_program(program, number, name, mask))
      for program, _, number, name, mask in BCU2_PROGRAMS])
+
+
+# TestModulePlacements.knxprod, TestModuleRepeats.knxprod and TestModuleBaseValue.knxprod: artificial programs with
+# dynamic modules for the tests of test.de.haumacher.ehome.modules (haumacher/ehome #119), see the module comment.
+FLAGS_WRITE = ('Priority="Low" CommunicationFlag="Enabled" ReadFlag="Disabled" WriteFlag="Enabled" '
+    'TransmitFlag="Disabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled"')
+FLAGS_STATUS = ('Priority="Low" CommunicationFlag="Enabled" ReadFlag="Enabled" WriteFlag="Disabled" '
+    'TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled"')
+
+
+def program_file(p, manufacturer, number, name, mask, style, static, module_defs, dynamic):
+    """An application program of schema 23 with the given static part, module definitions and dynamic part."""
+    xml = ('<?xml version="1.0" encoding="utf-8"?>\n'
+        '<KNX xmlns="http://knx.org/xml/project/23" CreatedBy="make-fixtures.py" ToolVersion="test">\n'
+        '<ManufacturerData><Manufacturer RefId="' + manufacturer + '"><ApplicationPrograms>\n'
+        '<ApplicationProgram Id="{p}" Name="' + name + '" ApplicationNumber="' + str(number) + '" '
+        'ApplicationVersion="1" ProgramType="ApplicationProgram" MaskVersion="' + mask + '" '
+        'LoadProcedureStyle="' + style + '" PeiType="0" DefaultLanguage="de-DE" DynamicTableManagement="0" '
+        'Linkable="0" MinEtsVersion="6.0" NonRegRelevantDataVersion="0">\n'
+        '<Static>\n' + static + '</Static>\n' + module_defs + dynamic
+        + '</ApplicationProgram>\n</ApplicationPrograms></Manufacturer></ManufacturerData>\n</KNX>\n')
+    return xml.replace('{p}', p)
+
+
+def enumeration_type(ident, name, entries, bits=8):
+    """A parameter type of the given entries (text, value)."""
+    return ('<ParameterType Id="' + ident + '" Name="' + name + '"><TypeRestriction Base="Value" SizeInBit="%d">' % bits
+        + ''.join('<Enumeration Id="%s_EN-%d" Text="%s" Value="%d" DisplayOrder="%d" />' % (ident, value, text, value, n)
+            for n, (text, value) in enumerate(entries))
+        + '</TypeRestriction></ParameterType>\n')
+
+
+def number_parameter_type(ident, name, bits, low, high):
+    return ('<ParameterType Id="%s" Name="%s"><TypeNumber SizeInBit="%d" Type="unsignedInt" minInclusive="%d" '
+        'maxInclusive="%d" /></ParameterType>\n' % (ident, name, bits, low, high))
+
+
+def module_parameter(ident, name, text, type_id, value, segment=None, offset=0, base=None, access=None,
+        value_base=None):
+    """A parameter, stored at the offset of the segment (on top of the base argument) or nowhere."""
+    memory = ''
+    if segment is not None:
+        memory = ('<Memory CodeSegment="%s" Offset="%d" BitOffset="0"%s />'
+            % (segment, offset, ' BaseOffset="%s"' % base if base else ''))
+    return ('<Parameter Id="%s" Name="%s" Text="%s" ParameterType="%s"%s Value="%s"%s>%s</Parameter>'
+        % (ident, name, text, type_id, ' Access="%s"' % access if access else '', value,
+            ' BaseValue="%s"' % value_base if value_base else '', memory))
+
+
+def module_object(ident, name, text, function, number, size, flags, dpt=None, base=None):
+    return ('<ComObject Id="%s" Name="%s" Text="%s" FunctionText="%s" Number="%d"%s ObjectSize="%s" %s%s />'
+        % (ident, name, text, function, number, ' BaseNumber="%s"' % base if base else '', size, flags,
+            ' DatapointType="%s"' % dpt if dpt else ''))
+
+
+def arguments(prefix, specs):
+    """The arguments (name, Allocates or None, Type or None) of a module definition, numbered from 1."""
+    return ('<Arguments>' + ''.join('<Argument Id="%s_A-%d" Name="%s"%s%s />' % (prefix, n, name,
+        ' Allocates="%d"' % allocates if allocates else '', ' Type="%s"' % kind if kind else '')
+        for n, (name, allocates, kind) in enumerate(specs, 1)) + '</Arguments>')
+
+
+def allocators(prefix, specs):
+    """The allocators (name, Start, maxInclusive) of a program or module, numbered from 1."""
+    return ('<Allocators>' + ''.join('<Allocator Id="%s_L-%d" Name="%s" Start="%d" maxInclusive="%d" />'
+        % (prefix, n, name, start, high) for n, (name, start, high) in enumerate(specs, 1)) + '</Allocators>')
+
+
+# TestModulePlacements.knxprod: fixed placements of modules, for the test system's actuator.
+PLACEMENT_PROGRAM = 'M-0083_A-FF74-01-0000'
+PLACEMENT_PROGRAM_NAME = 'TEST: feste Modulplatzierungen (künstliche Testdaten)'
+PLACEMENT_HARDWARE = 'M-0083_H-3.2E13-2'
+PLACEMENT_ASSIGNMENT = PLACEMENT_HARDWARE + '_HP-FF74-01-0000'
+TESTSYSTEM = 'samples/KNX-Testsystem.knxproj'
+TESTSYSTEM_PROGRAM = 'M-0083_A-000C-21-83B5'
+# The channels: (letter, ParamOffsBase, ObjNumberBase).
+PLACEMENT_CHANNELS = [('A', 20, 1), ('B', 90, 11), ('C', 160, 21), ('D', 230, 31)]
+# The module definitions: (number, name, its parameter: (name, text, type, default, offset), its objects: (number,
+# name, function, flags, datapoint type)).
+PLACEMENT_MODULES = [
+    (1, 'Schalten', ('Kontakt', 'Kontakt', 'PT-Kontakt', 0, 4),
+        [(0, 'Schalten', 'Ein/Aus', FLAGS_WRITE, 'DPST-1-1'), (4, 'Status', 'Status', FLAGS_STATUS, 'DPST-1-11')]),
+    (2, 'Treppenlicht', ('Dauer', 'Treppenlichtzeit', 'PT-Dauer', 60, 4),
+        [(0, 'Schalten', 'Ein/Aus', FLAGS_WRITE, 'DPST-1-1'), (1, 'Sperren', 'Sperren', FLAGS_WRITE, 'DPST-1-3'),
+         (4, 'Status', 'Status', FLAGS_STATUS, 'DPST-1-11')]),
+    (3, 'Impuls', ('Impulsdauer', 'Impulsdauer', 'PT-Dauer', 5, 5),
+        [(0, 'Schalten', 'Ein/Aus', FLAGS_WRITE, 'DPST-1-1'), (4, 'Status', 'Status', FLAGS_STATUS, 'DPST-1-11')]),
+]
+
+
+def placement_module(number, name, parameter, objects):
+    m = '{p}_MD-%d' % number
+    segment = '{p}_AS-44EC'
+    pname, ptext, ptype, pvalue, poffset = parameter
+    objs = ''.join(module_object('%s_O-2-%d' % (m, n), oname, 'Kanal {{ChNo}}: ' + oname, function, n,
+        '1 Bit', flags, dpt, m + '_A-2') for n, oname, function, flags, dpt in objects)
+    return ('<ModuleDef Id="' + m + '" Name="' + name + '">'
+        + arguments(m, [('ParamOffsBase', 70, None), ('ObjNumberBase', 10, None), ('ChNo', None, 'Text')]) + '\n'
+        '<Static><Parameters>'
+        + module_parameter(m + '_P-1', pname, 'Kanal {{ChNo}}: ' + ptext, '{p}_' + ptype, pvalue, segment, poffset,
+            m + '_A-1')
+        + module_parameter(m + '_P-2', 'Beschreibung', 'Kanal {{ChNo}}: Beschreibung', '{p}_PT-Text', '', segment, 10,
+            m + '_A-1')
+        + '</Parameters>\n<ParameterRefs><ParameterRef Id="' + m + '_P-1_R-1" RefId="' + m + '_P-1" />'
+        '<ParameterRef Id="' + m + '_P-2_R-1" RefId="' + m + '_P-2" /></ParameterRefs>\n'
+        '<ComObjects>' + objs + '</ComObjects>\n<ComObjectRefs>'
+        + ''.join('<ComObjectRef Id="%s_O-2-%d_R-1" RefId="%s_O-2-%d" />' % (m, n, m, n) for n, _, _, _, _ in objects)
+        + '</ComObjectRefs></Static>\n'
+        '<Dynamic><Channel Id="' + m + '_CH-1" Name="Kanal" Text="Kanal {{ChNo}}: {{0}}" TextParameterRefId="' + m
+        + '_P-2_R-1"><ParameterBlock Id="' + m + '_PB-1" Name="' + name + '" Text="{{0:Kanal {{ChNo}}}}: ' + name
+        + '" TextParameterRefId="' + m + '_P-2_R-1"><ParameterRefRef RefId="' + m + '_P-2_R-1" />'
+        '<ParameterRefRef RefId="' + m + '_P-1_R-1" />'
+        + ''.join('<ComObjectRefRef RefId="%s_O-2-%d_R-1" />' % (m, n) for n, _, _, _, _ in objects)
+        + '</ParameterBlock></Channel></Dynamic></ModuleDef>\n')
+
+
+def placement_program():
+    """The program of the test system's actuator turned into a program of dynamic modules (see the module comment)."""
+    with zipfile.ZipFile(TESTSYSTEM) as source:
+        sample = source.read('M-0083/' + TESTSYSTEM_PROGRAM + '.xml').decode('utf-8-sig')
+    sample = sample.replace(TESTSYSTEM_PROGRAM, '{p}')
+    code = re.search(r'<Code>.*?</Code>', sample, re.S).group(0)
+    data = re.search(r'(<AbsoluteSegment Id="\{p\}_AS-44EC"[^>]*>\s*<Data>)[^<]*(</Data>)', code)
+    code = code[:data.start()] + data.group(1) + base64.b64encode(bytes(304)).decode('ascii') + data.group(2) + code[data.end():]
+    procedures = re.search(r'<LoadProcedures>.*?</LoadProcedures>', sample, re.S).group(0)
+    types = (enumeration_type('{p}_PT-Betriebsart', 'Betriebsart', [('Schalten', 0), ('Treppenlicht', 1), ('Impuls', 2)])
+        + enumeration_type('{p}_PT-Kontakt', 'Kontakt', [('Schließer', 0), ('Öffner', 1)])
+        + number_parameter_type('{p}_PT-Dauer', 'Dauer', 8, 1, 255)
+        + '<ParameterType Id="{p}_PT-Text" Name="Text"><TypeText SizeInBit="80" /></ParameterType>\n')
+    params = ''.join(module_parameter('{p}_P-%d' % n, 'Betriebsart' + letter, 'Kanal %s: Betriebsart' % letter,
+        '{p}_PT-Betriebsart', 0, '{p}_AS-44EC', n - 1) + '\n' for n, (letter, _, _) in enumerate(PLACEMENT_CHANNELS, 1))
+    refs = ''.join('<ParameterRef Id="{p}_P-%d_R-1" RefId="{p}_P-%d" />\n' % (n, n)
+        for n in range(1, len(PLACEMENT_CHANNELS) + 1))
+    static = ('<Code>' + code[len('<Code>'):] + '\n'
+        '<ParameterTypes>\n' + types + '</ParameterTypes>\n'
+        '<Parameters>\n' + params + '</Parameters>\n'
+        '<ParameterRefs>\n' + refs + '</ParameterRefs>\n'
+        '<ComObjectTable CodeSegment="{p}_AS-4400" Offset="0">'
+        + module_object('{p}_O-0', 'Zentral', 'Zentral', 'Ein/Aus', 0, '1 Bit', FLAGS_WRITE, 'DPST-1-1')
+        + '</ComObjectTable>\n<ComObjectRefs><ComObjectRef Id="{p}_O-0_R-1" RefId="{p}_O-0" /></ComObjectRefs>\n'
+        '<AddressTable CodeSegment="{p}_AS-4000" Offset="0" MaxEntries="255" />\n'
+        '<AssociationTable CodeSegment="{p}_AS-4201" Offset="0" MaxEntries="255" />\n'
+        + procedures + '\n<Options ParameterByteOrder="BigEndian" />\n')
+    module_defs = '<ModuleDefs>' + ''.join(placement_module(*m) for m in PLACEMENT_MODULES) + '</ModuleDefs>\n'
+    placements = ''
+    for n, (letter, offset, base) in enumerate(PLACEMENT_CHANNELS, 1):
+        placements += '<choose ParamRefId="{p}_P-%d_R-1">' % n
+        for k, (number, name, _, _) in enumerate(PLACEMENT_MODULES):
+            placements += ('<when test="%d"><Module Id="{p}_MD-%d_M-%d" RefId="{p}_MD-%d" Name="Kanal %s %s">'
+                '<NumericArg RefId="{p}_MD-%d_A-1" Value="%d" /><NumericArg RefId="{p}_MD-%d_A-2" Value="%d" />'
+                '<TextArg RefId="{p}_MD-%d_A-3" Value="%s" /></Module></when>'
+                % (k, number, 3 * (n - 1) + number, number, letter, name, number, offset, number, base, number, letter))
+        placements += '</choose>\n'
+    dynamic = ('<Dynamic><ChannelIndependentBlock><ParameterBlock Id="{p}_PB-1" Name="Allgemein" Text="Allgemein">'
+        + ''.join('<ParameterRefRef RefId="{p}_P-%d_R-1" />' % n for n in range(1, len(PLACEMENT_CHANNELS) + 1))
+        + '<ComObjectRefRef RefId="{p}_O-0_R-1" /></ParameterBlock></ChannelIndependentBlock>\n'
+        + placements + '</Dynamic>\n')
+    return program_file(PLACEMENT_PROGRAM, 'M-0083', 65396, PLACEMENT_PROGRAM_NAME, 'MV-0705', 'ProductProcedure',
+        static, module_defs, dynamic)
+
+
+def placement_hardware():
+    """The hardware of the test system's actuator, with the test program assigned instead of its own."""
+    with zipfile.ZipFile(TESTSYSTEM) as source:
+        xml = source.read('M-0083/Hardware.xml').decode('utf-8-sig')
+    start = xml.index('<Hardware2Programs>')
+    end = xml.index('</Hardware2Programs>') + len('</Hardware2Programs>')
+    return (xml[:start] + '<Hardware2Programs><Hardware2Program Id="' + PLACEMENT_ASSIGNMENT + '" MediumTypes="MT-0">'
+        '<ApplicationProgramRef RefId="' + PLACEMENT_PROGRAM + '" /></Hardware2Program></Hardware2Programs>' + xml[end:])
+
+
+baggage_archive('src/test/fixtures/TestModulePlacements.knxprod', [
+    ('M-0083/' + PLACEMENT_PROGRAM + '.xml', placement_program()),
+    ('M-0083/Hardware.xml', placement_hardware())])
+
+
+# TestModuleRepeats.knxprod: repeats, allocators and sub-modules.
+REPEATS_PROGRAM = 'M-0008_A-FF90-01-0000'
+REPEATS_HARDWARE = 'M-0008_H-TEST.20WIEDERHOLUNG-1'
+
+
+def repeats_submodule(number, name, specs, parameter, obj=None):
+    """A sub-module of the channel: its arguments, one parameter (name, type, default) at offset 0 of the
+    argument A-2, and an object at number 0 of the argument A-3, if any."""
+    q = '{p}_MD-1_SM-%d' % number
+    pname, ptype, pvalue = parameter
+    objects = ''
+    placed = '<ParameterRefRef RefId="' + q + '_P-1_R-1" />'
+    if obj:
+        objects = ('<ComObjects>' + module_object(q + '_O-1-0', obj, 'Kanal {{KanalNummer}}: ' + obj + ' {{%sNummer}}'
+            % name, obj, 0, '1 Bit', FLAGS_WRITE, None, q + '_A-3') + '</ComObjects><ComObjectRefs><ComObjectRef Id="'
+            + q + '_O-1-0_R-1" RefId="' + q + '_O-1-0" /></ComObjectRefs>')
+        placed += '<ComObjectRefRef RefId="' + q + '_O-1-0_R-1" />'
+    return ('<ModuleDef Id="' + q + '" Name="' + name + '">' + arguments(q, specs) + '<Static><Parameters>'
+        + module_parameter(q + '_P-1', pname, name + ' {{%sNummer}}: %s' % (name, pname), '{p}_' + ptype, pvalue,
+            '{p}_RS-04-00000', 0, q + '_A-2')
+        + '</Parameters><ParameterRefs><ParameterRef Id="' + q + '_P-1_R-1" RefId="' + q + '_P-1" /></ParameterRefs>'
+        + objects + '</Static><Dynamic><ParameterBlock Id="' + q + '_PB-1" Name="' + name + '" Text="' + name
+        + ' {{%sNummer}}">' % name + placed + '</ParameterBlock></Dynamic></ModuleDef>')
+
+
+def repeats_program():
+    """Channels repeated by a hidden parameter that an assignment sets, scenes, sequences and standby entries repeated
+    by parameters of the channel (see the module comment)."""
+    m = '{p}_MD-1'
+    segment = '{p}_RS-04-00000'
+    types = (number_parameter_type('{p}_PT-Kanalzahl', 'Kanalzahl', 8, 1, 1)
+        + enumeration_type('{p}_PT-JaNein', 'JaNein', [('Nein', 0), ('Ja', 1)])
+        + number_parameter_type('{p}_PT-Szenenzahl', 'Szenenzahl', 8, 1, 8)
+        + number_parameter_type('{p}_PT-Anzahl4', 'Anzahl4', 8, 1, 4)
+        + number_parameter_type('{p}_PT-Wert', 'Wert', 8, 0, 255)
+        + number_parameter_type('{p}_PT-Zeit', 'Zeit', 16, 0, 65535))
+    params = (module_parameter('{p}_P-1', 'AnzahlKanaele', 'Anzahl Kanäle', '{p}_PT-Kanalzahl', 1, segment, 0,
+            access='None') + '\n'
+        + module_parameter('{p}_P-2', 'KanalzahlEinstellen', 'Anzahl Kanäle einstellen', '{p}_PT-JaNein', 0, segment, 1)
+        + '\n')
+    refs = ('<ParameterRef Id="{p}_P-1_R-1" RefId="{p}_P-1" />\n'
+        '<ParameterRef Id="{p}_P-1_R-2" RefId="{p}_P-1" Access="ReadWrite" />\n'
+        '<ParameterRef Id="{p}_P-2_R-1" RefId="{p}_P-2" />\n')
+    static = ('<Code><RelativeSegment Id="' + segment + '" Name="Parameter" Offset="0" Size="700" LoadStateMachine="4" />'
+        '</Code>\n<ParameterTypes>\n' + types + '</ParameterTypes>\n'
+        '<Parameters>\n' + params + '</Parameters>\n'
+        '<ParameterRefs>\n' + refs + '</ParameterRefs>\n'
+        '<ComObjectTable>' + module_object('{p}_O-0', 'Zentral', 'Zentral', 'Ein/Aus', 0, '1 Bit', FLAGS_WRITE, 'DPST-1-1')
+        + '</ComObjectTable>\n<ComObjectRefs><ComObjectRef Id="{p}_O-0_R-1" RefId="{p}_O-0" /></ComObjectRefs>\n'
+        '<AddressTable MaxEntries="255" />\n<AssociationTable MaxEntries="255" />\n'
+        '<Options ParameterByteOrder="BigEndian" />\n'
+        + allocators('{p}', [('Kanal_nummer', 1, 2), ('Kanal_parameter', 40, 640), ('Kanal_objekte', 5, 45)]) + '\n')
+    switches = [(1, 'Szenen'), (2, 'Sequenzen'), (3, 'Standby')]
+    counts = [(4, 'AnzahlSzenen', 'Anzahl Szenen', 'PT-Szenenzahl'), (5, 'AnzahlSequenzen', 'Anzahl Sequenzen', 'PT-Anzahl4'),
+        (6, 'AnzahlStandby', 'Anzahl Standby', 'PT-Anzahl4')]
+    channel_params = (''.join(module_parameter('%s_P-%d' % (m, n), name, 'Kanal {{KanalNummer}}: ' + name,
+            '{p}_PT-JaNein', 0, segment, n - 1, m + '_A-1') for n, name in switches)
+        + ''.join(module_parameter('%s_P-%d' % (m, n), name, 'Kanal {{KanalNummer}}: ' + text, '{p}_' + ptype, 1,
+            segment, n - 1, m + '_A-1') for n, name, text, ptype in counts))
+    channel_refs = ''.join('<ParameterRef Id="%s_P-%d_R-1" RefId="%s_P-%d" />' % (m, n, m, n) for n in range(1, 7))
+    channel_objects = (module_object(m + '_O-2-0', 'Schalten', 'Kanal {{KanalNummer}}: Schalten', 'Ein/Aus', 0, '1 Bit',
+            FLAGS_WRITE, 'DPST-1-1', m + '_A-2')
+        + module_object(m + '_O-2-1', 'Status', 'Kanal {{KanalNummer}}: Status', 'Status', 1, '1 Bit', FLAGS_STATUS,
+            'DPST-1-11', m + '_A-2'))
+    submodules = ('<SubModuleDefs>'
+        + repeats_submodule(1, 'Szene', [('SzeneNummer', 1, None), ('SzeneParameter', 40, None)],
+            ('Helligkeit', 'PT-Wert', 100))
+        + repeats_submodule(2, 'Sequenz', [('SequenzNummer', 1, None), ('SequenzParameter', 20, None)],
+            ('Schritte', 'PT-Wert', 2))
+        + repeats_submodule(3, 'Standby', [('StandbyNummer', 1, None), ('StandbyParameter', 6, None),
+            ('StandbyObjekt', 1, None), ('KanalNummer', None, None)], ('Zeit', 'PT-Zeit', 600), 'Standby')
+        + '</SubModuleDefs>\n')
+
+    def repeat(n, name, count, submodule, args):
+        q = '%s_SM-%d' % (m, submodule)
+        return ('<choose ParamRefId="%s_P-%d_R-1"><when test="1"><ParameterBlock Id="%s_PB-%d" Name="%s" Text="%s">'
+            '<ParameterRefRef RefId="%s_P-%d_R-1" /><Repeat Id="%s_X-%d" Name="%s" ParameterRefId="%s_P-%d_R-1">'
+            '<Module Id="%s_M-%d" RefId="%s" Name="%s">' % (m, n, m, n + 1, name, name, m, count, m, n, name, m, count,
+                q, submodule, q, name)
+            + ''.join('<NumericArg RefId="%s_A-%d" %s />' % (q, k, arg) for k, arg in enumerate(args, 1))
+            + '</Module></Repeat></ParameterBlock></when></choose>')
+
+    channel_dynamic = ('<Dynamic><Channel Id="' + m + '_CH-1" Name="Kanal" Text="Kanal {{KanalNummer}}">'
+        '<ParameterBlock Id="' + m + '_PB-1" Name="Konfiguration" Text="Konfiguration">'
+        + ''.join('<ParameterRefRef RefId="%s_P-%d_R-1" />' % (m, n) for n, _ in switches)
+        + '<ComObjectRefRef RefId="' + m + '_O-2-0_R-1" /><ComObjectRefRef RefId="' + m + '_O-2-1_R-1" />'
+        '</ParameterBlock>'
+        + repeat(1, 'Szenen', 4, 1, ['AllocatorRefId="%s_L-1"' % m, 'AllocatorRefId="%s_L-2" BaseValue="%s_A-1"' % (m, m)])
+        + repeat(2, 'Sequenzen', 5, 2, ['AllocatorRefId="%s_L-3"' % m,
+            'AllocatorRefId="%s_L-4" BaseValue="%s_A-1"' % (m, m)])
+        + repeat(3, 'Standby', 6, 3, ['AllocatorRefId="%s_L-5"' % m, 'AllocatorRefId="%s_L-6" BaseValue="%s_A-1"' % (m, m),
+            'AllocatorRefId="%s_L-7" BaseValue="%s_A-2"' % (m, m), 'Value="0" BaseValue="%s_A-3"' % m])
+        + '</Channel></Dynamic>')
+    module_defs = ('<ModuleDefs><ModuleDef Id="' + m + '" Name="Kanal">'
+        + arguments(m, [('KanalParameter', 600, None), ('KanalObjekte', 40, None), ('KanalNummer', 1, None)]) + '\n'
+        '<Static><Parameters>' + channel_params + '</Parameters>\n<ParameterRefs>' + channel_refs + '</ParameterRefs>\n'
+        '<ComObjects>' + channel_objects + '</ComObjects>\n<ComObjectRefs><ComObjectRef Id="' + m + '_O-2-0_R-1" RefId="'
+        + m + '_O-2-0" /><ComObjectRef Id="' + m + '_O-2-1_R-1" RefId="' + m + '_O-2-1" /></ComObjectRefs>\n'
+        + allocators(m, [('Szene_nummer', 1, 8), ('Szene_parameter', 10, 290), ('Sequenz_nummer', 1, 4),
+            ('Sequenz_parameter', 330, 390), ('Standby_nummer', 1, 4), ('Standby_parameter', 420, 438),
+            ('Standby_objekte', 2, 5)])
+        + '</Static>\n' + submodules + channel_dynamic + '</ModuleDef></ModuleDefs>\n')
+    dynamic = ('<Dynamic><ChannelIndependentBlock><ParameterBlock Id="{p}_PB-1" Name="Allgemein" Text="Allgemein">'
+        '<ParameterRefRef RefId="{p}_P-2_R-1" /><choose ParamRefId="{p}_P-2_R-1"><when test="0">'
+        '<ParameterRefRef RefId="{p}_P-1_R-1" /></when><when test="1"><ParameterRefRef RefId="{p}_P-1_R-2" />'
+        '<Assign TargetParamRefRef="{p}_P-1_R-1" SourceParamRefRef="{p}_P-1_R-2" /></when></choose>'
+        '<ComObjectRefRef RefId="{p}_O-0_R-1" /></ParameterBlock></ChannelIndependentBlock>\n'
+        '<Repeat Id="{p}_X-1" Name="Kanäle" ParameterRefId="{p}_P-1_R-1"><Module Id="{p}_MD-1_M-1" RefId="{p}_MD-1" '
+        'Name="Kanal"><NumericArg RefId="{p}_MD-1_A-1" AllocatorRefId="{p}_L-2" />'
+        '<NumericArg RefId="{p}_MD-1_A-2" AllocatorRefId="{p}_L-3" />'
+        '<NumericArg RefId="{p}_MD-1_A-3" AllocatorRefId="{p}_L-1" /></Module></Repeat></Dynamic>\n')
+    return program_file(REPEATS_PROGRAM, 'M-0008', 65424, 'TEST: Wiederholungen, Allocatoren, Untermodule '
+        '(künstliche Testdaten)', 'MV-07B0', 'MergedProcedure', static, module_defs, dynamic)
+
+
+baggage_archive('src/test/fixtures/TestModuleRepeats.knxprod', [
+    ('M-0008/' + REPEATS_PROGRAM + '.xml', repeats_program()),
+    ('M-0008/Hardware.xml', hardware_list([(REPEATS_HARDWARE, 'TEST Wiederholung', REPEATS_PROGRAM)]))])
+
+
+# TestModuleBaseValue.knxprod: parameters whose value is based on a module argument (Parameter@BaseValue).
+BASE_VALUE_PROGRAM = 'M-0008_A-FF91-01-0000'
+BASE_VALUE_HARDWARE = 'M-0008_H-TEST.20MODULBASIS-1'
+
+
+def base_value_program():
+    """Channels of a module with a number and an enumeration based on the channel's number (see the module comment)."""
+    m = '{p}_MD-1'
+    segment = '{p}_RS-04-00000'
+    types = (enumeration_type('{p}_PT-Grundmodul', 'Grundmodul', [('Kein', 0), ('Aktor', 1), ('Sensor', 2)])
+        + number_parameter_type('{p}_PT-Kanalnummer', 'Kanalnummer', 8, 0, 24)
+        + enumeration_type('{p}_PT-JaNein', 'JaNein', [('Nein', 0), ('Ja', 1)])
+        + enumeration_type('{p}_PT-Kanalart', 'Kanalart', [('Kein Kanal', 0)] + [('Kanal %d' % n, n) for n in range(1, 5)]))
+    static = ('<Code><RelativeSegment Id="' + segment + '" Name="Parameter" Offset="0" Size="200" LoadStateMachine="4" />'
+        '</Code>\n<ParameterTypes>\n' + types + '</ParameterTypes>\n'
+        '<Parameters>\n' + module_parameter('{p}_P-1', 'Grundmodul', 'Art des Grundmoduls', '{p}_PT-Grundmodul', 0,
+            segment, 0) + '\n</Parameters>\n'
+        '<ParameterRefs>\n<ParameterRef Id="{p}_P-1_R-1" RefId="{p}_P-1" />\n</ParameterRefs>\n'
+        '<ComObjectTable />\n<AddressTable MaxEntries="255" />\n<AssociationTable MaxEntries="255" />\n'
+        '<Options ParameterByteOrder="BigEndian" />\n'
+        + allocators('{p}', [('Kanal_parameter', 10, 130), ('Kanal_objekte', 1, 41), ('Kanal_nummer', 1, 9)]) + '\n')
+    module_defs = ('<ModuleDefs><ModuleDef Id="' + m + '" Name="Kanal">'
+        + arguments(m, [('KanalParameter', 30, None), ('KanalObjekte', 10, None), ('Kanal', 1, None),
+            ('Geraet', None, 'Text')]) + '\n'
+        '<Static><Parameters>'
+        + module_parameter(m + '_P-1', 'Kanalnummer', 'Kanalnummer', '{p}_PT-Kanalnummer', 0, access='Read',
+            value_base=m + '_A-3')
+        + module_parameter(m + '_P-2', 'VonKanal1', 'Einstellungen von Kanal 1 übernehmen', '{p}_PT-JaNein', 0, segment,
+            0, m + '_A-1')
+        + module_parameter(m + '_P-3', 'Kanalart', 'Kanalart', '{p}_PT-Kanalart', 0, access='Read', value_base=m + '_A-3')
+        + '</Parameters>\n<ParameterRefs><ParameterRef Id="' + m + '_P-1_R-1" RefId="' + m + '_P-1" Access="None" />'
+        '<ParameterRef Id="' + m + '_P-2_R-1" RefId="' + m + '_P-2" Access="None" />'
+        '<ParameterRef Id="' + m + '_P-3_R-1" RefId="' + m + '_P-3" /></ParameterRefs>\n'
+        '<ComObjects>' + module_object(m + '_O-2-0', 'Schalten', '{{Geraet}} Kanal {{Kanal}}: Schalten', 'Ein/Aus', 0,
+            '1 Bit', FLAGS_WRITE, 'DPST-1-1', m + '_A-2') + '</ComObjects>\n'
+        '<ComObjectRefs><ComObjectRef Id="' + m + '_O-2-0_R-1" RefId="' + m + '_O-2-0" /></ComObjectRefs></Static>\n'
+        '<Dynamic><Channel Id="' + m + '_CH-1" Name="Kanal" Text="{{Geraet}} Kanal {{Kanal}}">'
+        '<ParameterBlock Id="' + m + '_PB-1" Name="Kanal" Text="Kanal {{Kanal}}">'
+        '<ParameterRefRef RefId="' + m + '_P-1_R-1" /><choose ParamRefId="' + m + '_P-1_R-1"><when test="&gt;1">'
+        '<ParameterRefRef RefId="' + m + '_P-2_R-1" /></when></choose><ParameterRefRef RefId="' + m + '_P-3_R-1" />'
+        '<ComObjectRefRef RefId="' + m + '_O-2-0_R-1" /></ParameterBlock></Channel></Dynamic></ModuleDef></ModuleDefs>\n')
+
+    def placement(number, name, objects):
+        return ('<Module Id="{p}_MD-1_M-%d" RefId="{p}_MD-1" Name="%s"><NumericArg RefId="{p}_MD-1_A-1" '
+            'AllocatorRefId="{p}_L-1" /><NumericArg RefId="{p}_MD-1_A-2" %s /><NumericArg RefId="{p}_MD-1_A-3" '
+            'AllocatorRefId="{p}_L-3" /><TextArg RefId="{p}_MD-1_A-4" Value="Aktor" /></Module>' % (number, name, objects))
+
+    dynamic = ('<Dynamic><ChannelIndependentBlock><ParameterBlock Id="{p}_PB-1" Name="Allgemein" Text="Allgemein">'
+        '<ParameterRefRef RefId="{p}_P-1_R-1" /></ParameterBlock></ChannelIndependentBlock>\n'
+        '<choose ParamRefId="{p}_P-1_R-1"><when test="&gt;0"><choose ParamRefId="{p}_P-1_R-1"><when test="1">'
+        '<Repeat Id="{p}_X-1" Name="Kanal 1-3" Count="3">' + placement(1, 'Kanal 1-3', 'AllocatorRefId="{p}_L-2"')
+        + '</Repeat>' + placement(2, 'Kanal 4', 'Value="35"') + '</when></choose></when></choose></Dynamic>\n')
+    return program_file(BASE_VALUE_PROGRAM, 'M-0008', 65425, 'TEST: Parameterwert auf Modulargument '
+        '(künstliche Testdaten)', 'MV-07B0', 'MergedProcedure', static, module_defs, dynamic)
+
+
+baggage_archive('src/test/fixtures/TestModuleBaseValue.knxprod', [
+    ('M-0008/' + BASE_VALUE_PROGRAM + '.xml', base_value_program()),
+    ('M-0008/Hardware.xml', hardware_list([(BASE_VALUE_HARDWARE, 'TEST Modulbasis', BASE_VALUE_PROGRAM)]))])

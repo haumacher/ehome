@@ -52,39 +52,36 @@ import de.haumacher.ehome.programming.DeviceConfiguration;
 import de.haumacher.ehome.programming.DeviceSettings;
 
 /**
- * Repeats, allocators, sub-modules and arguments on top of a base in a real program (haumacher/ehome
- * #119): the product database of the Zennio DALI BOX Interface 64 v3 3.0
- * (<code>src/test/fixtures/Zennio_DALI_BOX_64_v3.knxprod</code>), program
- * <code>M-0071_A-3351-30-E765</code>: the channels (module DALI_Channel) repeated by the parameter
- * <code>P-1</code>, in each channel the scenes, sequences and standby (sub-modules) repeated by
- * parameters of the channel, ten allocators (three of the program for the channels, seven of the
- * channel module for its sub-modules, on top of the channel's offsets).
+ * Repeats, allocators, sub-modules and arguments on top of a base (haumacher/ehome #119): the
+ * artificial product file <code>src/test/fixtures/TestModuleRepeats.knxprod</code> (made by
+ * <code>src/test/fixtures/make-fixtures.py</code>), program <code>M-0008_A-FF90-01-0000</code>: the
+ * channels (module <code>MD-1</code>) repeated by the hidden parameter <code>P-1</code>, which an
+ * assignment sets from a visible reference to it (haumacher/ehome #142), in each channel the scenes,
+ * sequences and standby entries (sub-modules <code>SM-1</code> to <code>SM-3</code>), each switched on
+ * by a parameter of the channel and repeated by another, and ten allocators (three of the program for
+ * the channels, seven of the channel module for its sub-modules, on top of the channel's offsets and
+ * objects; the channel's number passed to the standby entries as a value on top of an argument).
  *
  * <p>
  * Without hardware: a device planned in E-Home, with different counts of scenes, sequences and standby
- * entries. The program has one channel (its type numChannels allows 1 to 1, a second channel is
- * refused), so different scene counts per channel are a matter of the artificial fixture of
+ * entries. The program has one channel (its type allows 1 to 1, a second channel is refused), so
+ * different scene counts per channel are a matter of the artificial fixture of
  * <code>TestDynamicModules</code>. The instances must follow the ID scheme of KNX, the values of each
  * allocator must advance by the Allocates of their arguments (no two instances overlap) and stay
  * within its limit, the parameters in effect must lie inside their segment, and a count change
  * recomputes the instances.
  * </p>
- *
- * <p>
- * The program is 79 MB of XML. The test imports its module structure only (see
- * {@link ModuleStructure}), once for all checks.
- * </p>
  */
 @SuppressWarnings("javadoc")
-public class TestZennioDaliBox extends BasicTestCase {
+public class TestModuleRepeats extends BasicTestCase {
 
-	private static final String DATABASE = "src/test/fixtures/Zennio_DALI_BOX_64_v3.knxprod";
+	private static final String FILE = "src/test/fixtures/TestModuleRepeats.knxprod";
 
-	private static final String PROGRAM = "M-0071_A-3351-30-E765";
+	private static final String PROGRAM = "M-0008_A-FF90-01-0000";
 
 	private static final String P = PROGRAM + "_";
 
-	private static final String ASSIGNMENT = "M-0071_H-ZDID64V3-1_HP-3351-30-E765";
+	private static final String ASSIGNMENT = "M-0008_H-TEST.20WIEDERHOLUNG-1_HP-FF90-01-0000";
 
 	private static final Pattern INSTANCE = Pattern.compile(
 		"MD-\\d+_M-\\d+_MI-\\d+(-\\d+)*(_SM-\\d+_M-\\d+_MI-\\d+(-\\d+)*)*");
@@ -93,9 +90,9 @@ public class TestZennioDaliBox extends BasicTestCase {
 
 	public void testChannels() throws Exception {
 		List<TLObject> before = instances("ehome.project:Project");
-		// The samples' master data first, which the database's program refers to.
+		// The samples' master data first, which the product file's program refers to.
 		importSample("samples/Test.knxproj");
-		assertEquals(List.of(), ProductDatabases.importWithoutMasterData(DATABASE, true));
+		assertEquals(List.of(), ModuleFixtures.importProduct(FILE));
 		Program program = program();
 		assertFalse(program.getUsesModules());
 		assertEquals(1, program.getModules().size());
@@ -109,10 +106,10 @@ public class TestZennioDaliBox extends BasicTestCase {
 			try (Transaction tx = kb().beginTransaction()) {
 				TLObject assignment = assignment();
 				TLObject variant = ((Product) assignment.tContainer()).getVariants().iterator().next();
-				device = DevicePlanning.create(line, variant, assignment, Integer.valueOf(20), "TEST DALI", null);
+				device = DevicePlanning.create(line, variant, assignment, Integer.valueOf(20), "TEST Wiederholung", null);
 				tx.commit();
 			}
-			// The program has one channel (its type numChannels allows 1 to 1): a second is refused.
+			// The program has one channel (its type allows 1 to 1): a second is refused.
 			try {
 				set(device, P + "P-1_R-1", 2);
 				fail("The program has one channel.");
@@ -121,41 +118,50 @@ public class TestZennioDaliBox extends BasicTestCase {
 			}
 			String channel = "MD-1_M-1_MI-1_";
 			// Scenes, sequences and standby switched on in the channel, then their counts.
-			set(device, P + channel + "P-57_R-29", 1);
-			set(device, P + channel + "P-60_R-37", 1);
-			set(device, P + channel + "P-63_R-40", 1);
-			set(device, P + channel + "P-59_R-36", 3);
-			set(device, P + channel + "P-61_R-38", 2);
-			set(device, P + channel + "P-62_R-39", 2);
+			set(device, P + channel + "P-1_R-1", 1);
+			set(device, P + channel + "P-2_R-1", 1);
+			set(device, P + channel + "P-3_R-1", 1);
+			set(device, P + channel + "P-4_R-1", 3);
+			set(device, P + channel + "P-5_R-1", 2);
+			set(device, P + channel + "P-6_R-1", 2);
 			checkLayout(device);
 			assertEquals(1 + 3 + 2 + 2, new DeviceConfiguration(device).getInstances().size());
-			// The channel from the program's allocators, its scenes from the channel's on top of the
-			// channel's offset (Scene_params Start 11, Allocates 417), its standby objects on top of the
-			// channel's objects (Standby_objs Start 19).
+			// The channel from the program's allocators (Kanal_parameter Start 40, Kanal_objekte Start 5,
+			// Kanal_nummer Start 1), its scenes from the channel's on top of the channel's offset
+			// (Szene_parameter Start 10, Allocates 40), its sequences likewise (Sequenz_parameter Start 330,
+			// Allocates 20), its standby entries on top of the channel's offset (Standby_parameter Start 420,
+			// Allocates 6) and objects (Standby_objekte Start 2), with the channel's number (0 on top of it).
 			Map<String, String> channels = subModules(device, "MD-1_M-1_MI-1");
-			assertEquals("[621, 9, 1]", channels.get("MD-1_M-1_MI-1"));
+			assertEquals("[40, 5, 1]", channels.get("MD-1_M-1_MI-1"));
 			Map<String, String> scenesOf3 = subModules(device, channel + "SM-1_");
-			assertEquals(scenesOf3.toString(), Set.of("[1, 632]", "[2, 1049]", "[3, 1466]"), Set.copyOf(scenesOf3.values()));
-			assertEquals(Set.of("[1, 28186, 28, 1]", "[2, 28198, 29, 1]"),
-				Set.copyOf(subModules(device, channel + "SM-3_").values()));
+			assertEquals(scenesOf3.toString(), Set.of("[1, 50]", "[2, 90]", "[3, 130]"), Set.copyOf(scenesOf3.values()));
 			Map<String, String> sequences = subModules(device, channel + "SM-2_");
+			assertEquals(Set.of("[1, 370]", "[2, 390]"), Set.copyOf(sequences.values()));
 			Map<String, String> standby = subModules(device, channel + "SM-3_");
-			assertEquals(2, standby.size());
+			assertEquals(Set.of("[1, 460, 7, 1]", "[2, 466, 8, 1]"), Set.copyOf(standby.values()));
 
 			// Five scenes: scenes 4 and 5 follow the first three, sequences and standby are unchanged
 			// (each sub-module has allocators of its own).
-			set(device, P + channel + "P-59_R-36", 5);
+			set(device, P + channel + "P-4_R-1", 5);
 			checkLayout(device);
 			Map<String, String> scenes = subModules(device, channel + "SM-1_");
-			assertEquals(scenes.toString(), 5, scenes.size());
+			assertEquals(scenes.toString(), Set.of("[1, 50]", "[2, 90]", "[3, 130]", "[4, 170]", "[5, 210]"),
+				Set.copyOf(scenes.values()));
 			assertEquals(sequences, subModules(device, channel + "SM-2_"));
 			assertEquals(standby, subModules(device, channel + "SM-3_"));
 
 			// One scene: the others are no longer in effect, kept.
-			set(device, P + channel + "P-59_R-36", 1);
+			set(device, P + channel + "P-4_R-1", 1);
 			checkLayout(device);
 			assertEquals(1, subModules(device, channel + "SM-1_").size());
 			assertEquals(4, ModuleInstances.stored(device).stream()
+				.filter(i -> Boolean.FALSE.equals(i.tValueByName(ModuleInstances.ACTIVE))).count());
+
+			// Scenes switched off: no scene in effect, all five kept.
+			set(device, P + channel + "P-1_R-1", 0);
+			checkLayout(device);
+			assertEquals(Map.of(), subModules(device, channel + "SM-1_"));
+			assertEquals(5, ModuleInstances.stored(device).stream()
 				.filter(i -> Boolean.FALSE.equals(i.tValueByName(ModuleInstances.ACTIVE))).count());
 		} finally {
 			SharedData.deleteProjects(SharedData.newProjects(before));
@@ -246,7 +252,7 @@ public class TestZennioDaliBox extends BasicTestCase {
 	/**
 	 * Sets the value of the given placement (by its ID in the device) through the editor where it is
 	 * shown. The channel count <code>P-1_R-1</code> is not: its parameter is not shown (access None),
-	 * the program sets it from the placement <code>P-1_R-27</code> by an <code>Assign</code>
+	 * the program sets it from the placement <code>P-1_R-2</code> by an <code>Assign</code>
 	 * (haumacher/ehome #142); it is set as a restore of a value does, which checks the value against its
 	 * type.
 	 */
@@ -306,7 +312,7 @@ public class TestZennioDaliBox extends BasicTestCase {
 	}
 
 	public static Test suite() {
-		return KBSetup.getSingleKBTest(ServiceTestSetup.createSetup(TestZennioDaliBox.class,
+		return KBSetup.getSingleKBTest(ServiceTestSetup.createSetup(TestModuleRepeats.class,
 			ModelService.Module.INSTANCE, LabelProviderService.Module.INSTANCE, PersonManager.Module.INSTANCE));
 	}
 
