@@ -1784,6 +1784,10 @@
 																			<tag name="Rename">
 																				<ref handler-id="rename"/>
 																			</tag>
+																			<!-- The same in the form of project schema 11 (ETS 4 and 5): a rename of a block (haumacher/ehome #233). -->
+																			<tag name="ParameterBlockRename">
+																				<ref handler-id="rename"/>
+																			</tag>
 																			<!-- A value the program gives a parameter reference while the case containing it is taken (haumacher/ehome #142). -->
 																			<tag name="Assign">
 																				<ref handler-id="assign"/>
@@ -1891,6 +1895,10 @@
 
 																								<dispatch/>
 																							</object>
+																						</tag>
+																						<!-- The same in the form of project schema 11 (ETS 4 and 5): a rename of a block (haumacher/ehome #233). -->
+																						<tag name="ParameterBlockRename">
+																							<ref handler-id="rename"/>
 																						</tag>
 																						<!-- Not modeled (gap 7, doc/knx/schema-coverage.md): skipped without a warning. -->
 																						<tag name="ParameterSeparator"><skip-deep/></tag>
@@ -2012,6 +2020,9 @@
 																				<ref handler-id="parameter-block-texts"/>
 																			</tag>
 																			<tag name="Rename" id-attribute="Id">
+																				<ref handler-id="rename-texts"/>
+																			</tag>
+																			<tag name="ParameterBlockRename" id-attribute="Id">
 																				<ref handler-id="rename-texts"/>
 																			</tag>
 																			<tag name="Button" id-attribute="Id">

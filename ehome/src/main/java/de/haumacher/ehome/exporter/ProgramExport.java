@@ -485,6 +485,18 @@ final class ProgramExport {
 						.attr("SourceParamRefRef", extId(ref(option, "source")))
 						.attr("Value", ParameterValues.encode(option))
 						.close();
+				case "ehome.operational:Rename" -> {
+					// Another title of a block in this case, in the form of schema 11 (haumacher/ehome #233);
+					// schema 11 has no form for the rename of a channel (ETS 6: Rename), which is left out.
+					TLObject target = ref(option, "target");
+					if (target != null && isA(target, "ehome.operational:ParameterGroup")) {
+						out.open("ParameterBlockRename")
+							.attr("Id", extId(option))
+							.attr("RefId", extId(target))
+							.attr("Text", _texts.text(option, "text", "Text"))
+							.close();
+					}
+				}
 				default -> {
 					// No other structure elements.
 				}

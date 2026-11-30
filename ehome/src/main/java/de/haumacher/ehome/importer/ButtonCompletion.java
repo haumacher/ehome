@@ -65,6 +65,9 @@ final class ButtonCompletion {
 
 	private static final String RENAME = "Rename";
 
+	/** The element of a rename in project schema 11 (haumacher/ehome #233), a {@link #RENAME} in the model. */
+	private static final String BLOCK_RENAME = "ParameterBlockRename";
+
 	private static final String ASSIGN = "Assign";
 
 	private static final String TEXT = "Text";
@@ -153,9 +156,9 @@ final class ButtonCompletion {
 				}
 				continue;
 			}
-			if (RENAME.equals(name) || ASSIGN.equals(name)) {
+			if (RENAME.equals(name) || BLOCK_RENAME.equals(name) || ASSIGN.equals(name)) {
 				// Counts where the database has it at this place.
-				if (index < contents.size() && is(contents.get(index), name)) {
+				if (index < contents.size() && is(contents.get(index), ASSIGN.equals(name) ? ASSIGN : RENAME)) {
 					index++;
 				}
 				continue;

@@ -248,6 +248,16 @@ Security element (KNX Secure, not read: the import warns). The device "TEST Kana
 the defaults and no channel descriptions. project.xml holds ProjectTraces (ETS 6's history of the
 project, skipped without a warning).
 
+TestBlockRename.knxproj: the samples contain no renamed parameter block in the form of project schema 11
+(ParameterBlockRename, haumacher/ehome #233; ETS 6 writes Rename, see TestChannels.knxproj). This file (schema 11,
+the master data and the project of the Test project) holds an artificial program of the BCU 1 kind, marked as test
+data by its name, M-0008_A-FFA5-01-0000 on its own hardware "TEST Blockumbenennung": the parameter "Funktion"
+(Aus 0 / Ein 1, default Aus) in the block "Allgemein" of the channel 1 "Kanal A" (English "Channel A"), whose
+case Ein renames the block "LED 2" of the same channel to "LED 2 (oben rechts)" (PR-1, English "LED 2 (top
+right)"), and the channel 2 "Kanal B" with the block "Reserve", which a case Ein of a switch directly in the
+dynamic part renames to "Reserve (frei)" (PR-2, English "Spare (free)"). The device "TEST Umbenennung" (1.0.1)
+sets "Funktion" to Ein, the device "TEST Umbenennung ohne" (1.0.2) has the defaults.
+
 TestCalculations.knxproj: the samples contain no parameter calculation (ETS 6: ParameterCalculation,
 haumacher/ehome #123). This file (schema 23, the master data and the project of the Test project) holds
 two artificial programs of the BCU 1 kind on their own hardware "TEST Berechnungen", marked as test data
@@ -2216,6 +2226,69 @@ def channels(name, xml):
     return xml
 
 
+# TestBlockRename.knxproj: renamed blocks in the form of schema 11 (haumacher/ehome #233), see the module comment.
+BLOCK_RENAME_PROGRAM = 'M-0008_A-FFA5-01-0000'
+BLOCK_RENAME_HARDWARE = 'M-0008_H-TEST.20BLOCKUMBENENNUNG-1'
+BLOCK_RENAME_PRODUCT = BLOCK_RENAME_HARDWARE + '_P-TEST.20BLOCKUMBENENNUNG'
+BLOCK_RENAME_ASSIGNMENT = BLOCK_RENAME_HARDWARE + '_HP-FFA5-01-0000'
+
+
+def schema_11(xml):
+    """A file of the generators of schema 23 in schema 11, as ETS 4 and 5 write it."""
+    xml = replace_once(xml, SCHEMA_23, SCHEMA_11)
+    return xml.replace(' MinEtsVersion="6.0"', ' MinEtsVersion="4.0"')
+
+
+def block_rename_program():
+    flags = ('Priority="Low" CommunicationFlag="Enabled" ReadFlag="Disabled" WriteFlag="Enabled" '
+        'TransmitFlag="Disabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled"')
+    static = ('<ParameterTypes>\n' + SWITCH_TYPE + '</ParameterTypes>\n'
+        '<Parameters>\n<Parameter Id="{p}_P-1" Name="Funktion" Text="Funktion" ParameterType="{p}_PT-Funktion" '
+        'Access="ReadWrite" Value="0"><Memory CodeSegment="{s}" Offset="88" BitOffset="0" /></Parameter>\n</Parameters>\n'
+        '<ParameterRefs>\n<ParameterRef Id="{p}_P-1_R-1" RefId="{p}_P-1" />\n</ParameterRefs>\n'
+        '<ComObjectTable CodeSegment="{s}" Offset="54">\n<ComObject Id="{p}_O-0" Name="LED" Text="LED" Number="0" '
+        'ObjectSize="1 Bit" ' + flags + ' DatapointType="DPST-1-1" />\n</ComObjectTable>\n'
+        '<ComObjectRefs>\n<ComObjectRef Id="{p}_O-0_R-1" RefId="{p}_O-0" />\n</ComObjectRefs>\n')
+    dynamic = ('<Dynamic><Channel Id="{p}_CH-1" Name="KanalA" Text="Kanal A" Number="1">'
+        '<ParameterBlock Id="{p}_PB-1" Name="Allgemein" Text="Allgemein"><ParameterRefRef RefId="{p}_P-1_R-1" />'
+        '<choose ParamRefId="{p}_P-1_R-1"><when test="1"><ParameterBlockRename Id="{p}_PR-1" RefId="{p}_PB-2" '
+        'Text="LED 2 (oben rechts)" /></when></choose></ParameterBlock>'
+        '<ParameterBlock Id="{p}_PB-2" Name="LED" Text="LED 2"><ComObjectRefRef RefId="{p}_O-0_R-1" /></ParameterBlock>'
+        '</Channel>\n'
+        '<Channel Id="{p}_CH-2" Name="KanalB" Text="Kanal B" Number="2"><ParameterBlock Id="{p}_PB-3" Name="Reserve" '
+        'Text="Reserve" /></Channel>\n'
+        '<choose ParamRefId="{p}_P-1_R-1"><when test="1"><ParameterBlockRename Id="{p}_PR-2" RefId="{p}_PB-3" '
+        'Text="Reserve (frei)" /></when><when default="true" /></choose>\n</Dynamic>\n')
+    english = [('{p}_CH-1', 'Channel A'), ('{p}_PR-1', 'LED 2 (top right)'), ('{p}_PR-2', 'Spare (free)')]
+    languages = ('<Languages><Language Identifier="en-US"><TranslationUnit RefId="{p}" Version="0">'
+        + ''.join('<TranslationElement RefId="%s"><Translation AttributeName="Text" Text="%s" /></TranslationElement>'
+            % entry for entry in english)
+        + '</TranslationUnit></Language></Languages>')
+    return schema_11(bcu1_program_file(BLOCK_RENAME_PROGRAM, 65445,
+        'TEST: Umbenennung von Blöcken in Schema 11 (künstliche Testdaten)', static, '', dynamic, languages))
+
+
+def block_rename_devices(xml):
+    start = xml.index('<DeviceInstance Id="P-01A0-0_DI-1" ')
+    end = xml.index('</DeviceInstance>', start) + len('</DeviceInstance>')
+    devices = ('<DeviceInstance Id="P-01A0-0_DI-1" Name="TEST Umbenennung" ProductRefId="' + BLOCK_RENAME_PRODUCT
+        + '" Hardware2ProgramRefId="' + BLOCK_RENAME_ASSIGNMENT + '" Address="1" LastModified="2026-11-30T12:00:00">\n'
+        '<ParameterInstanceRefs>\n<ParameterInstanceRef RefId="' + BLOCK_RENAME_PROGRAM + '_P-1_R-1" Value="1" />\n</ParameterInstanceRefs>\n'
+        '</DeviceInstance>\n'
+        '<DeviceInstance Id="P-01A0-0_DI-2" Name="TEST Umbenennung ohne" ProductRefId="' + BLOCK_RENAME_PRODUCT
+        + '" Hardware2ProgramRefId="' + BLOCK_RENAME_ASSIGNMENT + '" Address="2" LastModified="2026-11-30T12:00:00">'
+        '</DeviceInstance>')
+    return xml[:start] + devices + xml[end:]
+
+
+def block_renames(name, xml):
+    if name == PROJECT_INFO:
+        return rename_project(xml, 'TestBlockRename')
+    if name == PROJECT:
+        return block_rename_devices(xml)
+    return xml
+
+
 # TestCalculations.knxproj: parameter calculations (haumacher/ehome #123), see the module comment.
 CALC_PROGRAM = 'M-0008_A-FFFA-01-0000'
 LOCKED_PROGRAM = 'M-0008_A-FFFB-01-0000'
@@ -2790,6 +2863,11 @@ master_data_only('src/test/fixtures/TestMasterDataNew.knxproj', 1002, True)
 write('src/test/fixtures/TestChannels.knxproj', channels,
     [('M-0008/Hardware.xml', test_hardware(CHANNEL_HARDWARE, CHANNEL_PRODUCT, 'TEST Kanäle',
         [(CHANNEL_ASSIGNMENT, CHANNEL_PROGRAM)])), ('M-0008/' + CHANNEL_PROGRAM + '.xml', channel_program())],
+    keep=lambda name: name == 'knx_master.xml' or name.startswith('P-01A0/'))
+write('src/test/fixtures/TestBlockRename.knxproj', block_renames,
+    [('M-0008/Hardware.xml', schema_11(test_hardware(BLOCK_RENAME_HARDWARE, BLOCK_RENAME_PRODUCT, 'TEST Blockumbenennung',
+        [(BLOCK_RENAME_ASSIGNMENT, BLOCK_RENAME_PROGRAM)]))),
+     ('M-0008/' + BLOCK_RENAME_PROGRAM + '.xml', block_rename_program())],
     keep=lambda name: name == 'knx_master.xml' or name.startswith('P-01A0/'))
 write('src/test/fixtures/TestCalculations.knxproj', calculations_fixture,
     [('M-0008/Hardware.xml', test_hardware(CALC_HARDWARE, CALC_PRODUCT, 'TEST Berechnungen',

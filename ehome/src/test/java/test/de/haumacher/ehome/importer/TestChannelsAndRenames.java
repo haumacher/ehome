@@ -164,7 +164,7 @@ public class TestChannelsAndRenames extends BasicTestCase {
 			P + "PR-2 " + P + "CH-2 Kanal B (frei) / Channel B (free)"), found.stream().sorted().toList());
 	}
 
-	private static void collectRenames(TLObject obj, List<Rename> result) {
+	static void collectRenames(TLObject obj, List<Rename> result) {
 		if (obj instanceof Rename rename) {
 			result.add(rename);
 		}
@@ -188,7 +188,7 @@ public class TestChannelsAndRenames extends BasicTestCase {
 	/**
 	 * The pages of the device's editor as its tree shows them, indented by their depth.
 	 */
-	private static List<String> tree(TLObject device, Locale locale) {
+	static List<String> tree(TLObject device, Locale locale) {
 		return inLocale(locale, () -> {
 			List<String> result = new ArrayList<>();
 			DeviceConfiguration configuration = new DeviceConfiguration(device);
@@ -216,19 +216,19 @@ public class TestChannelsAndRenames extends BasicTestCase {
 		return result.toString();
 	}
 
-	private static ParameterView view(TLObject device, String id) {
+	static ParameterView view(TLObject device, String id) {
 		return new DeviceConfiguration(device).getActiveViews().values().stream()
 			.filter(v -> id.equals(v.getExtId())).findFirst().orElseThrow();
 	}
 
-	private static TLObject device(List<TLObject> projects, int address) {
+	static TLObject device(List<TLObject> projects, int address) {
 		List<TLObject> devices = SharedData.within("ehome.physical:Device", projects).stream()
 			.filter(d -> Integer.valueOf(address).equals(((BusDevice) d).getAddress())).toList();
 		assertEquals(1, devices.size());
 		return devices.get(0);
 	}
 
-	private static <T> T inLocale(Locale locale, Supplier<T> value) {
+	static <T> T inLocale(Locale locale, Supplier<T> value) {
 		TLContext context = TLContext.getContext();
 		Person person = context.getPerson();
 		String contextId = context.getContextId();

@@ -31,7 +31,7 @@
 #   skip ParameterType/TypeColor
 #   skip Options@DownloadInvisibleParameters
 #   skip DeviceInstance/ChannelInstances   (haumacher/ehome #122; carried by the .ehome document)
-#   skip Rename                            (haumacher/ehome #122)
+#   skip Rename                            (haumacher/ehome #122; a block's written as ParameterBlockRename, #233)
 #   skip Button                            (haumacher/ehome #158)
 #   skip ParameterCalculations             (haumacher/ehome #123)
 #   skip Static/Script                     (haumacher/ehome #123)
@@ -90,6 +90,7 @@ text ComObjectRef@Text
 text ComObjectRef@FunctionText
 text ParameterBlock@Text
 text Channel@Text
+text ParameterBlockRename@Text
 
 ## Master data (knx_master.xml)
 
@@ -198,7 +199,8 @@ skip Options@Comparable
 skip Options@Reconstructable
 # Gap 7: UI structure of the parameter dialog.
 skip ParameterSeparator
-skip ParameterBlockRename
+# A rename of a block (haumacher/ehome #233): its name is not kept, only its target and text.
+skip ParameterBlockRename@Name
 skip BinaryDataRef
 # The model keeps these as sets: their order in the file has no meaning.
 unordered Static/Code
