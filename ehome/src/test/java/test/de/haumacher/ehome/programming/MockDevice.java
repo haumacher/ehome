@@ -11,12 +11,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 
+import com.top_logic.basic.util.ResKey;
+
 import de.haumacher.ehome.programming.download.BusException;
 import de.haumacher.ehome.programming.download.DeviceAccess;
 import de.haumacher.ehome.programming.download.DownloadPlan;
 import de.haumacher.ehome.programming.download.LoadControls;
 import de.haumacher.ehome.programming.download.MemoryChunk;
 import de.haumacher.ehome.programming.download.Operation;
+import de.haumacher.ehome.programming.download.Refused;
 
 /**
  * A device of mask 7.5 in memory for the tests of the download: it records every call, answers from
@@ -48,6 +51,9 @@ public class MockDevice implements DeviceAccess {
 	private byte[] _descriptor = { 0x07, 0x05 };
 
 	private int _memoryChunk = MemoryChunk.STANDARD;
+
+	/** Whether a read of a property the device does not have is answered without a value ({@link Refused}). */
+	private boolean _refuseMissing;
 
 	/** The address whose byte a memory read answers inverted, -1 for none. */
 	private int _corruptRead = -1;
@@ -107,6 +113,15 @@ public class MockDevice implements DeviceAccess {
 	 */
 	public MockDevice refuseWrites(int property) {
 		_refusedWrites.add(Integer.valueOf(property));
+		return this;
+	}
+
+	/**
+	 * Makes the device answer a read of a property it does not have without a value, as a real device does
+	 * ({@link Refused}), instead of failing the access.
+	 */
+	public MockDevice refuseMissingProperties() {
+		_refuseMissing = true;
 		return this;
 	}
 
@@ -192,6 +207,9 @@ public class MockDevice implements DeviceAccess {
 			value = _properties.get(objectIndex + "/" + propertyId);
 		}
 		if (value == null) {
+			if (_refuseMissing) {
+				throw new Refused(ResKey.text("property OI " + objectIndex + " PID " + propertyId + " without a value"));
+			}
 			throw new BusException("property access OI " + objectIndex + " PID " + propertyId + " failed/forbidden");
 		}
 		return value;

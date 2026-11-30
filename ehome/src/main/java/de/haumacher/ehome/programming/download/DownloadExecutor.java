@@ -9,6 +9,8 @@ import java.util.List;
 
 import com.top_logic.basic.util.ResKey;
 
+import de.haumacher.ehome.model.operational.LoadErrorCause;
+
 /**
  * Performs a {@link DownloadPlan} on a device through a {@link DeviceAccess}, operation by operation,
  * and stops at the first failure.
@@ -36,6 +38,16 @@ import com.top_logic.basic.util.ResKey;
  * ({@link CalimeroWriter#writeMemory(int, byte[])}); its verification reads back what was written
  * then, so nothing of the failed chunk is taken as written. With chunks of a standard frame, every memory
  * write of the plan is a memory write on the bus, as planned.
+ * </p>
+ *
+ * <p>
+ * Where the step of the load procedure an operation performs names a message of the program for the cause of
+ * its failure (ETS: <code>OnError</code>, haumacher/ehome #231), the failure is reported with that message,
+ * the technical reason as its detail ({@link DownloadPlan#failureReason(Operation, String, ResKey)}): a value
+ * differing from the expected one (a comparison, a verification) is the cause <code>CompareMismatch</code>, the
+ * device answering an access without a value ({@link Refused}: it does not have the property) the cause
+ * <code>ResourceNotFound</code>. The manufacturer's message says what the installer has to do (e.g. which
+ * version of the device the program needs); the values the device answered stay in the report.
  * </p>
  *
  * <p>
@@ -200,9 +212,15 @@ public class DownloadExecutor {
 				listener.operation(done + 1, count, operation);
 				perform(operation, access);
 			} catch (BusException ex) {
-				return new Result(position[0], count, operations.get(position[0]), ex.getErrorKey(), elapsed(start));
+				Operation failed = operations.get(position[0]);
+				ResKey reason = ex instanceof Refused
+					? plan.failureReason(failed, LoadErrorCause.RESOURCE_NOT_FOUND_CLASSIFIER, ex.getErrorKey())
+					: ex.getErrorKey();
+				return new Result(position[0], count, failed, reason, elapsed(start));
 			} catch (Mismatch ex) {
-				return new Result(position[0], count, operations.get(position[0]), ex.reason(), elapsed(start), true);
+				Operation failed = operations.get(position[0]);
+				ResKey reason = plan.failureReason(failed, LoadErrorCause.COMPARE_MISMATCH_CLASSIFIER, ex.reason());
+				return new Result(position[0], count, failed, reason, elapsed(start), true);
 			}
 			done++;
 		}

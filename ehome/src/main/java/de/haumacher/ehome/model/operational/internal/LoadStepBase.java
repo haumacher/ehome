@@ -115,6 +115,15 @@ public interface LoadStepBase extends com.top_logic.model.TLObject {
 	String ERROR_FILTER_ATTR = "errorFilter";
 
 	/**
+	 * Part <code>errorHandlings</code> of <code>LoadStep</code>
+	 * 
+	 * <p>
+	 * Declared as <code>ehome.operational:LoadErrorHandling</code> in configuration.
+	 * </p>
+	 */
+	String ERROR_HANDLINGS_ATTR = "errorHandlings";
+
+	/**
 	 * Part <code>fill</code> of <code>LoadStep</code>
 	 * 
 	 * <p>
@@ -606,6 +615,49 @@ public interface LoadStepBase extends com.top_logic.model.TLObject {
 	 */
 	default void setErrorFilter(Integer newValue) {
 		tUpdateByName(ERROR_FILTER_ATTR, newValue);
+	}
+
+	/**
+	 * Getter for part {@link #ERROR_HANDLINGS_ATTR}.
+	 */
+	@SuppressWarnings("unchecked")
+	default java.util.List<? extends de.haumacher.ehome.model.operational.LoadErrorHandling> getErrorHandlings() {
+		return (java.util.List<? extends de.haumacher.ehome.model.operational.LoadErrorHandling>) tValueByName(ERROR_HANDLINGS_ATTR);
+	}
+
+	/**
+	 * Live view of the {@link #ERROR_HANDLINGS_ATTR} part.
+	 * <p>
+	 * Changes to this {@link java.util.Collection} change directly the attribute value.
+	 * The caller has to take care of the transaction handling.
+	 * </p>
+	 */
+	default java.util.List<de.haumacher.ehome.model.operational.LoadErrorHandling> getErrorHandlingsModifiable() {
+		com.top_logic.model.TLStructuredTypePart attribute = tType().getPart(ERROR_HANDLINGS_ATTR);
+		@SuppressWarnings("unchecked")
+		java.util.List<de.haumacher.ehome.model.operational.LoadErrorHandling> result = (java.util.List<de.haumacher.ehome.model.operational.LoadErrorHandling>) com.top_logic.element.meta.kbbased.WrapperMetaAttributeUtil.getLiveCollection(this, attribute);
+		return result;
+	}
+
+	/**
+	 * Setter for part {@link #ERROR_HANDLINGS_ATTR}.
+	 */
+	default void setErrorHandlings(java.util.List<de.haumacher.ehome.model.operational.LoadErrorHandling> newValue) {
+		tUpdateByName(ERROR_HANDLINGS_ATTR, newValue);
+	}
+
+	/**
+	 * Adds a value to the {@link #ERROR_HANDLINGS_ATTR} reference.
+	 */
+	default void addErrorHandling(de.haumacher.ehome.model.operational.LoadErrorHandling newValue) {
+		tAddByName(ERROR_HANDLINGS_ATTR, newValue);
+	}
+
+	/**
+	 * Removes the given value from the {@link #ERROR_HANDLINGS_ATTR} reference.
+	 */
+	default void removeErrorHandling(de.haumacher.ehome.model.operational.LoadErrorHandling oldValue) {
+		tRemoveByName(ERROR_HANDLINGS_ATTR, oldValue);
 	}
 
 	/**

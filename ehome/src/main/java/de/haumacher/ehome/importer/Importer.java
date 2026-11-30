@@ -276,7 +276,7 @@ public class Importer {
 				_programFiles++;
 				scanModules(context, program);
 				ProgramFacts facts = new ProgramFacts(program);
-				markLoadSwitches(facts);
+				markLoadProcedures(facts);
 				importXml(context, handler, name, new ByteArrayInputStream(program));
 				completeAssigns(facts);
 				completeButtons(facts);
@@ -397,7 +397,7 @@ public class Importer {
 			try (ImportContext context = newContext()) {
 				scanModules(context, content);
 				ProgramFacts facts = new ProgramFacts(content);
-				markLoadSwitches(facts);
+				markLoadProcedures(facts);
 				importXml(context, _configured, name, new ByteArrayInputStream(content));
 				completeAssigns(facts);
 				completeButtons(facts);
@@ -511,19 +511,29 @@ public class Importer {
 	}
 
 	/**
-	 * Marks the switches among the steps of the load procedures (<code>choose</code>, haumacher/ehome #230) as
-	 * read for the known programs of the given program file an earlier import left without that mark, if the
-	 * file has no such switch: there is nothing to complete. A program whose file may have one stays unmarked
-	 * and has its load procedures read again by the import of the file ({@link CompleteModules}).
+	 * Marks the parts of the load procedures the given program file has none of as read for the known programs
+	 * of the file an earlier import left without that mark: there is nothing to complete. The parts are the
+	 * switches among the steps (<code>choose</code>, haumacher/ehome #230) and the messages with the handlings of
+	 * the failures of steps (<code>Messages</code>, <code>OnError</code>, haumacher/ehome #231). A program whose
+	 * file may have one of them stays unmarked for it and has its load procedures read again by the import of
+	 * the file ({@link CompleteModules}).
 	 */
-	private void markLoadSwitches(ProgramFacts facts) {
-		if (facts.scan().mayHaveLoadSwitches()) {
+	private void markLoadProcedures(ProgramFacts facts) {
+		boolean switches = !facts.scan().mayHaveLoadSwitches();
+		boolean errors = !facts.scan().mayHaveLoadErrors();
+		if (!switches && !errors) {
 			return;
 		}
 		for (String id : facts.scan().getProgramIds()) {
 			Program existing = existingProgram(id);
-			if (existing != null && !existing.getLoadSwitchesRead()) {
+			if (existing == null) {
+				continue;
+			}
+			if (switches && !existing.getLoadSwitchesRead()) {
 				existing.setLoadSwitchesRead(true);
+			}
+			if (errors && !existing.getLoadErrorsRead()) {
+				existing.setLoadErrorsRead(true);
 			}
 		}
 	}

@@ -480,6 +480,16 @@ with a delay of 32 ms. Before the Restart a switch on "Manual control" with when
 default case, the form of the MDT programs). The device 1.3.5 sets neither parameter. The hardware, its product and
 the catalog section get IDs and names of their own (M-0083_H-TEST.2E75-1); the project is named "TestLoadSwitches".
 
+TestLoadErrors.knxproj (haumacher/ehome #231): a copy of samples/KNX-Testsystem.knxproj like TestLoadSwitches, whose
+MDT actuator 1.3.5 runs an artificial program made from its program, marked as test data by its name ("TEST:
+Fehlermeldungen der Ladeschritte", M-0083_A-FF76-01-0000, application number 65398, version 1), with messages
+(Static/Messages, as ETS 5 and 6 write them, here in the file of schema 11, after the load procedures) and handlings of
+the failures of steps (OnError): the CompareProp of the hardware type reports message M-1 on CompareMismatch; after it,
+a switch on "Send state" (P-5026_R-5026) whose case test="3" holds a CompareProp of property 201 of the device object
+(inline data 01) reporting message M-2 on CompareMismatch and message M-3 on ResourceNotFound. The messages have English
+texts (the program's default language) and German translations in its Languages section. The hardware, its product and
+the catalog section get IDs and names of their own (M-0083_H-TEST.2E76-1); the project is named "TestLoadErrors".
+
 TestModulePlacements.knxprod, TestModuleRepeats.knxprod and TestModuleBaseValue.knxprod: product files (the master
 data trimmed) with artificial programs of dynamic modules (haumacher/ehome #119), marked as test data by their names,
 for the tests of test.de.haumacher.ehome.modules; they replace product databases of manufacturers the tests used before.
@@ -3956,6 +3966,75 @@ def load_switches(entry, xml):
 
 write('src/test/fixtures/TestLoadSwitches.knxproj', load_switches,
     rename=lambda name: name.replace('000C-21-83B5', 'FF75-01-0000'), source='samples/KNX-Testsystem.knxproj')
+
+# TestLoadErrors.knxproj: messages of a program and handlings of the failures of load steps (haumacher/ehome #231),
+# see the module comment.
+LOAD_ERROR_PROGRAM = 'M-0083_A-FF76-01-0000'
+
+LOAD_ERROR_MESSAGES = [
+    ('M-1', 'Hardware_mismatch', 'The program needs the hardware TEST-0076.', 'Das Programm braucht die Hardware TEST-0076.'),
+    ('M-2', 'Version_too_old', 'The device is too old for state messages: update it first.',
+        'Das Gerät ist zu alt für Statusmeldungen: Aktualisieren Sie es zuerst.'),
+    ('M-3', 'No_state_property', 'The device has no state messages.', 'Das Gerät hat keine Statusmeldungen.'),
+]
+
+
+def load_errors(entry, xml):
+    ids = [
+        ('000C-21-83B5', 'FF76-01-0000'),
+        ('M-0083_H-3.2E13-2', 'M-0083_H-TEST.2E76-1'),
+        ('M-0083_CS-A.2001', 'M-0083_CS-TEST76'),
+    ]
+    name = 'Fehlermeldungen der Ladeschritte'
+    names = [
+        ('"Switching, Staircase 4fold AKK"', '"TEST: ' + name + ' (künstliche Testdaten)"'),
+        ('"Schalten, Treppenlicht 4fach AKK"', '"TEST: ' + name + ' (künstliche Testdaten)"'),
+        ('"AKK-0416.03 Switch Actuator 4fold, 2SU, 16A"', '"TEST ' + name + '"'),
+        ('"AKK-0416.03 Schaltaktor 4fach, 2TE, 16A"', '"TEST ' + name + '"'),
+        ('"Schaltaktor 4fach, 2TE, 230VAC, 16A"', '"TEST ' + name + '"'),
+        ('OrderNumber="AKK-0416.03"', 'OrderNumber="TEST-0076"'),
+    ]
+    for old, new in ids:
+        xml = xml.replace(old, new)
+    if entry == 'P-0563/Project.xml':
+        return replace_once(xml, '<ProjectInformation Name="KNX-Testsystem"', '<ProjectInformation Name="TestLoadErrors"')
+    if not entry.startswith('M-0083/'):
+        return xml
+    for old, new in names:
+        xml = xml.replace(old, new)
+    if entry == 'M-0083/M-0083_A-000C-21-83B5.xml':
+        p = LOAD_ERROR_PROGRAM
+        xml = replace_once(xml, 'ApplicationNumber="12" ApplicationVersion="33"', 'ApplicationNumber="65398" ApplicationVersion="1"')
+        nl = '\r\n                '
+        compare = '<LdCtrlCompareProp ObjIdx="0" PropId="78" InlineData="00000000030D00000000" />'
+        handled = ('<LdCtrlCompareProp ObjIdx="0" PropId="78" InlineData="00000000030D00000000">'
+            + nl + '  <OnError Cause="CompareMismatch" MessageRef="' + p + '_M-1" />'
+            + nl + '</LdCtrlCompareProp>'
+            + nl + '<choose ParamRefId="' + p + '_P-5026_R-5026">'
+            + nl + '  <when test="3">'
+            + nl + '    <LdCtrlCompareProp ObjIdx="0" PropId="201" InlineData="01">'
+            + nl + '      <OnError Cause="CompareMismatch" MessageRef="' + p + '_M-2" />'
+            + nl + '      <OnError Cause="ResourceNotFound" MessageRef="' + p + '_M-3" />'
+            + nl + '    </LdCtrlCompareProp>'
+            + nl + '  </when>'
+            + nl + '</choose>')
+        xml = replace_once(xml, compare, handled)
+        messages = ('\r\n            <Messages>'
+            + ''.join('\r\n              <Message Id="' + p + '_' + id + '" Name="' + n + '" Text="' + en + '" />'
+                for id, n, en, _ in LOAD_ERROR_MESSAGES)
+            + '\r\n            </Messages>')
+        xml = replace_once(xml, '</LoadProcedures>', '</LoadProcedures>' + messages)
+        unit = '<TranslationUnit RefId="' + p + '">'
+        translations = ''.join('\r\n            <TranslationElement RefId="' + p + '_' + id + '">'
+            + '\r\n              <Translation AttributeName="Text" Text="' + de + '" />'
+            + '\r\n            </TranslationElement>' for id, _, _, de in LOAD_ERROR_MESSAGES)
+        german = xml.index(unit, xml.index('<Language Identifier="de-DE">')) + len(unit)
+        xml = xml[:german] + translations + xml[german:]
+    return xml
+
+
+write('src/test/fixtures/TestLoadErrors.knxproj', load_errors,
+    rename=lambda name: name.replace('000C-21-83B5', 'FF76-01-0000'), source='samples/KNX-Testsystem.knxproj')
 
 # TestBcu2.knxproj: three artificial BCU 2 programs (see the module comment).
 BCU2_HARDWARE = 'M-0008_H-TEST.20BCU2-1'

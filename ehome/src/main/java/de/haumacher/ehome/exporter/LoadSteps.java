@@ -17,10 +17,13 @@ import java.util.Set;
 
 import javax.xml.stream.XMLStreamException;
 
+import com.top_logic.model.TLClassifier;
 import com.top_logic.model.TLObject;
 
+import de.haumacher.ehome.model.operational.LoadErrorHandling;
 import de.haumacher.ehome.model.operational.LoadStep;
 import de.haumacher.ehome.model.operational.LoadStepKind;
+import de.haumacher.ehome.model.operational.ProgramMessage;
 
 /**
  * Writes the steps of a load procedure (<code>ehome.operational:LoadStep</code>) of a mask version or
@@ -29,7 +32,8 @@ import de.haumacher.ehome.model.operational.LoadStepKind;
  * among the steps (haumacher/ehome #230) is written as <code>choose</code> with its <code>when</code>
  * holding their steps, as ETS 5 and 6 write it: schema 11 has no counterpart, and leaving it out would
  * give a download of the program read back from the export steps that do not depend on the configuration
- * (doc/knx/export.md).
+ * (doc/knx/export.md). Likewise the handlings of the failures of a step (haumacher/ehome #231) as its
+ * <code>OnError</code> children, referring to the program's messages (<code>ProgramExport</code>).
  */
 final class LoadSteps {
 
@@ -115,7 +119,23 @@ final class LoadSteps {
 				.attr("UseFunctionProp", Values.trueOnly(step, "useFunctionProperty", "true"))
 				.attr("MergeId", number(step, "mergeId"))
 				.attr("AppliesTo", classifier(step, "appliesTo"))
-				.attr("AddressSpace", classifier(step, "addressSpace"))
+				.attr("AddressSpace", classifier(step, "addressSpace"));
+			writeErrorHandlings(out, (LoadStep) step);
+			out.close();
+		}
+	}
+
+	/**
+	 * Writes the handlings of the failures of the given step (haumacher/ehome #231) as ETS 5 and 6 write them:
+	 * an <code>OnError</code> per cause with the message of the program.
+	 */
+	private static void writeErrorHandlings(XmlOut out, LoadStep step) throws XMLStreamException {
+		for (LoadErrorHandling handling : step.getErrorHandlings()) {
+			TLClassifier cause = handling.getCause();
+			ProgramMessage message = handling.getMessage();
+			out.open("OnError")
+				.attr("Cause", cause == null ? null : cause.getName())
+				.attr("MessageRef", message == null ? null : message.getExtId())
 				.close();
 		}
 	}

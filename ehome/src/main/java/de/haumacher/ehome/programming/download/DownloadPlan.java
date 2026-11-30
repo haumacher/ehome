@@ -4,8 +4,10 @@
 package de.haumacher.ehome.programming.download;
 
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import com.top_logic.basic.util.ResKey;
 import com.top_logic.util.Resources;
@@ -50,6 +52,19 @@ public class DownloadPlan {
 		PARAMETERS;
 	}
 
+	/**
+	 * A message of the program a download reports when an operation fails for the given cause (ETS:
+	 * <code>OnError</code> of the step the operation performs, haumacher/ehome #231).
+	 *
+	 * @param cause
+	 *        The cause (the name of a classifier of <code>ehome.operational:LoadErrorCause</code>).
+	 * @param message
+	 *        The text of the program's message.
+	 */
+	public record FailureMessage(String cause, ResKey message) {
+		// Pure value.
+	}
+
 	private final String _device;
 
 	private final Integer _individualAddress;
@@ -68,8 +83,11 @@ public class DownloadPlan {
 
 	private final long _revision;
 
+	private final Map<Operation, List<FailureMessage>> _failureMessages;
+
 	DownloadPlan(long revision, String device, Integer individualAddress, Kind kind, ResKey procedure,
-			DownloadImage image, List<Block> unloaded, List<Operation> operations, List<ResKey> problems) {
+			DownloadImage image, List<Block> unloaded, List<Operation> operations, List<ResKey> problems,
+			Map<Operation, List<FailureMessage>> failureMessages) {
 		_revision = revision;
 		_unloaded = Collections.unmodifiableList(unloaded);
 		_device = device;
@@ -79,6 +97,7 @@ public class DownloadPlan {
 		_image = image;
 		_operations = Collections.unmodifiableList(operations);
 		_problems = Collections.unmodifiableList(problems);
+		_failureMessages = Collections.unmodifiableMap(new IdentityHashMap<>(failureMessages));
 	}
 
 	/**
@@ -147,6 +166,33 @@ public class DownloadPlan {
 	 */
 	public List<ResKey> getProblems() {
 		return _problems;
+	}
+
+	/**
+	 * The messages of the program reported when the given operation (one of {@link #getOperations()}) fails,
+	 * per cause, from the step of the load procedure it performs; empty if there are none.
+	 */
+	public List<FailureMessage> getFailureMessages(Operation operation) {
+		return _failureMessages.getOrDefault(operation, List.of());
+	}
+
+	/**
+	 * Why the given operation failed for the given cause, for a person: the message of the program for the
+	 * cause ({@link #getFailureMessages(Operation)}) with the given technical reason as its detail; the
+	 * technical reason alone where the program gives no message.
+	 *
+	 * @param cause
+	 *        The cause (the name of a classifier of <code>ehome.operational:LoadErrorCause</code>).
+	 * @param reason
+	 *        The technical reason (the device's answer, the values compared).
+	 */
+	public ResKey failureReason(Operation operation, String cause, ResKey reason) {
+		for (FailureMessage message : getFailureMessages(operation)) {
+			if (message.cause().equals(cause)) {
+				return I18NConstants.EXEC_PROGRAM_MESSAGE__MESSAGE_DETAIL.fill(message.message(), reason);
+			}
+		}
+		return reason;
 	}
 
 	/**

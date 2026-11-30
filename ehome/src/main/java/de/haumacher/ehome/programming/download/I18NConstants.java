@@ -203,6 +203,11 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey3 COMPARE_FAILED__DEVICE_GATEWAY_REASON;
 
 	/**
+	 * @en {0} ({1})
+	 */
+	public static ResKey2 EXEC_PROGRAM_MESSAGE__MESSAGE_DETAIL;
+
+	/**
 	 * @en Failure
 	 */
 	public static ResKey LEVEL_FAILURE;

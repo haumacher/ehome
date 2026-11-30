@@ -11,8 +11,9 @@ import java.util.List;
 /**
  * What the completions of known programs ask of a program file before they read it, found in one pass
  * over its bytes (haumacher/ehome #213): which of the elements they complete it mentions, the IDs of
- * its application programs, whether a channel may have a number that is not an integer, and whether a load
- * procedure may have a switch among its steps.
+ * its application programs, whether a channel may have a number that is not an integer, whether a load
+ * procedure may have a switch among its steps, and whether the file may have messages of a program or handlings
+ * of the failures of load steps.
  *
  * <p>
  * A program file has megabytes. The completions read it (as XML, see <code>Importer.ProgramFacts</code>)
@@ -29,7 +30,8 @@ import java.util.List;
  * <code>ApplicationProgram</code> tag has no ID of plain characters, the IDs are not known
  * ({@link #getProgramIds()} is <code>null</code>). A channel number with a character reference counts
  * as one that may not be an integer. A <code>choose</code> between a start tag <code>LoadProcedures</code> and
- * its end tag counts as a switch of a load procedure.
+ * its end tag counts as a switch of a load procedure. A start tag <code>Messages</code> or <code>OnError</code>
+ * anywhere counts as messages or a handling of a failure.
  * </p>
  */
 final class ProgramFileScan {
@@ -47,6 +49,10 @@ final class ProgramFileScan {
 	private static final byte[] LOAD_PROCEDURES = name("LoadProcedures");
 
 	private static final byte[] CHOOSE = name("choose");
+
+	private static final byte[] MESSAGES = name("Messages");
+
+	private static final byte[] ON_ERROR = name("OnError");
 
 	private static final byte[] ID = name("Id");
 
@@ -73,6 +79,8 @@ final class ProgramFileScan {
 	private boolean _newCouplerStyle;
 
 	private boolean _loadSwitches;
+
+	private boolean _loadErrors;
 
 	private List<String> _programIds = new ArrayList<>();
 
@@ -145,6 +153,15 @@ final class ProgramFileScan {
 	}
 
 	/**
+	 * Whether the file may have messages of a program (<code>Messages</code>) or handlings of the failures of
+	 * load steps (<code>OnError</code>, haumacher/ehome #231); <code>true</code> also if the IDs of the file are
+	 * not known (see {@link #getProgramIds()}).
+	 */
+	boolean mayHaveLoadErrors() {
+		return _loadErrors || _programIds == null;
+	}
+
+	/**
 	 * Whether a channel of the file may have a number that is not an integer; <code>true</code> also
 	 * if the IDs of the file are not known (see {@link #getProgramIds()}).
 	 */
@@ -198,6 +215,8 @@ final class ProgramFileScan {
 				inLoadProcedures = true;
 			} else if (is(content, nameStart, nameEnd, CHOOSE)) {
 				_loadSwitches |= inLoadProcedures;
+			} else if (is(content, nameStart, nameEnd, MESSAGES) || is(content, nameStart, nameEnd, ON_ERROR)) {
+				_loadErrors = true;
 			} else if (is(content, nameStart, nameEnd, ASSIGN)) {
 				_assigns |= spaced;
 			} else if (is(content, nameStart, nameEnd, BUTTON)) {

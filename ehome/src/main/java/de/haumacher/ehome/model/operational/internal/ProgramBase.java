@@ -196,6 +196,15 @@ public interface ProgramBase extends de.haumacher.ehome.model.operational.Config
 	String LINE_COUPLER_NEW_PROGRAMMING_STYLE_ATTR = "lineCouplerNewProgrammingStyle";
 
 	/**
+	 * Part <code>loadErrorsRead</code> of <code>Program</code>
+	 * 
+	 * <p>
+	 * Declared as <code>tl.core:Boolean</code> in configuration.
+	 * </p>
+	 */
+	String LOAD_ERRORS_READ_ATTR = "loadErrorsRead";
+
+	/**
 	 * Part <code>loadProcedureStyle</code> of <code>Program</code>
 	 * 
 	 * <p>
@@ -248,6 +257,15 @@ public interface ProgramBase extends de.haumacher.ehome.model.operational.Config
 	 * </p>
 	 */
 	String MASK_ATTR = "mask";
+
+	/**
+	 * Part <code>messages</code> of <code>Program</code>
+	 * 
+	 * <p>
+	 * Declared as <code>ehome.operational:ProgramMessage</code> in configuration.
+	 * </p>
+	 */
+	String MESSAGES_ATTR = "messages";
 
 	/**
 	 * Part <code>modules</code> of <code>Program</code>
@@ -878,6 +896,20 @@ public interface ProgramBase extends de.haumacher.ehome.model.operational.Config
 	}
 
 	/**
+	 * Getter for part {@link #LOAD_ERRORS_READ_ATTR}.
+	 */
+	default boolean getLoadErrorsRead() {
+		return (Boolean) tValueByName(LOAD_ERRORS_READ_ATTR);
+	}
+
+	/**
+	 * Setter for part {@link #LOAD_ERRORS_READ_ATTR}.
+	 */
+	default void setLoadErrorsRead(boolean newValue) {
+		tUpdateByName(LOAD_ERRORS_READ_ATTR, newValue);
+	}
+
+	/**
 	 * Getter for part {@link #LOAD_PROCEDURE_STYLE_ATTR}.
 	 */
 	default com.top_logic.model.TLClassifier getLoadProcedureStyle() {
@@ -1010,6 +1042,49 @@ public interface ProgramBase extends de.haumacher.ehome.model.operational.Config
 	 */
 	default void setMask(de.haumacher.ehome.model.operational.MaskVersion newValue) {
 		tUpdateByName(MASK_ATTR, newValue);
+	}
+
+	/**
+	 * Getter for part {@link #MESSAGES_ATTR}.
+	 */
+	@SuppressWarnings("unchecked")
+	default java.util.List<? extends de.haumacher.ehome.model.operational.ProgramMessage> getMessages() {
+		return (java.util.List<? extends de.haumacher.ehome.model.operational.ProgramMessage>) tValueByName(MESSAGES_ATTR);
+	}
+
+	/**
+	 * Live view of the {@link #MESSAGES_ATTR} part.
+	 * <p>
+	 * Changes to this {@link java.util.Collection} change directly the attribute value.
+	 * The caller has to take care of the transaction handling.
+	 * </p>
+	 */
+	default java.util.List<de.haumacher.ehome.model.operational.ProgramMessage> getMessagesModifiable() {
+		com.top_logic.model.TLStructuredTypePart attribute = tType().getPart(MESSAGES_ATTR);
+		@SuppressWarnings("unchecked")
+		java.util.List<de.haumacher.ehome.model.operational.ProgramMessage> result = (java.util.List<de.haumacher.ehome.model.operational.ProgramMessage>) com.top_logic.element.meta.kbbased.WrapperMetaAttributeUtil.getLiveCollection(this, attribute);
+		return result;
+	}
+
+	/**
+	 * Setter for part {@link #MESSAGES_ATTR}.
+	 */
+	default void setMessages(java.util.List<de.haumacher.ehome.model.operational.ProgramMessage> newValue) {
+		tUpdateByName(MESSAGES_ATTR, newValue);
+	}
+
+	/**
+	 * Adds a value to the {@link #MESSAGES_ATTR} reference.
+	 */
+	default void addMessage(de.haumacher.ehome.model.operational.ProgramMessage newValue) {
+		tAddByName(MESSAGES_ATTR, newValue);
+	}
+
+	/**
+	 * Removes the given value from the {@link #MESSAGES_ATTR} reference.
+	 */
+	default void removeMessage(de.haumacher.ehome.model.operational.ProgramMessage oldValue) {
+		tRemoveByName(MESSAGES_ATTR, oldValue);
 	}
 
 	/**

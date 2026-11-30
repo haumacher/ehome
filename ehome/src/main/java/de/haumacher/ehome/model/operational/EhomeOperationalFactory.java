@@ -961,6 +961,30 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	public static final String ENABLE_VERIFY_ON_WRITE_DIRECT_CONTROL_VARIABLE_CLASSIFIER = ControlVariable.ENABLE_VERIFY_ON_WRITE_DIRECT_CLASSIFIER;
 
 	/**
+	 * Name of the enumeration <code>LoadErrorCause</code> in module {@value #EHOME_OPERATIONAL_MODULE}.
+	 * 
+	 * @deprecated Use {@link LoadErrorCause#TYPE_NAME}.
+	 */
+	@Deprecated
+	public static final String LOAD_ERROR_CAUSE_ENUM = LoadErrorCause.TYPE_NAME;
+
+	/**
+	 * Name of the classifier <code>CompareMismatch</code> in enumeration <code>LoadErrorCause</code>.
+	 * 
+	 * @deprecated Use {@link LoadErrorCause#COMPARE_MISMATCH_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String COMPARE_MISMATCH_LOAD_ERROR_CAUSE_CLASSIFIER = LoadErrorCause.COMPARE_MISMATCH_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>ResourceNotFound</code> in enumeration <code>LoadErrorCause</code>.
+	 * 
+	 * @deprecated Use {@link LoadErrorCause#RESOURCE_NOT_FOUND_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String RESOURCE_NOT_FOUND_LOAD_ERROR_CAUSE_CLASSIFIER = LoadErrorCause.RESOURCE_NOT_FOUND_CLASSIFIER;
+
+	/**
 	 * Name of the enumeration <code>LoadStepKind</code> in module {@value #EHOME_OPERATIONAL_MODULE}.
 	 * 
 	 * @deprecated Use {@link LoadStepKind#TYPE_NAME}.
@@ -2571,6 +2595,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup {@link Program#LOAD_ERRORS_READ_ATTR} of {@link Program}.
+	 */
+	public static com.top_logic.model.TLProperty getLoadErrorsReadProgramAttr() {
+		return (com.top_logic.model.TLProperty) getProgramType().getPart(Program.LOAD_ERRORS_READ_ATTR);
+	}
+
+	/**
 	 * Lookup {@link Program#LOAD_PROCEDURE_STYLE_ATTR} of {@link Program}.
 	 */
 	public static com.top_logic.model.TLReference getLoadProcedureStyleProgramAttr() {
@@ -2610,6 +2641,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	public static com.top_logic.model.TLReference getMaskProgramAttr() {
 		return (com.top_logic.model.TLReference) getProgramType().getPart(Program.MASK_ATTR);
+	}
+
+	/**
+	 * Lookup {@link Program#MESSAGES_ATTR} of {@link Program}.
+	 */
+	public static com.top_logic.model.TLReference getMessagesProgramAttr() {
+		return (com.top_logic.model.TLReference) getProgramType().getPart(Program.MESSAGES_ATTR);
 	}
 
 	/**
@@ -3481,6 +3519,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup {@link LoadStep#ERROR_HANDLINGS_ATTR} of {@link LoadStep}.
+	 */
+	public static com.top_logic.model.TLReference getErrorHandlingsLoadStepAttr() {
+		return (com.top_logic.model.TLReference) getLoadStepType().getPart(LoadStep.ERROR_HANDLINGS_ATTR);
+	}
+
+	/**
 	 * Lookup {@link LoadStep#FILL_ATTR} of {@link LoadStep}.
 	 */
 	public static com.top_logic.model.TLProperty getFillLoadStepAttr() {
@@ -3744,6 +3789,48 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	public static com.top_logic.model.TLReference getStepsLoadCaseAttr() {
 		return (com.top_logic.model.TLReference) getLoadCaseType().getPart(LoadCase.STEPS_ATTR);
+	}
+
+	/**
+	 * Lookup {@link LoadErrorHandling} type.
+	 */
+	public static com.top_logic.model.TLClass getLoadErrorHandlingType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_OPERATIONAL_MODULE).getType(LoadErrorHandling.LOAD_ERROR_HANDLING_TYPE);
+	}
+
+	/**
+	 * Lookup {@link LoadErrorHandling#CAUSE_ATTR} of {@link LoadErrorHandling}.
+	 */
+	public static com.top_logic.model.TLReference getCauseLoadErrorHandlingAttr() {
+		return (com.top_logic.model.TLReference) getLoadErrorHandlingType().getPart(LoadErrorHandling.CAUSE_ATTR);
+	}
+
+	/**
+	 * Lookup {@link LoadErrorHandling#MESSAGE_ATTR} of {@link LoadErrorHandling}.
+	 */
+	public static com.top_logic.model.TLReference getMessageLoadErrorHandlingAttr() {
+		return (com.top_logic.model.TLReference) getLoadErrorHandlingType().getPart(LoadErrorHandling.MESSAGE_ATTR);
+	}
+
+	/**
+	 * Lookup {@link ProgramMessage} type.
+	 */
+	public static com.top_logic.model.TLClass getProgramMessageType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_OPERATIONAL_MODULE).getType(ProgramMessage.PROGRAM_MESSAGE_TYPE);
+	}
+
+	/**
+	 * Lookup {@link ProgramMessage#NAME_ATTR} of {@link ProgramMessage}.
+	 */
+	public static com.top_logic.model.TLProperty getNameProgramMessageAttr() {
+		return (com.top_logic.model.TLProperty) getProgramMessageType().getPart(ProgramMessage.NAME_ATTR);
+	}
+
+	/**
+	 * Lookup {@link ProgramMessage#TEXT_ATTR} of {@link ProgramMessage}.
+	 */
+	public static com.top_logic.model.TLProperty getTextProgramMessageAttr() {
+		return (com.top_logic.model.TLProperty) getProgramMessageType().getPart(ProgramMessage.TEXT_ATTR);
 	}
 
 	/**
@@ -5250,6 +5337,36 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup the enumeration <code>LoadErrorCause</code>.
+	 * 
+	 * @deprecated Use {@link LoadErrorCause#type()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLEnumeration getLoadErrorCauseEnum() {
+		return LoadErrorCause.type();
+	}
+
+	/**
+	 * Lookup classifier <code>CompareMismatch</code> of enumeration <code>LoadErrorCause</code>.
+	 * 
+	 * @deprecated Use {@link LoadErrorCause#compareMismatchClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getCompareMismatchLoadErrorCauseClassifier() {
+		return LoadErrorCause.compareMismatchClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>ResourceNotFound</code> of enumeration <code>LoadErrorCause</code>.
+	 * 
+	 * @deprecated Use {@link LoadErrorCause#resourceNotFoundClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getResourceNotFoundLoadErrorCauseClassifier() {
+		return LoadErrorCause.resourceNotFoundClassifier();
+	}
+
+	/**
 	 * Lookup the enumeration <code>LoadStepKind</code>.
 	 * 
 	 * @deprecated Use {@link LoadStepKind#type()}.
@@ -6336,6 +6453,38 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	public static final String KO_NAME_LOAD_CASE = de.haumacher.ehome.model.operational.internal.LoadCaseBase.TABLE_NAME;
 
 	/**
+	 * Name of type <code>LoadErrorHandling</code> in module {@link #EHOME_OPERATIONAL_MODULE}.
+	 * 
+	 * @deprecated Use {@link LoadErrorHandling#LOAD_ERROR_HANDLING_TYPE}.
+	 */
+	@Deprecated
+	public static final String LOAD_ERROR_HANDLING_NODE = LoadErrorHandling.LOAD_ERROR_HANDLING_TYPE;
+
+	/**
+	 * Storage table name of {@link #LOAD_ERROR_HANDLING_NODE} objects.
+	 * 
+	 * @deprecated Use {@link de.haumacher.ehome.model.operational.internal.LoadErrorHandlingBase#TABLE_NAME}.
+	 */
+	@Deprecated
+	public static final String KO_NAME_LOAD_ERROR_HANDLING = de.haumacher.ehome.model.operational.internal.LoadErrorHandlingBase.TABLE_NAME;
+
+	/**
+	 * Name of type <code>ProgramMessage</code> in module {@link #EHOME_OPERATIONAL_MODULE}.
+	 * 
+	 * @deprecated Use {@link ProgramMessage#PROGRAM_MESSAGE_TYPE}.
+	 */
+	@Deprecated
+	public static final String PROGRAM_MESSAGE_NODE = ProgramMessage.PROGRAM_MESSAGE_TYPE;
+
+	/**
+	 * Storage table name of {@link #PROGRAM_MESSAGE_NODE} objects.
+	 * 
+	 * @deprecated Use {@link de.haumacher.ehome.model.operational.internal.ProgramMessageBase#TABLE_NAME}.
+	 */
+	@Deprecated
+	public static final String KO_NAME_PROGRAM_MESSAGE = de.haumacher.ehome.model.operational.internal.ProgramMessageBase.TABLE_NAME;
+
+	/**
 	 * Name of type <code>MaskVersions</code> in module {@link #EHOME_OPERATIONAL_MODULE}.
 	 * 
 	 * @deprecated Use {@link MaskVersions#MASK_VERSIONS_TYPE}.
@@ -7085,6 +7234,34 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	public final LoadCase createLoadCase() {
 		return createLoadCase(null);
+	}
+
+	/**
+	 * Create an instance of {@link LoadErrorHandling} type.
+	 */
+	public final LoadErrorHandling createLoadErrorHandling(com.top_logic.model.TLObject context) {
+		return (LoadErrorHandling) createObject(getLoadErrorHandlingType(), context);
+	}
+
+	/**
+	 * Create an instance of {@link LoadErrorHandling} type.
+	 */
+	public final LoadErrorHandling createLoadErrorHandling() {
+		return createLoadErrorHandling(null);
+	}
+
+	/**
+	 * Create an instance of {@link ProgramMessage} type.
+	 */
+	public final ProgramMessage createProgramMessage(com.top_logic.model.TLObject context) {
+		return (ProgramMessage) createObject(getProgramMessageType(), context);
+	}
+
+	/**
+	 * Create an instance of {@link ProgramMessage} type.
+	 */
+	public final ProgramMessage createProgramMessage() {
+		return createProgramMessage(null);
 	}
 
 	/**

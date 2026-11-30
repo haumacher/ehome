@@ -35,11 +35,13 @@ import de.haumacher.ehome.model.operational.DateType;
 import de.haumacher.ehome.model.operational.EnumerationValue;
 import de.haumacher.ehome.model.operational.IPAddressType;
 import de.haumacher.ehome.model.operational.Location;
+import de.haumacher.ehome.model.operational.Program;
+import de.haumacher.ehome.model.operational.ProgramMessage;
 
 /**
  * Writes the file of an application program (<code>M-xxxx/M-xxxx_A-….xml</code>): the static part
  * (segments, parameter types, parameters, references, communication objects, tables, load
- * procedures, options), the dynamic part (the configuration structure) and the translations.
+ * procedures, messages, options), the dynamic part (the configuration structure) and the translations.
  */
 final class ProgramExport {
 
@@ -92,6 +94,7 @@ final class ProgramExport {
 		writeTable(out, "AddressTable", ref(_program, "addressTable"));
 		writeTable(out, "AssociationTable", ref(_program, "associationTable"));
 		writeLoadProcedures(out);
+		writeMessages(out);
 		writeOptions(out);
 		out.close();
 	}
@@ -396,6 +399,27 @@ final class ProgramExport {
 			out.open("LoadProcedure").attr("MergeId", number(procedure, "mergeId"));
 			LoadSteps.write(out, procedure);
 			out.close();
+		}
+		out.close();
+	}
+
+	/**
+	 * Writes the messages of the program (haumacher/ehome #231) as ETS 5 and 6 write them, after the load
+	 * procedures: schema 11 has no counterpart, and leaving them out would give the program read back from the
+	 * export (the KNX part of a project file too) handlings of the failures of its steps without their texts.
+	 */
+	private void writeMessages(XmlOut out) throws XMLStreamException {
+		List<? extends ProgramMessage> messages = ((Program) _program).getMessages();
+		if (messages.isEmpty()) {
+			return;
+		}
+		out.open("Messages");
+		for (ProgramMessage message : messages) {
+			out.open("Message")
+				.attr("Id", message.getExtId())
+				.attr("Name", message.getName())
+				.attr("Text", _texts.text(message, "text", "Text"))
+				.close();
 		}
 		out.close();
 	}

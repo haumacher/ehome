@@ -35,8 +35,9 @@ import de.haumacher.ehome.model.operational.Program;
  * (haumacher/ehome #119), if the scan of the file planned it (see {@link ModuleCompletion}), or without
  * its parameter calculations (haumacher/ehome #123, <code>calculationsRead</code> not set) or without its
  * parameter validations (haumacher/ehome #124, <code>validationsRead</code> not set) or without the switches
- * among the steps of its load procedures (haumacher/ehome #230, <code>loadSwitchesRead</code> not set); otherwise
- * applies its content handlers (the update of a known program).
+ * among the steps of its load procedures (haumacher/ehome #230, <code>loadSwitchesRead</code> not set) or without its
+ * messages and the handlings of the failures of its load steps (haumacher/ehome #231, <code>loadErrorsRead</code> not
+ * set); otherwise applies its content handlers (the update of a known program).
  *
  * <p>
  * The completion reads what the earlier import skipped; the rest of the program exists: the
@@ -52,7 +53,10 @@ import de.haumacher.ehome.model.operational.Program;
  * ({@link Config#getLoadProcedures()}) replace those of the program, which an earlier import read without
  * their switches, and <code>loadSwitchesRead</code> is set; the import marks it beforehand for the known
  * programs of a file without any such switch (<code>Importer</code>), so that only a program with one is read
- * again.
+ * again. Likewise the messages ({@link Config#getMessages()}) and the load procedures, read again for the
+ * handlings of the failures of their steps (<code>OnError</code>), which refer to the messages; then
+ * <code>loadErrorsRead</code> is set (marked beforehand for the known programs of a file without messages and
+ * without such a handling). Both completions read the load procedures once.
  * </p>
  */
 public class CompleteModules<C extends CompleteModules.Config<?>> extends NestedImportHandler<C> {
@@ -116,6 +120,12 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 		@Name("load-procedures")
 		List<PolymorphicConfiguration<? extends Handler>> getLoadProcedures();
 
+		/**
+		 * The handler reading the messages (the content of the element <code>Messages</code>) into a program.
+		 */
+		@Name("messages")
+		List<PolymorphicConfiguration<? extends Handler>> getMessages();
+
 	}
 
 	private final Handler _allocators;
@@ -131,6 +141,8 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 	private final Handler _validations;
 
 	private final Handler _loadProcedures;
+
+	private final Handler _messages;
 
 	private static final String CALCULATIONS_READ = "calculationsRead";
 
@@ -153,6 +165,7 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 		_calculations = buildHandlers(context, config.getCalculations());
 		_validations = buildHandlers(context, config.getValidations());
 		_loadProcedures = buildHandlers(context, config.getLoadProcedures());
+		_messages = buildHandlers(context, config.getMessages());
 	}
 
 	@Override
@@ -166,15 +179,18 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 		boolean calculations = known instanceof Program program && !Boolean.TRUE.equals(program.getCalculationsReadOrNull());
 		boolean validations = known instanceof Program program && !Boolean.TRUE.equals(program.getValidationsReadOrNull());
 		boolean loadSwitches = known instanceof Program program && !program.getLoadSwitchesRead();
-		if (!modules && !calculations && !validations && !loadSwitches) {
+		boolean loadErrors = known instanceof Program program && !program.getLoadErrorsRead();
+		if (!modules && !calculations && !validations && !loadSwitches && !loadErrors) {
 			return importXmlInScope(context, in);
 		}
-		complete(context, in, (TLObject) known, modules ? completion : null, calculations, validations, loadSwitches);
+		complete(context, in, (TLObject) known, modules ? completion : null, calculations, validations, loadSwitches,
+			loadErrors);
 		return null;
 	}
 
 	private void complete(ImportContext context, XMLStreamReader in, TLObject program, ModuleCompletion completion,
-			boolean calculations, boolean validations, boolean loadSwitches) throws XMLStreamException {
+			boolean calculations, boolean validations, boolean loadSwitches, boolean loadErrors)
+			throws XMLStreamException {
 		String id = ProgramImported.id(program);
 		ProgramLanguages languages = ProgramLanguages.get(context);
 		if (languages != null) {
@@ -204,12 +220,17 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 					handler = _moduleDefs;
 				} else if (depth == 2 && STATIC.equals(section) && "Allocators".equals(name) && modules) {
 					handler = _allocators;
-				} else if (loadSwitches && depth == 2 && STATIC.equals(section) && "LoadProcedures".equals(name)) {
-					// Read again: the procedures an earlier import read lack the steps of their switches.
+				} else if ((loadSwitches || loadErrors) && depth == 2 && STATIC.equals(section)
+					&& "LoadProcedures".equals(name)) {
+					// Read again: the procedures an earlier import read lack the steps of their switches or the
+					// handlings of the failures of their steps.
 					for (LoadProcedure procedure : new ArrayList<>(((Program) program).getLoadProcedures())) {
 						procedure.tDelete();
 					}
 					handler = _loadProcedures;
+				} else if (loadErrors && depth == 2 && STATIC.equals(section) && "Messages".equals(name)) {
+					// An earlier import read none: the program has no messages yet.
+					handler = _messages;
 				} else if (calculations && depth == 2 && STATIC.equals(section) && "Script".equals(name)) {
 					context.setProperty(this, program, "script", in.getElementText());
 					depth--;
@@ -293,6 +314,10 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 		if (loadSwitches) {
 			context.setProperty(this, program, LOAD_SWITCHES_READ, Boolean.TRUE);
 			context.log(Level.INFO, in.getLocation(), I18NConstants.INFO_LOAD_SWITCHES_COMPLETED__PROGRAM.fill(id));
+		}
+		if (loadErrors) {
+			((Program) program).setLoadErrorsRead(true);
+			context.log(Level.INFO, in.getLocation(), I18NConstants.INFO_LOAD_ERRORS_COMPLETED__PROGRAM.fill(id));
 		}
 	}
 

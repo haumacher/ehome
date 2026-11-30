@@ -187,6 +187,16 @@
 			<classifier name="EnableOptimisticWrite"/>
 			<classifier name="EnableMemoryAutoVerify"/>
 		</enum>
+		<!--
+			Why a step of a load procedure fails, as a handling of its failure names it (ETS: OnError@Cause,
+			haumacher/ehome #231).
+		-->
+		<enum name="LoadErrorCause">
+			<!-- A comparison finds another value in the device than the one the step expects. -->
+			<classifier name="CompareMismatch"/>
+			<!-- The device does not have the property or memory the step accesses (it answers without a value). -->
+			<classifier name="ResourceNotFound"/>
+		</enum>
 		<!-- What a step of a load procedure does: the LdCtrl* elements of ETS without their prefix. -->
 		<enum name="LoadStepKind">
 			<classifier name="Connect"/>
@@ -2203,6 +2213,26 @@
 					type="tl.core:Boolean"
 				/>
 				<!--
+					The messages of the program (ETS: Static/Messages, haumacher/ehome #231): texts the program gives
+					a person, e.g. when a step of its load procedure fails (LoadErrorHandling#message).
+				-->
+				<reference name="messages"
+					composite="true"
+					kind="forwards"
+					multiple="true"
+					ordered="true"
+					type="ProgramMessage"
+				/>
+				<!--
+					Whether the import read the messages of the program and the handlings of the failures of the steps of
+					its load procedures (ETS: Static/Messages, OnError of a step, haumacher/ehome #231). A program an
+					earlier import left without them is completed by the next import of its file: its messages are
+					read, its load procedures read again.
+				-->
+				<property name="loadErrorsRead"
+					type="tl.core:Boolean"
+				/>
+				<!--
 					The files of the manufacturer's baggage the program names (ETS: Static/Extension/Baggage,
 					haumacher/ehome #154): its pictures, archives of icons and help texts, plug-in installers. A
 					program an earlier import left without them gains them from the next import of its file.
@@ -3063,6 +3093,17 @@
 					ordered="true"
 					type="LoadCase"
 				/>
+				<!--
+					How a failure of the step is reported, per cause (ETS: OnError, haumacher/ehome #231), in the
+					order of ETS.
+				-->
+				<reference name="errorHandlings"
+					composite="true"
+					kind="forwards"
+					multiple="true"
+					ordered="true"
+					type="LoadErrorHandling"
+				/>
 			</attributes>
 		</class>
 		<!--
@@ -3090,6 +3131,51 @@
 					multiple="true"
 					ordered="true"
 					type="LoadStep"
+				/>
+			</attributes>
+		</class>
+		<!--
+			How a failure of a step of a load procedure is reported (ETS: OnError of an LdCtrl step, haumacher/ehome
+			#231): when the step fails for the cause, a download reports the message of the program, with the
+			technical reason as its detail (de.haumacher.ehome.programming.download.DownloadExecutor).
+		-->
+		<class name="LoadErrorHandling">
+			<generalizations>
+				<generalization type="tl.model:TLObject"/>
+			</generalizations>
+			<attributes>
+				<!-- The cause the handling is for (ETS: OnError@Cause). -->
+				<reference name="cause"
+					kind="forwards"
+					type="LoadErrorCause"
+				/>
+				<!-- The message of the program reported (ETS: OnError@MessageRef). -->
+				<reference name="message"
+					kind="forwards"
+					type="ProgramMessage"
+				/>
+			</attributes>
+		</class>
+		<!--
+			A message of an application program (ETS: Message in Static/Messages, haumacher/ehome #231): a text the
+			program gives a person, e.g. why a download into a device fails (LoadErrorHandling).
+		-->
+		<class name="ProgramMessage">
+			<generalizations>
+				<generalization type="ehome.core:Externalized"/>
+			</generalizations>
+			<annotations>
+				<instance-presentation icon="css:bi bi-chat-left-text"/>
+				<id-column value="name"/>
+			</annotations>
+			<attributes>
+				<!-- The name of the message (ETS: Name). -->
+				<property name="name"
+					type="tl.core:String"
+				/>
+				<!-- The text (ETS: Text, translated like the other texts of the program). -->
+				<property name="text"
+					type="tl.model.i18n:I18NString"
 				/>
 			</attributes>
 		</class>

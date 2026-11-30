@@ -9,6 +9,7 @@ import java.util.BitSet;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -24,12 +25,14 @@ import com.top_logic.model.TLObject;
 import de.haumacher.ehome.model.core.Externalized;
 import de.haumacher.ehome.model.catalog.Manufacturer;
 import de.haumacher.ehome.model.operational.CodeSegment;
+import de.haumacher.ehome.model.operational.LoadErrorHandling;
 import de.haumacher.ehome.model.operational.LoadProcedure;
 import de.haumacher.ehome.model.operational.LoadStep;
 import de.haumacher.ehome.model.operational.MaskConfiguration;
 import de.haumacher.ehome.model.operational.MaskResource;
 import de.haumacher.ehome.model.operational.MaskVersion;
 import de.haumacher.ehome.model.operational.Program;
+import de.haumacher.ehome.model.operational.ProgramMessage;
 import de.haumacher.ehome.model.operational.ResourceLocation;
 import de.haumacher.ehome.model.operational.Segment;
 import de.haumacher.ehome.model.operational.TableLocation;
@@ -242,6 +245,9 @@ public class DownloadPlanner {
 	private final Set<ResKey> _problems = new LinkedHashSet<>();
 
 	private final List<Operation> _operations = new ArrayList<>();
+
+	/** The messages of the program the operations of a step report when they fail (haumacher/ehome #231). */
+	private final Map<Operation, List<DownloadPlan.FailureMessage>> _failureMessages = new IdentityHashMap<>();
 
 	private Program _program;
 
@@ -498,7 +504,9 @@ public class DownloadPlanner {
 		_verify = !_program.getNoMemoryVerify();
 		allocations(steps);
 		for (Step step : steps) {
+			int first = _operations.size();
 			step(step);
+			failureMessages(step, first);
 		}
 		compareIdentical(steps);
 		checkManufacturer();
@@ -578,7 +586,7 @@ public class DownloadPlanner {
 
 	private DownloadPlan result(String device, Integer address, DownloadPlan.Kind kind) {
 		return new DownloadPlan(_revision, device, address, kind, _procedureName, _image, _unloaded, _operations,
-			new ArrayList<>(_problems));
+			new ArrayList<>(_problems), _failureMessages);
 	}
 
 	private String maskName() {
@@ -1130,6 +1138,31 @@ public class DownloadPlanner {
 	}
 
 	// The steps.
+
+	/**
+	 * Records the messages of the program the handlings of the failures of the given step name (ETS:
+	 * <code>OnError</code>, haumacher/ehome #231) for the operations performing the step, those from the given
+	 * index on with the step's label; not for the checks the planner adds with them.
+	 */
+	private void failureMessages(Step step, int first) {
+		List<DownloadPlan.FailureMessage> messages = new ArrayList<>();
+		for (LoadErrorHandling handling : step.step().getErrorHandlings()) {
+			TLClassifier cause = handling.getCause();
+			ProgramMessage message = handling.getMessage();
+			if (cause != null && message != null && message.getText() != null) {
+				messages.add(new DownloadPlan.FailureMessage(cause.getName(), message.getText()));
+			}
+		}
+		if (messages.isEmpty()) {
+			return;
+		}
+		for (int index = first; index < _operations.size(); index++) {
+			Operation operation = _operations.get(index);
+			if (operation.step().equals(step.label())) {
+				_failureMessages.put(operation, messages);
+			}
+		}
+	}
 
 	private void step(Step step) {
 		LoadStep load = step.step();
