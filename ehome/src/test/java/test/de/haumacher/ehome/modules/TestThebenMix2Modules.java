@@ -40,8 +40,8 @@ import de.haumacher.ehome.programming.DeviceSettings;
 
 /**
  * A parameter of a module definition whose value is based on an argument (ETS: <code>Parameter@BaseValue</code>):
- * the product database of the Jung MIX 2 actuators (<code>src/test/fixtures/Jung_MIX2_V21.knxprod</code>,
- * the public database of Jung), program <code>M-0048_A-493B-21-B471</code>.
+ * the product database of the Theben MIX 2 actuators (<code>src/test/fixtures/Theben_MIX2_V21.knxprod</code>,
+ * the public database of Theben), program <code>M-0048_A-493B-21-B471</code>.
  *
  * <p>
  * The channel module of the RMG 8 S (<code>MD-1</code>, argument <code>ChannelNr</code> from the
@@ -60,9 +60,9 @@ import de.haumacher.ehome.programming.DeviceSettings;
  * </p>
  */
 @SuppressWarnings("javadoc")
-public class TestJungMix2Modules extends BasicTestCase {
+public class TestThebenMix2Modules extends BasicTestCase {
 
-	private static final String DATABASE = "src/test/fixtures/Jung_MIX2_V21.knxprod";
+	private static final String DATABASE = "src/test/fixtures/Theben_MIX2_V21.knxprod";
 
 	private static final String PROGRAM = "M-0048_A-493B-21-B471";
 
@@ -152,7 +152,7 @@ public class TestJungMix2Modules extends BasicTestCase {
 	}
 
 	public static Test suite() {
-		return KBSetup.getSingleKBTest(ServiceTestSetup.createSetup(TestJungMix2Modules.class,
+		return KBSetup.getSingleKBTest(ServiceTestSetup.createSetup(TestThebenMix2Modules.class,
 			ModelService.Module.INSTANCE, LabelProviderService.Module.INSTANCE, PersonManager.Module.INSTANCE));
 	}
 
