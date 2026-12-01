@@ -1263,9 +1263,14 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey1 RESTORE_NO_TABLE__TABLE;
 
 	/**
-	 * @en A snapshot of a device with relative segments (System B) cannot be restored yet.
+	 * @en The snapshot holds no start of the relative segment of load state machine {0}.
 	 */
-	public static ResKey RESTORE_RELATIVE_SEGMENTS;
+	public static ResKey1 RESTORE_NO_SEGMENT_START__LSM;
+
+	/**
+	 * @en The snapshot does not hold {0} bytes the restore writes into the relative segment of load state machine {1}, at the offsets {2}.
+	 */
+	public static ResKey3 RESTORE_UNKNOWN_RELATIVE__COUNT_LSM_RANGES;
 
 	/**
 	 * @en The snapshot holds no mask version.

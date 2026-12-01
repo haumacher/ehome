@@ -554,10 +554,6 @@ public class DownloadPlanner {
 			_problems.add(I18NConstants.ERROR_NO_MASK);
 			return result(device, address, kind);
 		}
-		if (_snapshot != null && _image.hasRelativeBlocks()) {
-			// Not supported: the snapshot holds the relative segments at the places the device had them.
-			_problems.add(I18NConstants.RESTORE_RELATIVE_SEGMENTS);
-		}
 		if (_snapshot != null) {
 			checkSnapshot(address);
 			_restore = SnapshotImage.of(_image, _snapshot, address);
@@ -653,6 +649,19 @@ public class DownloadPlanner {
 			List<Integer> addresses = missing.stream().boxed().toList();
 			_problems.add(I18NConstants.RESTORE_UNKNOWN_BYTES__COUNT_RANGES.fill(addresses.size(),
 				DeviceComparison.ranges(addresses)));
+		}
+		for (Map.Entry<Integer, BitSet> entry : _restore.unknownRelative().entrySet()) {
+			RelativeAllocation relative = _relative.get(entry.getKey());
+			if (relative == null) {
+				continue;
+			}
+			BitSet unknown = (BitSet) entry.getValue().clone();
+			unknown.and(relative._written);
+			if (!unknown.isEmpty()) {
+				List<Integer> offsets = unknown.stream().boxed().toList();
+				_problems.add(I18NConstants.RESTORE_UNKNOWN_RELATIVE__COUNT_LSM_RANGES.fill(offsets.size(), entry.getKey(),
+					DeviceComparison.ranges(offsets)));
+			}
 		}
 	}
 

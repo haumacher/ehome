@@ -266,8 +266,9 @@ public class RestoreJob implements JobBody {
 
 	/**
 	 * Whether the device as read holds what the restore of the snapshot writes: the snapshot's mask
-	 * and program version, every load state machine loaded, the tables at the snapshot's places, every
-	 * byte and property of the plan's image.
+	 * and program version, every load state machine loaded, the tables at the snapshot's places (the
+	 * relative segments of System B wherever the device placed them, haumacher/ehome #237), every byte and
+	 * property of the plan's image.
 	 *
 	 * @param device
 	 *        The device as read with the plan of the restore.
@@ -284,8 +285,11 @@ public class RestoreJob implements JobBody {
 				return false;
 			}
 		}
-		if (!java.util.Objects.equals(device.getAddressTable(), snapshot.getAddressTable())
-			|| !java.util.Objects.equals(device.getAssociationTable(), snapshot.getAssociationTable())) {
+		if (!plan.getImage().hasRelativeBlocks()
+			&& (!java.util.Objects.equals(device.getAddressTable(), snapshot.getAddressTable())
+				|| !java.util.Objects.equals(device.getAssociationTable(), snapshot.getAssociationTable()))) {
+			// The tables at the snapshot's places; the relative segments of System B wherever the device placed
+			// them, their content compared there.
 			return false;
 		}
 		for (PropertyWrite write : plan.getImage().getPropertyWrites()) {

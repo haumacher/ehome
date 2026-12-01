@@ -8,8 +8,10 @@ import java.util.Arrays;
 import java.util.BitSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 
 import com.top_logic.basic.util.ResKey;
 
@@ -46,6 +48,16 @@ import de.haumacher.ehome.programming.DownloadImage.PropertyWrite;
  * </p>
  *
  * <p>
+ * A block of a relative segment (System B, haumacher/ehome #237) stays relative: its bytes are the snapshot's at the
+ * start the snapshot read for its load state machine ({@link Snapshot#segmentStarts()}) plus its offset, and the
+ * plan writes them where the device places the segment when the restore allocates it again. The tables of System B
+ * have the lengths their counts (two bytes) in the snapshot give. A byte of a relative segment the snapshot does not
+ * hold is recorded in {@link #unknownRelative()} by its offset; a segment without a start in the snapshot is a
+ * {@link #problems() problem}. No block of System B holds an absolute address (the tables hold group addresses,
+ * indexes and object descriptors, the application only parameters), so no byte depends on the place of a segment.
+ * </p>
+ *
+ * <p>
  * Restored into a device of another individual address than the snapshot was read at (the user's
  * explicit choice), the first entry of the group address table, the individual address, is the
  * target device's.
@@ -59,7 +71,15 @@ public final class SnapshotImage {
 
 	private final BitSet _unknown = new BitSet();
 
+	private final Map<Integer, BitSet> _unknownRelative = new TreeMap<>();
+
 	private final Set<List<Integer>> _unknownProperties = new HashSet<>();
+
+	/** The starts of the relative segments the snapshot read, by load state machine. */
+	private Map<Integer, Integer> _starts;
+
+	/** The load state machines whose relative segment has no start in the snapshot (reported once). */
+	private final Set<Integer> _noStart = new HashSet<>();
 
 	private final List<ResKey> _problems = new ArrayList<>();
 
@@ -101,6 +121,14 @@ public final class SnapshotImage {
 	}
 
 	/**
+	 * The offsets of bytes of the relative segments (System B) of the {@link #image()} (under its masks) the snapshot
+	 * does not hold, by load state machine.
+	 */
+	public Map<Integer, BitSet> unknownRelative() {
+		return _unknownRelative;
+	}
+
+	/**
 	 * The properties (<code>[object, property]</code>) of the image the snapshot does not hold.
 	 */
 	public Set<List<Integer>> unknownProperties() {
@@ -115,16 +143,17 @@ public final class SnapshotImage {
 	}
 
 	private void build(DownloadImage image) {
+		_starts = _snapshot.segmentStarts();
 		List<Block> separate = image.getBlocks();
 		List<Block> segments = new ArrayList<>();
 		for (Block segment : image.getSegments()) {
 			segments.add(copy(segment));
 		}
-		Block addressTable = table(image.getAddressTable(), separate, _snapshot.getAddressTable());
-		if (addressTable != null && separate.contains(image.getAddressTable())) {
+		Block addressTable = table(image.getAddressTable(), separate, _snapshot.getAddressTable(), 2);
+		if (addressTable != null && addressTable.stateMachine() == null && separate.contains(image.getAddressTable())) {
 			addressTable = individualAddress(addressTable);
 		}
-		Block associationTable = table(image.getAssociationTable(), separate, _snapshot.getAssociationTable());
+		Block associationTable = table(image.getAssociationTable(), separate, _snapshot.getAssociationTable(), 4);
 		Block objectTable = image.getObjectTable() == null ? null : copy(image.getObjectTable());
 		List<PropertyWrite> properties = new ArrayList<>();
 		for (PropertyWrite write : image.getPropertyWrites()) {
@@ -144,15 +173,38 @@ public final class SnapshotImage {
 	}
 
 	/**
-	 * The block with the snapshot's bytes; a block of a relative segment (System B) as it is (the
-	 * snapshot holds none, the plan refuses it).
+	 * The block with the snapshot's bytes; a block of a relative segment (System B) with the snapshot's bytes at
+	 * the start of its segment there, still relative.
 	 */
 	private Block copy(Block block) {
 		if (block.stateMachine() != null) {
-			return block;
+			Integer start = start(block.stateMachine());
+			if (start == null) {
+				return block;
+			}
+			return new Block(block.label(), block.address(), block.stateMachine(),
+				bytes(start.intValue() + block.address(), block.mask(), block.data(), unknown(block.stateMachine()),
+					block.address()),
+				block.mask());
 		}
 		return new Block(block.label(), block.address(), null, bytes(block.address(), block.mask(), block.data()),
 			block.mask());
+	}
+
+	/**
+	 * The start the snapshot read for the relative segment of the given load state machine; <code>null</code> (and
+	 * a {@link #problems() problem}) if it holds none.
+	 */
+	private Integer start(int stateMachine) {
+		Integer start = _starts.get(stateMachine);
+		if (start == null && _noStart.add(stateMachine)) {
+			_problems.add(I18NConstants.RESTORE_NO_SEGMENT_START__LSM.fill(stateMachine));
+		}
+		return start;
+	}
+
+	private BitSet unknown(int stateMachine) {
+		return _unknownRelative.computeIfAbsent(stateMachine, lsm -> new BitSet());
 	}
 
 	/**
@@ -167,6 +219,19 @@ public final class SnapshotImage {
 	 *        has longer: 0 beyond).
 	 */
 	private byte[] bytes(int address, byte[] mask, byte[] image) {
+		return bytes(address, mask, image, _unknown, address);
+	}
+
+	/**
+	 * The bytes of the snapshot at the given addresses under the mask, see {@link #bytes(int, byte[], byte[])}.
+	 *
+	 * @param unknown
+	 *        Where a byte the snapshot does not hold is recorded.
+	 * @param position
+	 *        The position of the first byte in <code>unknown</code> (its address, or its offset in a relative
+	 *        segment).
+	 */
+	private byte[] bytes(int address, byte[] mask, byte[] image, BitSet unknown, int position) {
 		byte[] result = new byte[mask.length];
 		for (int n = 0; n < mask.length; n++) {
 			Integer value = mask[n] != 0 && address + n < Snapshot.MEMORY_SIZE ? _snapshot.byteAt(address + n) : null;
@@ -175,7 +240,7 @@ public final class SnapshotImage {
 			} else {
 				result[n] = n < image.length ? image[n] : 0;
 				if (mask[n] != 0) {
-					_unknown.set(address + n);
+					unknown.set(position + n);
 				}
 			}
 		}
@@ -184,16 +249,22 @@ public final class SnapshotImage {
 
 	/**
 	 * A table of the image: in a segment of its own, where the snapshot has it with its length; within a
-	 * segment, at its place.
+	 * segment, at its place; in a relative segment (System B), at its offset with the length its count of two bytes
+	 * gives.
 	 *
 	 * @param separate
 	 *        The blocks of the image written on their own ({@link DownloadImage#getBlocks()}).
 	 * @param address
 	 *        Where the snapshot found the table.
+	 * @param entryBytes
+	 *        The size of an entry of the table of System B.
 	 */
-	private Block table(Block table, List<Block> separate, Integer address) {
+	private Block table(Block table, List<Block> separate, Integer address, int entryBytes) {
 		if (table == null) {
 			return null;
+		}
+		if (table.stateMachine() != null) {
+			return relativeTable(table, entryBytes);
 		}
 		if (!separate.contains(table)) {
 			return copy(table);
@@ -209,6 +280,32 @@ public final class SnapshotImage {
 			mask[n] = n < table.mask().length ? table.mask()[n] : (byte) 0xFF;
 		}
 		return new Block(table.label(), address.intValue(), null, bytes(address.intValue(), mask, table.data()), mask);
+	}
+
+	/**
+	 * A table of System B in its relative segment: at its offset, as long as its count (two bytes, most significant
+	 * first) in the snapshot says.
+	 */
+	private Block relativeTable(Block table, int entryBytes) {
+		int lsm = table.stateMachine().intValue();
+		Integer start = start(lsm);
+		if (start == null) {
+			return table;
+		}
+		int address = start.intValue() + table.address();
+		Integer high = _snapshot.byteAt(address);
+		Integer low = _snapshot.byteAt(address + 1);
+		if (high == null || low == null) {
+			_problems.add(I18NConstants.RESTORE_NO_TABLE__TABLE.fill(table.label()));
+			return table;
+		}
+		int length = 2 + entryBytes * (high.intValue() << 8 | low.intValue());
+		byte[] mask = new byte[length];
+		for (int n = 0; n < length; n++) {
+			mask[n] = n < table.mask().length ? table.mask()[n] : (byte) 0xFF;
+		}
+		return new Block(table.label(), table.address(), table.stateMachine(),
+			bytes(address, mask, table.data(), unknown(lsm), table.address()), mask);
 	}
 
 	/**

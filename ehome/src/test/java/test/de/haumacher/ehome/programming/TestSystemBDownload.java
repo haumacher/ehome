@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import junit.framework.Test;
 
@@ -42,6 +43,7 @@ import de.haumacher.ehome.programming.download.DownloadPlanner;
 import de.haumacher.ehome.programming.download.LoadControls;
 import de.haumacher.ehome.programming.download.Operation;
 import de.haumacher.ehome.programming.download.ReadOut;
+import de.haumacher.ehome.programming.download.RestoreJob;
 import de.haumacher.ehome.programming.download.Snapshot;
 import de.haumacher.ehome.scan.ReadBack;
 
@@ -61,6 +63,14 @@ import de.haumacher.ehome.scan.ReadBack;
  * checks that the device kept its place and writes the parameters there. A comparison of relative memory that fails
  * reports the program's message. The read-out finds the segments where the device placed them and the comparison
  * finds every block identical; the read-back recovers a changed parameter.
+ * </p>
+ *
+ * <p>
+ * The restore of a snapshot (haumacher/ehome #237): the restore of a read-out taken right after a download is that
+ * download; after another configuration downloaded into a device placing every segment anew, the restore allocates
+ * the segments again, writes the snapshot's memory at the new starts and the stamps of that memory, and a device
+ * holding the snapshot (wherever its segments lie) is recognized. A snapshot lacking a byte the restore writes into
+ * a relative segment, or the start of a segment, is refused with the reason.
  * </p>
  *
  * <p>
@@ -109,6 +119,7 @@ public class TestSystemBDownload extends BasicTestCase {
 			checkParametersOnly(device, mock);
 			checkReadBack(device, program, mock);
 			checkCompareFailure(device, program);
+			checkRestore(device, program);
 		} finally {
 			SharedData.deleteProjects(projects);
 		}
@@ -300,6 +311,116 @@ public class TestSystemBDownload extends BasicTestCase {
 			set(device, view(device, SWITCH_ON), null);
 		}
 		assertNotNull(program);
+	}
+
+	/**
+	 * The restore of a snapshot into a device placing its relative segments anew on every allocation.
+	 */
+	private static void checkRestore(TLObject device, Program program) throws Exception {
+		// The project's configuration (the defaults) downloaded and read out: snapshot A.
+		set(device, view(device, DELAY), null);
+		DownloadPlan download = DownloadPlanner.plan(device, DownloadPlan.Kind.FULL);
+		assertEquals(download.dump(), List.of(), download.getProblems());
+		MockDevice mock = device(download).setRelocating(true);
+		assertTrue(execute(download, mock).success());
+		Snapshot a = read(program, download, mock);
+		assertTrue(a.isComplete());
+		Map<Integer, Integer> startsA = a.segmentStarts();
+		byte[] memoryA = mock.memory().clone();
+		Map<Integer, String> stampsA = new java.util.HashMap<>();
+		for (int lsm = 1; lsm <= 4; lsm++) {
+			assertEquals(mock.segmentStart(lsm), startsA.get(lsm));
+			stampsA.put(lsm, hex(mock.readProperty(lsm, 27, 1, 1)));
+		}
+		// The restore of a read-out taken right after a download is that download.
+		assertEquals(download.dump(), DownloadPlanner.restore(device, a, false).dump());
+
+		// Another configuration downloaded, the segments placed anew.
+		set(device, view(device, DELAY), 500);
+		try {
+			DownloadPlan changed = DownloadPlanner.plan(device, DownloadPlan.Kind.FULL);
+			assertTrue(execute(changed, mock).success());
+		} finally {
+			set(device, view(device, DELAY), null);
+		}
+		assertFalse(startsA.get(4).equals(mock.segmentStart(4)));
+		assertEquals("01f4", hex(mock.memory(), mock.segmentStart(4) + 2, 2));
+		DownloadPlan restore = DownloadPlanner.restore(device, a, false);
+		assertEquals(restore.dump(), List.of(), restore.getProblems());
+		assertFalse(RestoreJob.holds(program, restore, a, read(program, restore, mock)));
+
+		// The restore: each segment allocated again (elsewhere), A's memory at the new starts, A's stamps.
+		assertTrue(execute(restore, mock).success());
+		for (int lsm = 1; lsm <= 4; lsm++) {
+			int start = mock.segmentStart(lsm);
+			int size = mock.segmentSize(lsm);
+			assertFalse("segment " + lsm, startsA.get(lsm).intValue() == start);
+			assertEquals("segment " + lsm, hex(memoryA, startsA.get(lsm), size), hex(mock.memory(), start, size));
+			assertEquals("stamp " + lsm, stampsA.get(lsm), hex(mock.readProperty(lsm, 27, 1, 1)));
+		}
+		assertEquals(PARAMETERS.replace("8899aabb", "88ffaabb"), hex(mock.memory(), mock.segmentStart(4), 16));
+		for (int lsm = 1; lsm <= 5; lsm++) {
+			assertEquals(LoadControls.STATE_LOADED, mock.state(lsm));
+		}
+		assertEquals("0008ff9201", hex(mock.readProperty(4, 13, 1, 1)));
+
+		// The device holds A, its segments elsewhere than A found them.
+		Snapshot after = read(program, restore, mock);
+		assertTrue(RestoreJob.holds(program, restore, a, after));
+		DeviceComparison.Result comparison = DeviceComparison.compare(program, restore, after);
+		assertEquals(comparison.blocks().toString(), comparison.blocks().size(), comparison.identicalBlocks());
+
+		// Refused: a byte of the parameters the restore writes not in the snapshot, a segment without its start.
+		Snapshot unknown = copy(a, startsA.get(4) + 2, null);
+		assertEquals(List.of("The snapshot does not hold 1 bytes the restore writes into the relative segment of "
+			+ "load state machine 4, at the offsets 0002."), problems(device, unknown));
+		Snapshot noStart = copy(a, null, "4/" + LoadControls.PID_TABLE_REFERENCE);
+		assertEquals(List.of("The snapshot holds no start of the relative segment of load state machine 4."),
+			problems(device, noStart));
+	}
+
+	private static List<String> problems(TLObject device, Snapshot snapshot) {
+		return DownloadPlanner.restore(device, snapshot, false).getProblems().stream().map(TestSystemBDownload::english)
+			.toList();
+	}
+
+	private static Snapshot read(Program program, DownloadPlan plan, MockDevice mock) throws Exception {
+		return ReadOut.read(program, plan, mock, (number, count, block) -> {
+			// No progress.
+		});
+	}
+
+	/**
+	 * A copy of the snapshot, the byte at the given address unknown, the given property left out.
+	 */
+	private static Snapshot copy(Snapshot snapshot, Integer unknown, String without) {
+		Snapshot result = new Snapshot()
+			.setAddress(snapshot.getAddress())
+			.setDescriptor(snapshot.getDescriptor())
+			.setProgram(snapshot.getProgram())
+			.setProgramVersion(snapshot.getProgramVersion())
+			.setAddressTable(snapshot.getAddressTable())
+			.setAssociationTable(snapshot.getAssociationTable());
+		for (Snapshot.LoadState state : snapshot.getLoadStates()) {
+			result.setLoadState(state.stateMachine(), state.state());
+		}
+		for (Map.Entry<String, byte[]> property : snapshot.getProperties().entrySet()) {
+			if (!property.getKey().equals(without)) {
+				String[] key = property.getKey().split("/");
+				result.setProperty(Integer.parseInt(key[0]), Integer.parseInt(key[1]), property.getValue());
+			}
+		}
+		for (Snapshot.Range range : snapshot.ranges()) {
+			if (unknown != null && unknown >= range.address() && unknown < range.end()) {
+				int position = unknown - range.address();
+				result.put(range.address(), Arrays.copyOf(range.data(), position));
+				result.unknown(unknown, 1);
+				result.put(unknown + 1, Arrays.copyOfRange(range.data(), position + 1, range.data().length));
+			} else {
+				result.put(range.address(), range.data());
+			}
+		}
+		return result.setComplete(true);
 	}
 
 	private static void assertStamp(MockDevice mock, int lsm, int start, int length) throws Exception {

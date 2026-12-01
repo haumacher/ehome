@@ -116,19 +116,24 @@ Project → tab "Geräte" → a device → tab "Programmierung":
   with the snapshot's bytes and property values; the group address and association tables lie where the
   snapshot found them and have its lengths (with dynamic table management the segments are allocated
   for them), and a byte outside the mask (never written) stays the project's, as the download expects it
-  (the CRC of a download stamp covers it). The load procedure runs unchanged (unload, allocate, task
+  (the CRC of a download stamp covers it). A snapshot of System B (haumacher/ehome #237) keeps its relative
+  segments relative: their bytes are the snapshot's at the starts it read (the table references), the tables
+  with the lengths their counts there give, and the restore allocates the segments again, writes the bytes
+  where the device places them now and the stamps of that memory (see "What a download does (System B)").
+  The load procedure runs unchanged (unload, allocate, task
   segments, write, load completed, stamps, restart); the hardware type is compared with the snapshot's
   value. The restore of a read-out taken right after a download is exactly that download. Refused, with
   the reason, before anything is written: a snapshot of another program or mask, of another program
   version, without mask or program version, a byte or a property the plan writes that the snapshot does
-  not hold (with the addresses), a table it does not hold, a snapshot read at another individual address
+  not hold (with the addresses; in a relative segment with the offsets), a table it does not hold, the start
+  of a relative segment it does not hold, a snapshot read at another individual address
   than the device has, unless "Andere physikalische Adresse zulassen" is set in the dialog (then the
   first entry of the group address table is the device's own address where the snapshot's table holds
   the address it was read at). The dialog (`projects/restore-snapshot.view.xml`) shows the device, the
   path, the refusals and the plan; the command needs Write on the project, the write switch, and the
   project's `DownloadLock`. The job reads the device first, as the read-out does: a device holding the
   snapshot already (mask, program version, every load state machine loaded, the tables at the snapshot's
-  places, every byte and property the plan writes) is not written at all, and the reading is stored as a
+  places, those of System B wherever the device placed them, every byte and property the plan writes) is not written at all, and the reading is stored as a
   new snapshot. Otherwise it writes (cancelable up to here, not afterwards) and reads back with the
   plan of the restore; the reading is stored as a new snapshot and the report is its comparison with
   the plan. Within the segments it writes, every byte is written (no comparison byte by byte, as for a
@@ -446,6 +451,22 @@ has no static data for them. Read-out, comparison and read-back read the table r
 relative segments where the device placed them (`DownloadImage#resolve`, `Snapshot#segmentStarts`); a snapshot
 keeps the references.
 
+The restore of a snapshot (haumacher/ehome #237, `SnapshotImage`) is the full download with the snapshot's bytes:
+each block of a relative segment takes the snapshot's bytes at the start the snapshot read for its load state
+machine plus its offset and stays relative; the address and association tables have the lengths their counts (two
+bytes) in the snapshot give (2 and 4 bytes per entry). The procedure allocates every segment again (the device may
+place it elsewhere: a longer one, or a device placing anew after an unload), reads the new start and writes the
+bytes there; the download stamps are computed from that memory, as a download's. No
+block of System B holds an absolute address that would have to follow a segment: the address table holds group
+addresses, the association table indexes into it and object numbers, the object table per object a configuration
+and a type byte (no value pointers, the device places the values itself), the application only parameters (System B
+loads no code). Refused, besides the reasons of every restore: a byte a relative write takes from the snapshot
+that the snapshot does not hold (with the load state machine and the offsets), a segment without its start in the
+snapshot. A device holding the snapshot (compared at the starts it reports, wherever they lie) is not written.
+Verified against the mock (`TestSystemBDownload#checkRestore`: a device placing every segment anew, memory and
+stamps at the new starts equal to the snapshot's, the refusals) and the virtual device (`TestVirtualSystemB`: the
+restore job over KNXnet/IP, the association table placed anew, a second restore writing nothing).
+
 Sources of the encodings: the device side of the open-source KNX stack thelsing/knx (OpenKNX: `TableObject` takes
 the additional load control `0B` "data relative allocation" with the length in the bytes 2-5, the mode in byte 6,
 1 filling with the byte 7, and names the start in `PID_TABLE_REFERENCE`; its `PID_MCB_TABLE` is length, 00, FF,
@@ -759,8 +780,6 @@ segments of System B are read where the device placed them (its table references
   CompareProp, WriteProp, WriteMem / CompareMem (standard memory; comparisons with their mask and inversion),
   WriteRelMem / CompareRelMem (System B), Restart, Delay, SetControlVariable (verify, optimistic write, segment
   write), ProgressText. LoadImageRelMem (in no product file seen) is refused.
-- The restore of a snapshot of a device with relative segments (System B): refused with the reason (the snapshot
-  holds the segments at the places the device had them; the restore would have to allocate them anew).
 - A program of System B with a communication object of number 0 (no place in the object table of System B, whose
   objects count from 1; no product file seen has one outside its modules).
 - A step naming its load state machine or interface object by object type instead of index

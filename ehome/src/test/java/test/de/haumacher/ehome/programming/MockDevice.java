@@ -82,6 +82,9 @@ public class MockDevice implements DeviceAccess {
 	/** Where the next relative segment is placed. */
 	private int _nextSegment = 0x6000;
 
+	/** Whether every allocation of a relative segment places it anew. */
+	private boolean _relocating;
+
 	public List<String> calls() {
 		return _calls;
 	}
@@ -197,6 +200,15 @@ public class MockDevice implements DeviceAccess {
 		_segmentStarts.put(lsm, start);
 		_segmentSizes.put(lsm, size);
 		_properties.put(lsm + "/" + LoadControls.PID_TABLE_REFERENCE, java.nio.ByteBuffer.allocate(4).putInt(start).array());
+		return this;
+	}
+
+	/**
+	 * Lets every allocation of a relative segment (System B) place it anew, after the segments placed before, as a
+	 * device freeing the memory of an unloaded load state machine may do.
+	 */
+	public MockDevice setRelocating(boolean relocating) {
+		_relocating = relocating;
 		return this;
 	}
 
@@ -325,12 +337,13 @@ public class MockDevice implements DeviceAccess {
 	 * Allocates a relative segment (System B), decoded here as the device side of the open-source stack
 	 * thelsing/knx does (<code>TableObject::additionalLoadControls</code>): the length in the bytes 2-5, the mode
 	 * in byte 6 (1: fill), the fill byte in byte 7. A segment of at most the length the device holds already stays
-	 * where it is (its memory kept unless filled); a longer one is placed anew.
+	 * where it is (its memory kept unless filled); a longer one is placed anew, as is every one of a
+	 * {@link #setRelocating(boolean) relocating} device.
 	 */
 	private void allocate(int objectIndex, byte[] control) {
 		int size = (control[2] & 0xFF) << 24 | (control[3] & 0xFF) << 16 | (control[4] & 0xFF) << 8 | control[5] & 0xFF;
 		Integer start = _segmentStarts.get(objectIndex);
-		if (start == null || size > _segmentSizes.get(objectIndex)) {
+		if (start == null || _relocating || size > _segmentSizes.get(objectIndex)) {
 			start = _nextSegment;
 			_nextSegment += (size + 0x0F) & ~0x0F;
 		}

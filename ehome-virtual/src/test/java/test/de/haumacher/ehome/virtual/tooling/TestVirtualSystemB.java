@@ -17,12 +17,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 
 import junit.framework.Test;
 
 import test.com.top_logic.basic.BasicTestCase;
 import test.com.top_logic.basic.module.ServiceTestSetup;
 import test.com.top_logic.knowledge.KBSetup;
+import test.de.haumacher.ehome.etsImport.RecordingJobMonitor;
+
+import com.top_logic.basic.config.TypedConfiguration;
 
 import com.top_logic.knowledge.service.PersistencyLayer;
 import com.top_logic.knowledge.service.Transaction;
@@ -40,6 +44,7 @@ import de.haumacher.ehome.model.operational.Program;
 import de.haumacher.ehome.model.physical.Connection;
 import de.haumacher.ehome.model.physical.Connector;
 import de.haumacher.ehome.model.physical.Device;
+import de.haumacher.ehome.model.project.Project;
 import de.haumacher.ehome.programming.DeviceConfiguration;
 import de.haumacher.ehome.programming.DeviceSettings;
 import de.haumacher.ehome.programming.download.CalimeroReader;
@@ -48,9 +53,13 @@ import de.haumacher.ehome.programming.download.DeviceComparison;
 import de.haumacher.ehome.programming.download.DownloadExecutor;
 import de.haumacher.ehome.programming.download.DownloadPlan;
 import de.haumacher.ehome.programming.download.DownloadPlanner;
+import de.haumacher.ehome.programming.download.Gateways;
 import de.haumacher.ehome.programming.download.LoadControls;
 import de.haumacher.ehome.programming.download.Operation;
+import de.haumacher.ehome.programming.download.ProgrammingReport;
 import de.haumacher.ehome.programming.download.ReadOut;
+import de.haumacher.ehome.programming.download.ReadOutJob;
+import de.haumacher.ehome.programming.download.RestoreJob;
 import de.haumacher.ehome.programming.download.Snapshot;
 import de.haumacher.ehome.scan.ReadBack;
 import de.haumacher.ehome.virtual.server.Endpoint;
@@ -60,6 +69,7 @@ import de.haumacher.ehome.virtual.tooling.device.ProjectDevices;
 import de.haumacher.ehome.virtual.tooling.device.SimulatedDevice;
 import de.haumacher.ehome.virtual.tooling.server.TransportTiming;
 import de.haumacher.ehome.virtual.tooling.server.VirtualInterface;
+import de.haumacher.ehome.virtual.tooling.trace.TraceEntry;
 import de.haumacher.ehome.virtual.tooling.trace.TraceOperations;
 
 /**
@@ -75,6 +85,13 @@ import de.haumacher.ehome.virtual.tooling.trace.TraceOperations;
  * identical offline; the device's configuration taken over from the bus into the same device emptied before gives
  * the connections and parameter values it was downloaded with.
  * </p>
+ *
+ * <p>
+ * The restore of that read-out (snapshot A, haumacher/ehome #237): with a connection removed and the delay at its
+ * default downloaded (the association table shrinks and stays in place), the restore job allocates the segments
+ * again (the association table, longer now than the device's segment, placed anew), writes A's memory at the new starts and A's stamps; its
+ * read-back equals A. A second restore finds the device holding A and writes nothing.
+ * </p>
  */
 @SuppressWarnings("javadoc")
 public class TestVirtualSystemB extends BasicTestCase {
@@ -86,13 +103,21 @@ public class TestVirtualSystemB extends BasicTestCase {
 		try {
 			TLObject device = TestVirtualDownload.device(project, 0x1001);
 			set(device, view(device, DELAY), 500);
-			check(device);
+			Downloaded a = check(device);
+			restore(project, device, a);
 		} finally {
 			TestVirtualDownload.delete(project);
 		}
 	}
 
-	private static void check(TLObject device) throws Exception {
+	/**
+	 * The device downloaded and read out: its simulation, the read-out, the memory and the download stamps then.
+	 */
+	private record Downloaded(SimulatedDevice simulated, Snapshot snapshot, byte[] memory, Map<Integer, String> stamps) {
+		// Data only.
+	}
+
+	private static Downloaded check(TLObject device) throws Exception {
 		Program program = DeviceConfiguration.program(device);
 		assertEquals(0x07B0, program.getMask().getNumber());
 		DownloadPlan plan = DownloadPlanner.plan(device, DownloadPlan.Kind.FULL);
@@ -201,6 +226,124 @@ public class TestVirtualSystemB extends BasicTestCase {
 		assertTrue(report.problems() + " " + report.differences(), report.identical());
 		assertEquals(connections, connections(device));
 		assertEquals(values, values(device));
+
+		Map<Integer, String> stamps = new TreeMap<>();
+		for (int lsm = 1; lsm <= 4; lsm++) {
+			stamps.put(lsm, HexFormat.of().formatHex(simulated.property(lsm, 27, 1, 1)));
+		}
+		return new Downloaded(simulated, snapshot, memory, stamps);
+	}
+
+	/**
+	 * The restore of snapshot A after another configuration was downloaded, through the job over KNXnet/IP.
+	 */
+	private static void restore(TLObject project, TLObject device, Downloaded a) throws Exception {
+		SimulatedDevice simulated = a.simulated();
+		Map<Integer, Integer> startsA = a.snapshot().segmentStarts();
+		TLObject storedA = ReadOutJob.store(device, a.snapshot());
+
+		// Another configuration: a connection removed, the delay at its default.
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			Connection first = null;
+			for (TLObject connector : new DeviceConfiguration(device).getConnectors()) {
+				for (Connection connection : ((Connector) connector).getConnections()) {
+					first = first == null ? connection : first;
+				}
+			}
+			DeviceSettings.disconnect(first);
+			DeviceSettings.setValue(device, view(device, DELAY), null);
+			tx.commit();
+		}
+		Endpoint endpoint = loopback();
+		VirtualInterfaceManager manager = manager("restore-system-b");
+		DownloadPlan changed = DownloadPlanner.plan(device, DownloadPlan.Kind.FULL);
+		assertEquals(changed.dump(), List.of(), changed.getProblems());
+		manager.start(simulated, endpoint, TransportTiming.DEFAULT, Map.of("download", "changed"));
+		try {
+			writing(() -> {
+				try (CalimeroWriter writer = CalimeroWriter.open(gateway(endpoint), changed.getIndividualAddress())) {
+					DownloadExecutor.Result result = new DownloadExecutor(ms -> {
+						// No wait.
+					}).execute(changed, writer, (number, count, operation) -> {
+						// No progress.
+					});
+					assertTrue(result.failure(), result.success());
+				}
+			});
+		} finally {
+			manager.stop();
+		}
+		// The association table shrank in place.
+		assertEquals(startsA.get(2), simulated.segmentStart(2));
+		assertFalse(a.stamps().get(2).equals(HexFormat.of().formatHex(simulated.property(2, 27, 1, 1))));
+
+		update(project, p -> p.setGateway(Gateways.format(gateway(endpoint))));
+		try {
+			VirtualInterface running =
+				manager.start(simulated, endpoint, TransportTiming.DEFAULT, Map.of("restore", "system-b"));
+			RecordingJobMonitor monitor = new RecordingJobMonitor();
+			Map<?, ?> report = restoreJob(monitor, storedA);
+			manager.stop();
+			assertEquals(String.valueOf(report), Boolean.TRUE, report.get(ProgrammingReport.SUCCESS));
+			assertEquals(List.of(RestoreJob.PHASE_COMPARE, "uncancelable", RestoreJob.PHASE_WRITE,
+				RestoreJob.PHASE_READBACK), monitor.getPhases());
+			assertTrue(writes(running) > 0);
+
+			// The association table placed anew; A's memory and stamps at the device's starts.
+			assertFalse(startsA.get(2).equals(simulated.segmentStart(2)));
+			byte[] memory = simulated.memorySnapshot();
+			for (int lsm = 1; lsm <= 4; lsm++) {
+				int start = simulated.segmentStart(lsm);
+				int size = simulated.segmentSize(lsm);
+				assertEquals("segment " + lsm,
+					HexFormat.of().formatHex(Arrays.copyOfRange(a.memory(), startsA.get(lsm), startsA.get(lsm) + size)),
+					HexFormat.of().formatHex(Arrays.copyOfRange(memory, start, start + size)));
+				assertEquals("stamp " + lsm, a.stamps().get(lsm),
+					HexFormat.of().formatHex(simulated.property(lsm, 27, 1, 1)));
+			}
+			for (int lsm = 1; lsm <= 5; lsm++) {
+				assertEquals("load state " + lsm, LoadControls.STATE_LOADED, simulated.state(lsm));
+			}
+
+			// Restoring A again: the device holds it, nothing is written.
+			running = manager.start(simulated, endpoint, TransportTiming.DEFAULT, Map.of("restore", "system-b-equal"));
+			monitor = new RecordingJobMonitor();
+			report = restoreJob(monitor, storedA);
+			manager.stop();
+			assertEquals(String.valueOf(report), Boolean.TRUE, report.get(ProgrammingReport.SUCCESS));
+			assertEquals(List.of(RestoreJob.PHASE_COMPARE), monitor.getPhases());
+			assertEquals(0, writes(running));
+		} finally {
+			manager.stop();
+			update(project, p -> p.setGateway(null));
+		}
+	}
+
+	private static Map<?, ?> restoreJob(RecordingJobMonitor monitor, TLObject stored) throws Exception {
+		Object[] result = new Object[1];
+		writing(() -> {
+			result[0] = monitor.run(new RestoreJob(null, TypedConfiguration.newConfigItem(RestoreJob.Config.class)),
+				List.of(Boolean.FALSE, stored));
+		});
+		return (Map<?, ?>) result[0];
+	}
+
+	/**
+	 * The number of writes the device received (memory, property).
+	 */
+	private static long writes(VirtualInterface running) {
+		return running.recorder().entries().stream()
+			.filter(TraceEntry::incoming)
+			.map(TraceEntry::service)
+			.filter(service -> TraceEntry.PROPERTY_WRITE.equals(service) || TraceEntry.MEMORY_WRITE.equals(service))
+			.count();
+	}
+
+	private static void update(TLObject project, Consumer<Project> change) {
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			change.accept((Project) project);
+			tx.commit();
+		}
 	}
 
 	private static TreeSet<String> connections(TLObject device) {
