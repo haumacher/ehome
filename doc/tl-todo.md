@@ -313,6 +313,18 @@ clients that register dynamically or list only these grant types sign in. No wor
 
 **When fixed:** nothing to undo; connect claude.ai to the production server and the local app.
 
+## A grid of views whose rows and columns follow data (TL #30633)
+
+A parameter block laid out as a table (haumacher/ehome #232) shows a computed grid: rows and columns
+with headers from the program, each cell the editing view of a placement (`device-item.view.xml`).
+The view layer has no such element: `<table>` cells take only a display, `<columns>`/`<grid>` cannot
+follow data. Workaround: nested `object-list`s in `projects/device-table*.view.xml`, styled as a CSS
+table by `.ehomeTable` in `ehome.css` (wrappers `display: contents`). The column widths of the
+program (`TableColumn#width`) are stored and exported but not applied.
+
+**When fixed:** replace the four `device-table*.view.xml` by the engine's grid element (headers from
+`deviceTable`, widths from `TableColumn#width`) and remove the `.ehomeTable` rules from `ehome.css`.
+
 ## Upstream tickets to follow
 
 - TL #29797: see above (XML import into a transient candidate; `<versioned-master-data>`).
