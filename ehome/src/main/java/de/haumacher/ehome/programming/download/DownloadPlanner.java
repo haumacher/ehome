@@ -138,6 +138,23 @@ import de.haumacher.ehome.modules.ModuleInstances;
  * access level.
  * </p>
  *
+ * <h2>System B (mask 07B0, haumacher/ehome #236)</h2>
+ * <p>
+ * A relative segment is allocated by its load state machine (<code>RelSegment</code>:
+ * {@link LoadControls#relativeSegment(long, int, int)}), at least as long as the image's memory in it (the mask's
+ * procedure allocates the tables with the length 2), and its start read right after it
+ * ({@link Operation.ReadSegmentStart}). <code>WriteRelMem</code> writes the image's bytes of its range there (a size
+ * beyond the segment up to its end), <code>CompareRelMem</code> compares there
+ * ({@link Operation.WriteRelativeMemory}, {@link Operation.CompareRelativeMemory}); a relative access before the
+ * allocation addresses the segment the device holds. Bytes of a relative block no write names are not loaded (the
+ * device keeps them); a relative block whose segment the procedure does not write at all refuses the plan. The
+ * download stamp of a relative segment is written where the plan determines every byte of it (written, or filled by
+ * the allocation), else it is the device's. A <code>WriteProp</code> of the mask's <code>ApplicationId</code> with
+ * zeros writes the program's application ID; a <code>LoadImageProp</code> of a table reference reads it
+ * ({@link Operation.RememberProperty}) for a later <code>CompareProp</code> of it with zeros
+ * ({@link Operation.CompareRememberedProperty}). See <code>doc/programming.md</code>.
+ * </p>
+ *
  * <h2>Parameters only (haumacher/ehome #195)</h2>
  * <p>
  * A download of the {@link DownloadPlan.Kind#PARAMETERS parameters only} writes what a changed
@@ -204,6 +221,9 @@ public class DownloadPlanner {
 
 	/** The mask feature naming the number of access levels. */
 	private static final String AUTHORIZE_LEVELS = "AuthorizeLevels";
+
+	/** The access byte of the download stamp of a relative segment (System B: read and write level 15, thelsing/knx). */
+	private static final int RELATIVE_ACCESS = 0xFF;
 
 	/** The memory type of EEPROM in a segment allocation. */
 	private static final int EEPROM = 3;
@@ -297,6 +317,12 @@ public class DownloadPlanner {
 	/** The property values of the image the plan writes or compares, by object index and property. */
 	private final Set<List<Integer>> _writtenProperties = new HashSet<>();
 
+	/** The relative segments (System B) the procedure allocates, by load state machine (haumacher/ehome #236). */
+	private final Map<Integer, RelativeAllocation> _relative = new HashMap<>();
+
+	/** The properties a <code>LoadImageProp</code> step reads to compare them later, <code>[object, property]</code>. */
+	private final Set<List<Integer>> _remembered = new HashSet<>();
+
 	/** The application ID the task segment of a load state machine sets, by load state machine. */
 	private final Map<Integer, byte[]> _applicationIds = new HashMap<>();
 
@@ -353,6 +379,48 @@ public class DownloadPlanner {
 
 		boolean contains(Block block) {
 			return block.address() >= _address && block.end() <= _address + _size;
+		}
+	}
+
+	/**
+	 * The relative segment (System B) of a load state machine: its length, how the device fills it, and the memory
+	 * it holds after the download, as far as the plan determines it.
+	 */
+	private static final class RelativeAllocation {
+
+		final int _stateMachine;
+
+		int _size;
+
+		int _mode;
+
+		int _fill;
+
+		/** Whether a step of the procedure allocates the segment (otherwise the device's segment is addressed). */
+		boolean _allocated;
+
+		/** The memory of the segment after the download: the image, the fill byte elsewhere. */
+		byte[] _content;
+
+		/** Per byte, the block of the image it comes from, -1 for none. */
+		int[] _source;
+
+		/** Per byte, whether the plan writes it with the image's byte. */
+		boolean[] _writable;
+
+		/** The offsets the plan writes. */
+		final BitSet _written = new BitSet();
+
+		RelativeAllocation(int stateMachine) {
+			_stateMachine = stateMachine;
+		}
+
+		/**
+		 * Whether the plan determines the byte at the given offset after the download: written, or filled by the
+		 * device's allocation.
+		 */
+		boolean known(int offset) {
+			return _written.get(offset) || _allocated && _mode == LoadControls.MODE_FILL;
 		}
 	}
 
@@ -485,6 +553,10 @@ public class DownloadPlanner {
 		if (_mask == null) {
 			_problems.add(I18NConstants.ERROR_NO_MASK);
 			return result(device, address, kind);
+		}
+		if (_snapshot != null && _image.hasRelativeBlocks()) {
+			// Not supported: the snapshot holds the relative segments at the places the device had them.
+			_problems.add(I18NConstants.RESTORE_RELATIVE_SEGMENTS);
 		}
 		if (_snapshot != null) {
 			checkSnapshot(address);
@@ -768,6 +840,21 @@ public class DownloadPlanner {
 								value(load.getMemoryType()), value(load.getSegmentFlags()), segmentWrite));
 					}
 					break;
+				case "RelSegment":
+					if (load.getStateMachine() != null) {
+						RelativeAllocation relative = relative(load.getStateMachine());
+						relative._allocated = true;
+						relative._size = Math.max(relative._size, (int) Math.min(Integer.MAX_VALUE, value(load.getSize())));
+						relative._mode = value(load.getMode());
+						relative._fill = value(load.getFill());
+					}
+					break;
+				case "WriteRelMem":
+				case "CompareRelMem":
+					if (load.getObjectIndex() != null && relativeKnown(load.getObjectIndex())) {
+						relative(load.getObjectIndex());
+					}
+					break;
 				case "LoadImageProp":
 					if (load.getObjectIndex() != null && stampResource(load.getObjectIndex(), value(load.getPropertyId()))) {
 						// Load state machine n is the interface object n (PropertyMappedLsms).
@@ -784,6 +871,70 @@ public class DownloadPlanner {
 		for (List<Allocation> allocations : _allocations.values()) {
 			for (Allocation allocation : allocations) {
 				content(allocation);
+			}
+		}
+		for (RelativeAllocation relative : _relative.values()) {
+			content(relative);
+		}
+	}
+
+	private RelativeAllocation relative(int stateMachine) {
+		return _relative.computeIfAbsent(stateMachine, RelativeAllocation::new);
+	}
+
+	/**
+	 * Whether the relative memory of the given load state machine is known to the plan: the procedure allocates its
+	 * segment, the image has memory there, or the mask places a resource in it.
+	 */
+	private boolean relativeKnown(int stateMachine) {
+		if (_relative.containsKey(stateMachine)
+			|| _image.getBlocks().stream().anyMatch(b -> Objects.equals(b.stateMachine(), stateMachine))) {
+			return true;
+		}
+		for (MaskResource resource : _mask.getResources(_program)) {
+			ResourceLocation location = resource.getLocation();
+			if (location != null && location.getAddressSpace() != null
+				&& "RelativeMemory".equals(location.getAddressSpace().getName())
+				&& Objects.equals(location.getInterfaceObject(), stateMachine)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The memory of a relative segment after the download: the blocks of the image in it at their offsets, the fill
+	 * byte elsewhere. The segment is at least as long as the image's memory in it: the mask's procedure allocates
+	 * the segments of the tables with the length 2 (the count alone), the table needs its entries as well.
+	 */
+	private void content(RelativeAllocation relative) {
+		List<Block> blocks = _image.getBlocks();
+		int extent = 0;
+		for (Block block : blocks) {
+			if (Objects.equals(block.stateMachine(), relative._stateMachine)) {
+				extent = Math.max(extent, block.end());
+			}
+		}
+		relative._size = Math.max(relative._size, extent);
+		relative._content = new byte[relative._size];
+		relative._source = new int[relative._size];
+		relative._writable = new boolean[relative._size];
+		Arrays.fill(relative._content, (byte) relative._fill);
+		Arrays.fill(relative._source, -1);
+		for (int index = 0; index < blocks.size(); index++) {
+			Block block = blocks.get(index);
+			if (!Objects.equals(block.stateMachine(), relative._stateMachine)) {
+				continue;
+			}
+			for (int n = 0; n < block.data().length; n++) {
+				int offset = block.address() + n;
+				if (relative._source[offset] >= 0 || !writable(block, n)) {
+					// In an earlier block already, or outside the image's mask: the device's (filled or kept).
+					continue;
+				}
+				relative._content[offset] = block.data()[n];
+				relative._source[offset] = index;
+				relative._writable[offset] = true;
 			}
 		}
 	}
@@ -1198,6 +1349,27 @@ public class DownloadPlanner {
 			case "AbsSegment":
 				absoluteSegment(step);
 				break;
+			case "RelSegment":
+				relativeSegment(step);
+				break;
+			case "WriteRelMem":
+				writeRelativeMemory(step);
+				break;
+			case "CompareRelMem": {
+				RelativeAllocation relative = relativeOf(step);
+				byte[] data = ParameterEncoding.toBytes(load.getInlineData());
+				if (relative == null) {
+					break;
+				}
+				if (data == null || data.length == 0) {
+					_problems.add(I18NConstants.ERROR_NO_INLINE_DATA__STEP.fill(label));
+				} else {
+					_operations.add(new Operation.CompareRelativeMemory(label, relative._stateMachine,
+						(int) value(load.getOffset()), data, ParameterEncoding.toBytes(load.getCompareMask()),
+						load.getInverted()));
+				}
+				break;
+			}
 			case "TaskSegment":
 				taskSegment(step);
 				break;
@@ -1235,6 +1407,13 @@ public class DownloadPlanner {
 				break;
 			case "CompareProp": {
 				byte[] data = ParameterEncoding.toBytes(load.getInlineData());
+				if (object(step) != null && zero(data) && load.comparesValue()
+					&& _remembered.contains(List.of(object(step), value(load.getPropertyId())))) {
+					// The table reference read before the allocation (System B, a download of the parameters): the
+					// zeros stand for the value read.
+					_operations.add(new Operation.CompareRememberedProperty(label, object(step), value(load.getPropertyId())));
+					break;
+				}
 				if (data == null || data.length == 0) {
 					_problems.add(I18NConstants.ERROR_NO_INLINE_DATA__STEP.fill(label));
 				} else if (object(step) != null) {
@@ -1334,6 +1513,86 @@ public class DownloadPlanner {
 			LoadControls.STATE_LOADING));
 	}
 
+	/**
+	 * <code>RelSegment</code> (System B): the additional load control allocating the relative segment, then the read
+	 * of its start the relative memory accesses address from.
+	 */
+	private void relativeSegment(Step step) {
+		Lsm lsm = lsm(step, false);
+		if (lsm == null) {
+			return;
+		}
+		if (lsm.memory() != null) {
+			_problems.add(I18NConstants.ERROR_RELATIVE_IN_MEMORY__STEP_MASK.fill(step.label(), maskName()));
+			return;
+		}
+		RelativeAllocation relative = _relative.get(lsm.stateMachine());
+		_operations.add(lsm.control(step.label(),
+			LoadControls.relativeSegment(relative._size, relative._mode, relative._fill), LoadControls.STATE_LOADING));
+		_operations.add(new Operation.ReadSegmentStart(step.label(), lsm.stateMachine()));
+	}
+
+	/**
+	 * The relative segment a step addressing relative memory (ETS: <code>ObjIdx</code>, the load state machine of
+	 * that index) names; <code>null</code> (and a problem) if the plan knows no such segment.
+	 */
+	private RelativeAllocation relativeOf(Step step) {
+		Integer object = step.step().getObjectIndex();
+		RelativeAllocation result = object == null ? null : _relative.get(object);
+		if (result == null) {
+			_problems.add(I18NConstants.ERROR_NO_RELATIVE_SEGMENT__STEP_OBJECT_MASK.fill(step.label(),
+				object == null ? "?" : object.toString(), maskName()));
+		}
+		return result;
+	}
+
+	/**
+	 * <code>WriteRelMem</code> (System B): the bytes of the image in the given range of the relative segment (a size
+	 * beyond its end, as the mask's procedures name 1048576, up to its end), in chunks of at most
+	 * {@value #MAX_CHUNK} bytes. A byte outside the image (or outside its mask) is not written: the device's
+	 * allocation fills it, or it keeps what it held.
+	 */
+	private void writeRelativeMemory(Step step) {
+		LoadStep load = step.step();
+		RelativeAllocation relative = relativeOf(step);
+		if (relative == null) {
+			return;
+		}
+		boolean verify = _verify || load.getVerify();
+		int from = (int) Math.min(relative._size, value(load.getOffset()));
+		int end = load.getSize() == null ? relative._size
+			: (int) Math.min(relative._size, from + value(load.getSize()));
+		List<Block> blocks = _image.getBlocks();
+		int n = from;
+		while (n < end) {
+			if (!relative._writable[n]) {
+				n++;
+				continue;
+			}
+			int start = n;
+			int source = relative._source[n];
+			while (n < end && n - start < MAX_CHUNK && relative._writable[n] && relative._source[n] == source) {
+				n++;
+			}
+			ResKey what = blocks.get(source).label();
+			_operations.add(new Operation.WriteRelativeMemory(step.label(), what, relative._stateMachine, start,
+				Arrays.copyOfRange(relative._content, start, n), verify));
+			relative._written.set(start, n);
+		}
+	}
+
+	private static boolean zero(byte[] data) {
+		if (data == null || data.length == 0) {
+			return false;
+		}
+		for (byte b : data) {
+			if (b != 0) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	private Allocation allocation(Step step) {
 		for (Allocation allocation : _allocations.get(step.step().getStateMachine())) {
 			if (allocation._step.equals(step.label())) {
@@ -1423,6 +1682,16 @@ public class DownloadPlanner {
 		LoadStep load = step.step();
 		Integer object = load.getObjectIndex();
 		int property = value(load.getPropertyId());
+		if (object != null && pointerResource(object, property)) {
+			// The table reference, compared after the segment is allocated again (System B, the parameters only).
+			_remembered.add(List.of(object, property));
+			_operations.add(new Operation.RememberProperty(step.label(), object, property));
+			return;
+		}
+		if (object != null && stampResource(object, property) && _relative.containsKey(object)) {
+			relativeStamp(step, _relative.get(object));
+			return;
+		}
 		if (object == null || !stampResource(object, property)) {
 			_problems.add(I18NConstants.ERROR_UNKNOWN_IMAGE__STEP_OBJECT_PROPERTY.fill(step.label(), object, property));
 			return;
@@ -1445,6 +1714,30 @@ public class DownloadPlanner {
 		}
 	}
 
+	/**
+	 * The download stamp of a relative segment (System B): its length, access FF and the CRC of its memory, as the
+	 * device computes it (thelsing/knx, <code>PID_MCB_TABLE</code> of a table object). Where the plan does not
+	 * determine every byte of the segment (a byte of the image the procedure does not write, the device keeping its
+	 * own there), the stamp is the device's: nothing is written.
+	 */
+	private void relativeStamp(Step step, RelativeAllocation relative) {
+		int count = count(step.step());
+		if (count != 1) {
+			_problems.add(I18NConstants.ERROR_STAMP_COUNT__STEP_COUNT_SEGMENTS.fill(step.label(), count, 1));
+			return;
+		}
+		for (int n = 0; n < relative._size; n++) {
+			if (!relative.known(n)) {
+				_operations.add(new Operation.Skip(step.label(),
+					I18NConstants.SKIP_RELATIVE_STAMP__LSM.fill(relative._stateMachine)));
+				return;
+			}
+		}
+		_operations.add(new Operation.WriteProperty(step.label(),
+			I18NConstants.WHAT_STAMP_RELATIVE__LSM.fill(relative._stateMachine), relative._stateMachine,
+			value(step.step().getPropertyId()), start(step.step()), 1, LoadControls.stamp(RELATIVE_ACCESS, relative._content)));
+	}
+
 	private void writeProperty(Step step) {
 		LoadStep load = step.step();
 		Integer object = object(step);
@@ -1454,6 +1747,14 @@ public class DownloadPlanner {
 		int property = value(load.getPropertyId());
 		byte[] data = ParameterEncoding.toBytes(load.getInlineData());
 		ResKey what = I18NConstants.WHAT_INLINE_DATA;
+		ResourceLocation version = systemProperty("ApplicationId");
+		if (zero(data) && version != null && Objects.equals(version.getInterfaceObject(), object)
+			&& Objects.equals(version.getPropertyId(), property)) {
+			// The mask's procedure names the program version without a value (System B: zeros): the program's.
+			data = applicationId(_program);
+			what = I18NConstants.WHAT_APPLICATION_ID;
+			_applicationIds.put(object, data);
+		}
 		if (data == null || data.length == 0) {
 			data = null;
 			for (PropertyWrite write : _image.getPropertyWrites()) {
@@ -1656,6 +1957,10 @@ public class DownloadPlanner {
 		// load writes it (EnableSegmentWrite off, BCU 2).
 		boolean memoryBased = _allocations.values().stream().flatMap(List::stream).noneMatch(a -> a._segmentWrite);
 		for (Block block : _image.getBlocks()) {
+			if (block.stateMachine() != null) {
+				checkRelativeWritten(block);
+				continue;
+			}
 			int unwritten = -1;
 			for (int n = 0; n <= block.data().length; n++) {
 				int address = block.address() + n;
@@ -1676,7 +1981,7 @@ public class DownloadPlanner {
 					_notLoaded.set(part.address(), part.end());
 					unwritten = -1;
 				}
-				if (n < block.data().length && (block.stateMachine() != null || missing)) {
+				if (n < block.data().length && missing) {
 					_problems.add(I18NConstants.ERROR_NOT_WRITTEN__ADDRESS_BLOCK.fill(String.format("%04X", address), block.label()));
 					break;
 				}
@@ -1710,6 +2015,32 @@ public class DownloadPlanner {
 					write.propertyId());
 			}
 			_operations.add(new Operation.Skip("", reason));
+		}
+	}
+
+	/**
+	 * A block of a relative segment (System B): the procedure must write into its segment; the bytes of the block
+	 * its writes leave out (a range the program's procedure does not name, e.g. data the device collects itself)
+	 * are not loaded, the device keeps them.
+	 */
+	private void checkRelativeWritten(Block block) {
+		RelativeAllocation relative = _relative.get(block.stateMachine());
+		if (relative == null || relative._written.isEmpty()) {
+			_problems.add(I18NConstants.ERROR_RELATIVE_NOT_WRITTEN__BLOCK_LSM.fill(block.label(), block.stateMachine()));
+			return;
+		}
+		int n = 0;
+		while (n < block.data().length) {
+			if (block.mask()[n] == 0 || relative._written.get(block.address() + n)) {
+				n++;
+				continue;
+			}
+			int start = n;
+			while (n < block.data().length && block.mask()[n] != 0 && !relative._written.get(block.address() + n)) {
+				n++;
+			}
+			_unloaded.add(new Block(I18NConstants.BLOCK_UNWRITTEN_PART__BLOCK.fill(block.label()), block.address() + start,
+				block.stateMachine(), Arrays.copyOfRange(block.data(), start, n), Arrays.copyOfRange(block.mask(), start, n)));
 		}
 	}
 
@@ -1757,6 +2088,23 @@ public class DownloadPlanner {
 		for (MaskResource resource : _mask.getResources(_program)) {
 			ResourceLocation location = resource.getLocation();
 			if (location != null && Objects.equals(location.getInterfaceObject(), objectIndex)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether the mask names the given property as a pointer to the memory of a load state machine (a resource of a
+	 * flavour <code>Ptr_*</code>: <code>PID_TABLE_REFERENCE</code>).
+	 */
+	private boolean pointerResource(int objectIndex, int propertyId) {
+		for (MaskResource resource : _mask.getResources(_program)) {
+			ResourceLocation location = resource.getLocation();
+			if (resource.getFlavour() != null && resource.getFlavour().startsWith("Ptr_") && location != null
+				&& location.getAddressSpace() != null && "SystemProperty".equals(location.getAddressSpace().getName())
+				&& Objects.equals(location.getInterfaceObject(), objectIndex)
+				&& Objects.equals(location.getPropertyId(), propertyId)) {
 				return true;
 			}
 		}

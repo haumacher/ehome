@@ -164,6 +164,14 @@ public class ReadBack {
 		}
 
 		/**
+		 * The starts of the relative segments (System B) the read found, by load state machine (see
+		 * {@link DownloadImage#resolve(Map)}).
+		 */
+		public Map<Integer, Integer> starts() {
+			return Snapshot.segmentStarts(properties);
+		}
+
+		/**
 		 * What a snapshot of the device holds (haumacher/ehome #193), for the decoding without the bus:
 		 * its memory, the bytes it knows, its properties and table addresses, its notes. A table whose
 		 * count or entries the snapshot does not know is left out, with a note: its connections are
@@ -178,26 +186,31 @@ public class ReadBack {
 			for (String note : snapshot.getNotes()) {
 				notes.add(ResKey.text(note));
 			}
+			boolean systemB = LoadStateMachines.systemB(DeviceConfiguration.program(device));
 			Integer addressTable = table(snapshot, snapshot.getAddressTable(),
-				de.haumacher.ehome.programming.I18NConstants.BLOCK_ADDRESS_TABLE, notes);
+				de.haumacher.ehome.programming.I18NConstants.BLOCK_ADDRESS_TABLE, notes, systemB ? 2 : 1, 2);
 			// A mask keeping the pointer to the table in memory names the place in the snapshot's memory
 			// (BCU 1, haumacher/ehome #222); a snapshot of an older E-Home recorded the image's place.
 			Integer pointed = LoadStateMachines.associationTablePointer(DeviceConfiguration.program(device),
 				snapshot.memory(), snapshot.known());
 			Integer associationTable = table(snapshot, pointed != null ? pointed : snapshot.getAssociationTable(),
-				de.haumacher.ehome.programming.I18NConstants.BLOCK_ASSOCIATION_TABLE, notes);
+				de.haumacher.ehome.programming.I18NConstants.BLOCK_ASSOCIATION_TABLE, notes, systemB ? 2 : 1, systemB ? 4 : 2);
 			Map<String, byte[]> properties = new LinkedHashMap<>(snapshot.getProperties());
-			DownloadImage image = DownloadImage.compute(device);
+			DownloadImage image = DownloadImage.compute(device).resolve(snapshot.segmentStarts());
 			return new Memory(image.getDevice(), snapshot.memory(), snapshot.known(), properties, addressTable,
-				associationTable, notes, unloadedMemory(device, image));
+				associationTable, notes, unloadedMemory(device, image, snapshot.segmentStarts()));
 		}
 
-		private static Integer table(Snapshot snapshot, Integer address, ResKey table, List<ResKey> notes) {
+		private static Integer table(Snapshot snapshot, Integer address, ResKey table, List<ResKey> notes, int countBytes,
+				int entryBytes) {
 			if (address == null) {
 				return null;
 			}
-			Integer count = snapshot.byteAt(address.intValue());
-			if (count == null || !snapshot.isKnown(address.intValue() + 1, 2 * count.intValue())) {
+			Integer count = snapshot.isKnown(address.intValue(), countBytes) ? Integer.valueOf(0) : null;
+			for (int n = 0; count != null && n < countBytes; n++) {
+				count = Integer.valueOf(count.intValue() << 8 | snapshot.byteAt(address.intValue() + n).intValue());
+			}
+			if (count == null || !snapshot.isKnown(address.intValue() + countBytes, entryBytes * count.intValue())) {
 				notes.add(I18NConstants.READBACK_TABLE_NOT_READ__TABLE_ADDRESS.fill(table,
 					String.format("%04X", address)));
 				return null;
@@ -259,6 +272,18 @@ public class ReadBack {
 		BitSet known = new BitSet();
 		Map<String, byte[]> properties = new LinkedHashMap<>();
 		List<ResKey> notes = new ArrayList<>();
+		// The relative segments (System B) where the device placed them (haumacher/ehome #236).
+		Map<Integer, Integer> starts = new HashMap<>();
+		for (int lsm : image.relativeStateMachines()) {
+			Integer start = tablePointer(reader, lsm, notes);
+			if (start != null) {
+				starts.put(lsm, start);
+				properties.put(lsm + "/" + LoadControls.PID_TABLE_REFERENCE,
+					java.nio.ByteBuffer.allocate(4).putInt(start.intValue()).array());
+			}
+		}
+		image = image.resolve(starts);
+		boolean systemB = LoadStateMachines.systemB(program);
 
 		Block addressBlock = image.getAddressTable();
 		Block associationBlock = image.getAssociationTable();
@@ -276,7 +301,7 @@ public class ReadBack {
 		}
 		// Besides the bytes the image writes, those of every parameter of the program: a take-over decodes
 		// also the values the project's values switch off (haumacher/ehome #223).
-		BitSet parameters = ParameterMemory.of(program);
+		BitSet parameters = ParameterMemory.of(program, starts);
 		int total = blocks.size() + 2 + image.getPropertyWrites().size();
 		int done = 0;
 		for (Block block : blocks) {
@@ -307,7 +332,7 @@ public class ReadBack {
 			if (addressTable == null) {
 				addressTable = Integer.valueOf(addressBlock.address());
 			}
-			readTable(reader, addressTable.intValue(), memory, known);
+			readTable(reader, addressTable.intValue(), memory, known, systemB ? 2 : 1, 2);
 		}
 		listener.progress(done++, total, de.haumacher.ehome.programming.I18NConstants.BLOCK_ASSOCIATION_TABLE);
 		if (associationBlock != null) {
@@ -327,7 +352,7 @@ public class ReadBack {
 					associationTable = Integer.valueOf(associationBlock.address());
 				}
 			}
-			readTable(reader, associationTable.intValue(), memory, known);
+			readTable(reader, associationTable.intValue(), memory, known, systemB ? 2 : 1, systemB ? 4 : 2);
 		}
 
 		for (DownloadImage.PropertyWrite write : image.getPropertyWrites()) {
@@ -343,14 +368,21 @@ public class ReadBack {
 		listener.progress(total, total, null);
 		reader.disconnect();
 		return new Memory(image.getDevice(), memory, known, properties, addressTable, associationTable, notes,
-			unloadedMemory(device, image));
+			unloadedMemory(device, image, starts));
 	}
 
 	/**
 	 * The addresses of the blocks of the image a download does not write.
 	 */
-	private static BitSet unloadedMemory(TLObject device, DownloadImage image) {
+	private static BitSet unloadedMemory(TLObject device, DownloadImage image, Map<Integer, Integer> starts) {
 		BitSet unloaded = new BitSet();
+		// The parts of relative segments (System B) the procedure does not write, where the device placed them.
+		for (Block part : DownloadPlanner.plan(device, DownloadPlan.Kind.FULL).getUnloadedBlocks()) {
+			Block placed = part.stateMachine() == null ? null : DownloadImage.resolve(part, starts);
+			if (placed != null && placed.stateMachine() == null) {
+				unloaded.set(placed.address(), placed.end());
+			}
+		}
 		Set<Integer> unloadedStarts = unloaded(device);
 		for (Block block : image.getBlocks()) {
 			if (block.stateMachine() == null && unloadedStarts.contains(block.address())) {
@@ -438,13 +470,17 @@ public class ReadBack {
 	}
 
 	/**
-	 * Reads a table: its count (first byte), then two bytes per entry.
+	 * Reads a table: its count (of the given size, most significant byte first), then its entries.
 	 */
-	private static void readTable(DeviceReader reader, int address, byte[] memory, BitSet known) throws BusException {
-		readInto(reader, address, 1, memory, known);
-		int count = memory[address] & 0xFF;
+	private static void readTable(DeviceReader reader, int address, byte[] memory, BitSet known, int countBytes,
+			int entryBytes) throws BusException {
+		readInto(reader, address, countBytes, memory, known);
+		int count = 0;
+		for (int n = 0; n < countBytes; n++) {
+			count = count << 8 | memory[address + n] & 0xFF;
+		}
 		if (count > 0) {
-			readInto(reader, address + 1, 2 * count, memory, known);
+			readInto(reader, address + countBytes, entryBytes * count, memory, known);
 		}
 	}
 
@@ -474,7 +510,7 @@ public class ReadBack {
 		List<ResKey> problems = new ArrayList<>(memory.notes());
 		Decoder decoder = new Decoder(device, program, memory);
 		List<String> inferred = parametersWithoutMemory(decoder,
-			links(memory, DownloadImage.associationSlots(program), new ArrayList<>()).keySet(), unloaded(device), problems);
+			links(memory, program, new ArrayList<>()).keySet(), unloaded(device), problems);
 		for (Map.Entry<Parameter, ResKey> failure : parameters(decoder, problems).entrySet()) {
 			problems.add(I18NConstants.READBACK_PARAMETER__NAME_ID_REASON.fill(failure.getKey().getName(),
 				failure.getKey().getExtId(), failure.getValue()));
@@ -493,12 +529,14 @@ public class ReadBack {
 		// The proof: the memory a download of the device as read back leaves is what the device holds
 		// - the image, where the plan writes over it the value it writes last (BCU 1: FF into
 		// RunError), without the memory the plan does not load (as DeviceComparison compares).
-		DownloadImage image = DownloadImage.compute(device);
+		Map<Integer, Integer> starts = memory.starts();
+		DownloadImage image = DownloadImage.compute(device).resolve(starts);
 		problems.addAll(image.getProblems());
 		DownloadPlan plan = DownloadPlanner.plan(device, DownloadPlan.Kind.FULL);
-		Map<Integer, Byte> written = DeviceComparison.written(plan);
+		Map<Integer, Byte> written = DeviceComparison.written(plan, starts);
 		BitSet skipped = new BitSet();
-		for (Block part : plan.getUnloadedBlocks()) {
+		for (Block unloaded : plan.getUnloadedBlocks()) {
+			Block part = DownloadImage.resolve(unloaded, starts);
 			if (part.stateMachine() == null) {
 				skipped.set(part.address(), part.end());
 			}
@@ -828,7 +866,7 @@ public class ReadBack {
 				if ("GroupObjectTable".equals(resource.getName())) {
 					GroupTables.ObjectTableFormat format = GroupTables.ObjectTableFormat.byFlavour(resource.getFlavour());
 					if (format != null) {
-						return new ObjectTable(table.address(), format, table.data()[0] & 0xFF);
+						return new ObjectTable(table.address(), format, format.count(table.data(), 0));
 					}
 				}
 			}
@@ -836,11 +874,11 @@ public class ReadBack {
 		}
 
 		int typeAddress(int object) {
-			return address + format.header() + format.descriptor() * object + format.type();
+			return address + format.position(object) + format.type();
 		}
 
 		int configAddress(int object) {
-			return address + format.header() + format.descriptor() * object + format.config();
+			return address + format.position(object) + format.config();
 		}
 
 		boolean isConfig(int memoryAddress) {
@@ -849,7 +887,14 @@ public class ReadBack {
 		}
 
 		int objectAt(int memoryAddress) {
-			return (memoryAddress - address - format.header()) / format.descriptor();
+			return (memoryAddress - address - format.header()) / format.descriptor() + format.firstNumber();
+		}
+
+		/**
+		 * Whether the table has a descriptor of the object of the given number.
+		 */
+		boolean contains(int object) {
+			return object >= format.firstNumber() && object < format.firstNumber() + count;
 		}
 	}
 
@@ -869,7 +914,7 @@ public class ReadBack {
 			}
 		}
 		BitSet mismatch = new BitSet();
-		DownloadImage image = DownloadImage.compute(configuration);
+		DownloadImage image = DownloadImage.compute(configuration).resolve(memory.starts());
 		Block objectTable = image.getObjectTable();
 		ObjectTable table = ObjectTable.of(device, image);
 		for (Block block : image.getBlocks()) {
@@ -907,7 +952,7 @@ public class ReadBack {
 			for (Integer object : associated) {
 				Port port = configuration.getActiveInterfaces().keySet().stream()
 					.filter(p -> p.getIndex() == object.intValue()).findFirst().orElse(null);
-				if (port == null || object.intValue() >= table.count()) {
+				if (port == null || !table.contains(object.intValue())) {
 					continue;
 				}
 				Interface placed = configuration.getActiveInterfaces().get(port);
@@ -991,7 +1036,7 @@ public class ReadBack {
 			_associated = associated;
 			_unloaded = unloaded;
 			_problems = problems;
-			_objectTable = ObjectTable.of(_device, DownloadImage.compute(configuration()));
+			_objectTable = ObjectTable.of(_device, DownloadImage.compute(configuration()).resolve(_memory.starts()));
 			_ports = new ArrayList<>(_program.getPorts());
 			for (Port port : _ports) {
 				Integer number = Integer.valueOf(port.getIndex());
@@ -1474,7 +1519,7 @@ public class ReadBack {
 			for (Option content : fragment.getContents()) {
 				Option option = content instanceof SharedPlacement shared ? shared.getPlaced() : content;
 				if (option instanceof ParameterView view) {
-					result = differs(view.getParameter(), fit.mismatch());
+					result = differs(view.getParameter(), fit.mismatch(), _memory.starts());
 				} else if (option instanceof Interface placed) {
 					int object = placed.getPort() == null ? -1 : placed.getPort().getIndex();
 					result = fit.missing().contains(object) || _objectTable != null && object >= 0
@@ -1497,20 +1542,21 @@ public class ReadBack {
 			return result;
 		}
 
-		private static boolean differs(Parameter parameter, BitSet mismatch) {
-			if (parameter == null || !(parameter.getAddress() instanceof Pointer pointer)
-				|| !(pointer.getSegment() instanceof de.haumacher.ehome.model.operational.CodeSegment segment)
-				|| segment.getAddress() == null || parameter.getType() == null) {
+		private static boolean differs(Parameter parameter, BitSet mismatch, Map<Integer, Integer> starts) {
+			Integer segmentStart = parameter != null && parameter.getAddress() instanceof Pointer pointer
+				? ParameterMemory.start(pointer.getSegment(), starts) : null;
+			if (segmentStart == null || parameter.getType() == null) {
 				return false;
 			}
+			Pointer pointer = (Pointer) parameter.getAddress();
 			int size = size(parameter.getType());
 			if (size <= 0) {
 				return false;
 			}
 			int byteOffset = pointer.getByteOffset() + value(parameter.getUnionOffset());
 			int bitOffset = pointer.getBitOffset() + value(parameter.getUnionBitOffset());
-			int start = segment.getAddress() + byteOffset + bitOffset / 8;
-			int end = segment.getAddress() + (byteOffset * 8 + bitOffset + size + 7) / 8;
+			int start = segmentStart.intValue() + byteOffset + bitOffset / 8;
+			int end = segmentStart.intValue() + (byteOffset * 8 + bitOffset + size + 7) / 8;
 			int next = mismatch.nextSetBit(start);
 			return next >= 0 && next < end;
 		}
@@ -1571,18 +1617,19 @@ public class ReadBack {
 		int byteOffset = location.getByteOffset() + value(parameter.getUnionOffset());
 		int bitOffset = location.getBitOffset() + value(parameter.getUnionBitOffset());
 		if (location instanceof Pointer pointer) {
-			if (!(pointer.getSegment() instanceof de.haumacher.ehome.model.operational.CodeSegment segment)
-				|| segment.getAddress() == null) {
+			// A relative segment (System B) where the device placed it (haumacher/ehome #236).
+			Integer segmentStart = ParameterMemory.start(pointer.getSegment(), memory.starts());
+			if (segmentStart == null) {
 				throw new ValueException(I18NConstants.DECODE_NO_ABSOLUTE_SEGMENT);
 			}
-			int start = segment.getAddress() + byteOffset;
-			int end = segment.getAddress() + (byteOffset * 8 + bitOffset + size + 7) / 8;
+			int start = segmentStart.intValue() + byteOffset;
+			int end = segmentStart.intValue() + (byteOffset * 8 + bitOffset + size + 7) / 8;
 			for (int address = start; address < end; address++) {
 				if (!memory.known().get(address)) {
 					return null;
 				}
 			}
-			return read(memory.memory(), segment.getAddress() * 8 + byteOffset * 8 + bitOffset, size, littleEndian);
+			return read(memory.memory(), segmentStart.intValue() * 8 + byteOffset * 8 + bitOffset, size, littleEndian);
 		}
 		if (location instanceof PropertyLocation property) {
 			byte[] value = memory.properties().get(property.getObjectIndex() + "/" + property.getPropertyId());
@@ -1598,10 +1645,10 @@ public class ReadBack {
 	 * Whether a parameter lies in memory a download does not write.
 	 */
 	private static boolean unloadedMemory(Location location, Parameter parameter, Memory memory) {
-		return location instanceof Pointer pointer
-			&& pointer.getSegment() instanceof de.haumacher.ehome.model.operational.CodeSegment segment
-			&& segment.getAddress() != null
-			&& memory.unloaded().get(segment.getAddress() + location.getByteOffset() + value(parameter.getUnionOffset()));
+		Integer start = location instanceof Pointer pointer ? ParameterMemory.start(pointer.getSegment(), memory.starts())
+			: null;
+		return start != null
+			&& memory.unloaded().get(start.intValue() + location.getByteOffset() + value(parameter.getUnionOffset()));
 	}
 
 	/**
@@ -1713,7 +1760,7 @@ public class ReadBack {
 		if (memory.addressTable() == null || memory.associationTable() == null) {
 			return associated;
 		}
-		Map<Integer, List<Integer>> links = links(memory, DownloadImage.associationSlots(program), problems);
+		Map<Integer, List<Integer>> links = links(memory, program, problems);
 		associated.addAll(links.keySet());
 
 		DeviceConfiguration configuration = new DeviceConfiguration(device);
@@ -1787,16 +1834,40 @@ public class ReadBack {
 	 * sends to first (the first of the object in the association table; with a place per object, BCU
 	 * 2, the one in the object's place, see {@link GroupTables#associations(byte[], boolean)}).
 	 *
-	 * @param slots
-	 *        Whether the association table reserves a place per object (BCU 2).
+	 * <p>
+	 * The association table reserves a place per object on BCU 2; System B has its own formats
+	 * ({@link GroupTables}).
+	 * </p>
 	 */
-	private static Map<Integer, List<Integer>> links(Memory memory, boolean slots, List<ResKey> problems) {
+	private static Map<Integer, List<Integer>> links(Memory memory, Program program, List<ResKey> problems) {
+		boolean slots = DownloadImage.associationSlots(program);
+		boolean systemB = LoadStateMachines.systemB(program);
 		Map<Integer, List<Integer>> links = new LinkedHashMap<>();
 		if (memory.addressTable() == null || memory.associationTable() == null) {
 			return links;
 		}
 		byte[] bytes = memory.memory();
 		int addressStart = memory.addressTable().intValue();
+		if (systemB) {
+			// System B: counts of two bytes, no individual address, associations of four bytes (haumacher/ehome #236).
+			int addressCount = (bytes[addressStart] & 0xFF) << 8 | bytes[addressStart + 1] & 0xFF;
+			int associationStart = memory.associationTable().intValue();
+			int associationCount = (bytes[associationStart] & 0xFF) << 8 | bytes[associationStart + 1] & 0xFF;
+			byte[] table = Arrays.copyOfRange(bytes, associationStart, associationStart + 2 + 4 * associationCount);
+			int number = 0;
+			for (GroupTables.Association association : GroupTables.associationsSystemB(table)) {
+				number++;
+				int index = association.addressIndex();
+				if (index < 1 || index > addressCount) {
+					problems.add(I18NConstants.READBACK_ASSOCIATION_INDEX__NUMBER_INDEX_COUNT.fill(number, index,
+						addressCount));
+					continue;
+				}
+				int value = (bytes[addressStart + 2 * index] & 0xFF) << 8 | (bytes[addressStart + 1 + 2 * index] & 0xFF);
+				links.computeIfAbsent(association.objectNumber(), x -> new ArrayList<>()).add(value);
+			}
+			return links;
+		}
 		int addressCount = bytes[addressStart] & 0xFF;
 		int associationStart = memory.associationTable().intValue();
 		int associationCount = bytes[associationStart] & 0xFF;
@@ -1824,7 +1895,7 @@ public class ReadBack {
 	 */
 	private static int flags(TLObject device, Program program, Memory memory, Set<Integer> associated,
 			List<ResKey> problems) {
-		DownloadImage image = DownloadImage.compute(device);
+		DownloadImage image = DownloadImage.compute(device).resolve(memory.starts());
 		Block table = image.getObjectTable();
 		if (table == null || table.stateMachine() != null) {
 			return 0;
@@ -1843,10 +1914,10 @@ public class ReadBack {
 		for (Port port : program.getPorts()) {
 			ports.put(port.getIndex(), port);
 		}
-		int count = table.data()[0] & 0xFF;
+		int count = format.count(table.data(), 0);
 		int result = 0;
-		for (int number = 0; number < count; number++) {
-			int offset = format.header() + format.descriptor() * number + format.config();
+		for (int number = format.firstNumber(); number < format.firstNumber() + count; number++) {
+			int offset = format.position(number) + format.config();
 			Integer actual = memory.byteAt(table.address() + offset);
 			if (actual == null || ((table.data()[offset] ^ actual.intValue()) & table.mask()[offset] & 0xFF) == 0) {
 				continue;
@@ -1868,6 +1939,9 @@ public class ReadBack {
 			ObjectFlags.store(connector, placed, "transmission", enablement(config, GroupTables.TRANSMIT));
 			ObjectFlags.store(connector, placed, "canWrite", enablement(config, GroupTables.WRITE));
 			ObjectFlags.store(connector, placed, "canRead", enablement(config, GroupTables.READ));
+			if (format.readOnInit()) {
+				ObjectFlags.store(connector, placed, "readOnInit", enablement(config, GroupTables.READ_ON_INIT));
+			}
 			if (associated.contains(number)) {
 				ObjectFlags.store(connector, placed, "communication", enablement(config, GroupTables.COMMUNICATION));
 			}

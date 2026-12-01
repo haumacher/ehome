@@ -127,6 +127,33 @@ import java.util.TreeSet;
  * segments the load control "task control 2" names (its <code>Seg0</code>, <code>Seg1</code>), which
  * E-Home takes from the static data as it is.
  * </p>
+ *
+ * <h2>System B (mask 07B0, haumacher/ehome #236)</h2>
+ * <p>
+ * The tables lie in relative segments the load state machines 1 (address table), 2 (association table) and 3
+ * (object table) allocate (resources in <code>RelativeMemory</code> of the interface objects 1, 2 and 3 in the
+ * master data); the counts take two bytes, the entries are wider:
+ * </p>
+ * <ul>
+ * <li>Address table (<code>AddressTable_SystemB</code>): the number of group addresses, then the group addresses;
+ * no individual address (the device keeps it elsewhere). The index of a group address (TSAP) counts from 1.</li>
+ * <li>Association table (<code>AssociationTable_SystemB</code>): the number of associations, then per association
+ * the index of the group address and the number of the object (ASAP), two bytes each, in the order of
+ * {@link #associationOrder(Collection)}.</li>
+ * <li>Object table (<code>GroupObjectTable_SystemB</code>, {@link ObjectTableFormat#SYSTEM_B}): the number of
+ * objects, then per object from number 1 on the configuration byte (the bits of the BIM M112's, the bit 20 being
+ * the flag "read on init") and the type byte (codes beyond 20 for 15 bytes and more). The program has no static
+ * data for it: ETS computes it from the objects.</li>
+ * </ul>
+ * <p>
+ * Sources: the open-source KNX stacks Calimero (<code>KnxDeviceServiceLogic</code>: the address table of System B
+ * with a count of two bytes and without the individual address, association entries of 4 bytes, object
+ * descriptors of 2 bytes) and thelsing/knx (OpenKNX: <code>AddressTableObject</code>,
+ * <code>AssociationTableObject</code>, <code>GroupObject</code> with the bits of the configuration byte and the type
+ * codes, the object of ASAP <i>n</i> the <i>n</i>-th descriptor, its demo program numbering its objects from 1 as
+ * ETS writes them). An object of number 0 has no place in such a table; a program having one is refused (no
+ * source tells where ETS puts it). Not verified against a device of E-Home's.
+ * </p>
  */
 public class GroupTables {
 
@@ -160,13 +187,20 @@ public class GroupTables {
 	 * @param staticBits
 	 *        The bits of the configuration byte ETS keeps from the static data instead of computing
 	 *        them from the object's flags.
+	 * @param countBytes
+	 *        The size of the number of objects at the start of the table (most significant byte first).
+	 * @param firstNumber
+	 *        The number of the object whose descriptor follows the header.
+	 * @param readOnInit
+	 *        Whether the bit {@link GroupTables#READ_ON_INIT} of the configuration byte is the object's flag "read on
+	 *        init" (System B), not the place of its value.
 	 */
 	public record ObjectTableFormat(String flavour, int header, int descriptor, int config, int type, int maxType,
-			int staticBits) {
+			int staticBits, int countBytes, int firstNumber, boolean readOnInit) {
 
 		/** The object table of the BIM M112 family (mask 7.x). */
 		public static final ObjectTableFormat M112 = new ObjectTableFormat("GroupObjectTable_M112", OBJECT_TABLE_HEADER,
-			OBJECT_DESCRIPTOR, OBJECT_CONFIG, OBJECT_TYPE, 20, VALUE_IN_EEPROM);
+			OBJECT_DESCRIPTOR, OBJECT_CONFIG, OBJECT_TYPE, 20, VALUE_IN_EEPROM, 1, 0, false);
 
 		/**
 		 * The object table of BCU 1 (mask 1.2): one-byte pointers, no types beyond 14 bytes; the bit
@@ -174,7 +208,7 @@ public class GroupTables {
 		 * {@link GroupTables}).
 		 */
 		public static final ObjectTableFormat BCU1 =
-			new ObjectTableFormat("GroupObjectTable_Bcu11", 2, 3, 1, 2, 14, VALUE_IN_EEPROM | UPDATE);
+			new ObjectTableFormat("GroupObjectTable_Bcu11", 2, 3, 1, 2, 14, VALUE_IN_EEPROM | UPDATE, 1, 0, false);
 
 		/**
 		 * The object table of BCU 2 (masks 2.0, 2.1, 2.5): the bytes of {@link #BCU1}; the value pointers
@@ -182,7 +216,15 @@ public class GroupTables {
 		 * {@link GroupTables}).
 		 */
 		public static final ObjectTableFormat BCU2 =
-			new ObjectTableFormat("GroupObjectTable_Bcu2", 2, 3, 1, 2, 14, VALUE_IN_EEPROM);
+			new ObjectTableFormat("GroupObjectTable_Bcu2", 2, 3, 1, 2, 14, VALUE_IN_EEPROM, 1, 0, false);
+
+		/**
+		 * The object table of System B (mask 07B0, see {@link GroupTables}): the number of objects in two bytes,
+		 * then per object from number 1 on its configuration byte and its type byte; no value pointers (the
+		 * device places the values itself).
+		 */
+		public static final ObjectTableFormat SYSTEM_B =
+			new ObjectTableFormat("GroupObjectTable_SystemB", 2, 2, 0, 1, 255, 0, 2, 1, true);
 
 		/**
 		 * Whether the given bit of the configuration byte is computed from the object's flag of it.
@@ -192,10 +234,35 @@ public class GroupTables {
 		}
 
 		/**
+		 * The position of the descriptor of the object of the given number in the table.
+		 */
+		public int position(int number) {
+			return header + descriptor * (number - firstNumber);
+		}
+
+		/**
+		 * The number of objects of a table in the given bytes, whose header starts at the given offset.
+		 */
+		public int count(byte[] data, int offset) {
+			int result = 0;
+			for (int n = 0; n < countBytes; n++) {
+				result = result << 8 | data[offset + n] & 0xFF;
+			}
+			return result;
+		}
+
+		/**
+		 * The length of a table of the given number of objects.
+		 */
+		public int length(int count) {
+			return header + descriptor * count;
+		}
+
+		/**
 		 * The format of the given name, <code>null</code> if it is not supported.
 		 */
 		public static ObjectTableFormat byFlavour(String flavour) {
-			for (ObjectTableFormat format : new ObjectTableFormat[] { M112, BCU1, BCU2 }) {
+			for (ObjectTableFormat format : new ObjectTableFormat[] { M112, BCU1, BCU2, SYSTEM_B }) {
 				if (format.flavour().equals(flavour)) {
 					return format;
 				}
@@ -221,6 +288,12 @@ public class GroupTables {
 	 * not of the configuration, so ETS keeps it from the static data.
 	 */
 	public static final int VALUE_IN_EEPROM = 0x20;
+
+	/**
+	 * Configuration bit of System B: the device reads the object's value from the bus after its start (ETS:
+	 * ReadOnInitFlag), at the place of {@link #VALUE_IN_EEPROM} of the other formats.
+	 */
+	public static final int READ_ON_INIT = 0x20;
 
 	/** Configuration bit: the object's value may be written over the bus (ETS: WriteFlag). */
 	public static final int WRITE = 0x10;
@@ -278,6 +351,69 @@ public class GroupTables {
 		for (int address : groupAddresses) {
 			put16(result, position, address);
 			position += 2;
+		}
+		return result;
+	}
+
+	/**
+	 * The group address table of System B (<code>AddressTable_SystemB</code>, see {@link GroupTables}): the number
+	 * of group addresses (two bytes), then the group addresses, two bytes each; no individual address.
+	 *
+	 * @param groupAddresses
+	 *        The group addresses in the order of {@link #addressOrder(Collection)}.
+	 */
+	public static byte[] addressTableSystemB(List<Integer> groupAddresses) {
+		if (groupAddresses.size() > 0xFFFF) {
+			throw new IllegalArgumentException("Too many group addresses: " + groupAddresses.size());
+		}
+		byte[] result = new byte[2 + 2 * groupAddresses.size()];
+		put16(result, 0, groupAddresses.size());
+		int position = 2;
+		for (int address : groupAddresses) {
+			put16(result, position, address);
+			position += 2;
+		}
+		return result;
+	}
+
+	/**
+	 * The association table of System B (<code>AssociationTable_SystemB</code>, see {@link GroupTables}): the
+	 * number of associations (two bytes), then per association the index of the group address in the address table
+	 * (from 1) and the number of the communication object, two bytes each.
+	 *
+	 * @param associations
+	 *        The associations in the order of {@link #associationOrder(Collection)}.
+	 */
+	public static byte[] associationTableSystemB(List<Association> associations) {
+		if (associations.size() > 0xFFFF) {
+			throw new IllegalArgumentException("Too many associations: " + associations.size());
+		}
+		byte[] result = new byte[2 + 4 * associations.size()];
+		put16(result, 0, associations.size());
+		int position = 2;
+		for (Association association : associations) {
+			put16(result, position, association.addressIndex());
+			put16(result, position + 2, association.objectNumber());
+			position += 4;
+		}
+		return result;
+	}
+
+	/**
+	 * The associations an association table of System B holds ({@link #associationTableSystemB(List)}), in the
+	 * order of the table; the first entry of an object is its send address.
+	 *
+	 * @param table
+	 *        The table from its count on; entries beyond its end are left out.
+	 */
+	public static List<Association> associationsSystemB(byte[] table) {
+		List<Association> result = new ArrayList<>();
+		int count = (table[0] & 0xFF) << 8 | table[1] & 0xFF;
+		Set<Integer> seen = new HashSet<>();
+		for (int n = 0; n < count && 2 + 4 * n + 4 <= table.length; n++) {
+			int index = (table[2 + 4 * n] & 0xFF) << 8 | table[3 + 4 * n] & 0xFF;
+			int object = (table[4 + 4 * n] & 0xFF) << 8 | table[5 + 4 * n] & 0xFF;
+			result.add(new Association(index, object, seen.add(object)));
 		}
 		return result;
 	}
@@ -485,7 +621,20 @@ public class GroupTables {
 	 */
 	public static int objectConfig(ObjectTableFormat format, int staticConfig, boolean update, boolean transmit,
 			boolean write, boolean read, boolean communication, int priority, boolean associated) {
+		return objectConfig(format, staticConfig, update, transmit, write, read, communication, false, priority,
+			associated);
+	}
+
+	/**
+	 * The configuration byte of a communication object, with its flag "read on init" where the format has it
+	 * ({@link ObjectTableFormat#readOnInit()}, System B).
+	 *
+	 * @see #objectConfig(ObjectTableFormat, int, boolean, boolean, boolean, boolean, boolean, int, boolean)
+	 */
+	public static int objectConfig(ObjectTableFormat format, int staticConfig, boolean update, boolean transmit,
+			boolean write, boolean read, boolean communication, boolean readOnInit, int priority, boolean associated) {
 		return (staticConfig & format.staticBits())
+			| (readOnInit && format.readOnInit() ? READ_ON_INIT : 0)
 			| (update && format.computes(UPDATE) ? UPDATE : 0)
 			| (transmit ? TRANSMIT : 0)
 			| (write ? WRITE : 0)
@@ -519,7 +668,8 @@ public class GroupTables {
 	/**
 	 * The type code of a communication object of the given size in bits, as the type byte of its
 	 * descriptor holds it (KNX: 0 to 6 for 1 to 7 bits, 7 for a byte, 8 to 14 for 2, 3, 4, 6, 8, 10
-	 * and 14 bytes, 15 to 20 for 5, 7, 9, 11, 12 and 13 bytes); ETS writes it from the size of the
+	 * and 14 bytes, 15 to 20 for 5, 7, 9, 11, 12 and 13 bytes, from 21 on the number of bytes plus 6 for
+	 * 15 bytes and more, which only the object table of System B takes); ETS writes it from the size of the
 	 * object's reference in effect, so that an object whose size a parameter decides is described
 	 * as the parameter says.
 	 *
@@ -544,7 +694,7 @@ public class GroupTables {
 			case 88 -> 18;
 			case 96 -> 19;
 			case 104 -> 20;
-			default -> -1;
+			default -> bits % 8 == 0 && bits / 8 >= 15 && bits / 8 <= 249 ? bits / 8 + 6 : -1;
 		};
 	}
 

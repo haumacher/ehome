@@ -394,6 +394,100 @@ public sealed interface Operation {
 	}
 
 	/**
+	 * Reads where the device placed the relative segment of a load state machine (System B,
+	 * haumacher/ehome #236): its table reference (<code>PID_TABLE_REFERENCE</code>) of the interface object of the
+	 * load state machine's index, the start the relative memory accesses of the plan address from. Follows the
+	 * allocation of the segment ({@link LoadControls#relativeSegment(long, int, int)}).
+	 *
+	 * @param stateMachine
+	 *        The load state machine, the index of its interface object.
+	 */
+	record ReadSegmentStart(String step, int stateMachine) implements Operation {
+		@Override
+		public ResKey description() {
+			return I18NConstants.OP_READ_SEGMENT_START__LSM.fill(stateMachine);
+		}
+	}
+
+	/**
+	 * Writes memory of the relative segment of a load state machine (System B, ETS: <code>LdCtrlWriteRelMem</code>,
+	 * haumacher/ehome #236): at its start ({@link ReadSegmentStart}, read when the plan has not read it before)
+	 * plus the offset; at most {@link DownloadPlanner#MAX_CHUNK} bytes, verified like {@link WriteMemory}.
+	 *
+	 * @param what
+	 *        The block of the download image the bytes belong to, for a person.
+	 * @param stateMachine
+	 *        The load state machine whose segment is written.
+	 * @param offset
+	 *        The offset of the first byte from the start of the segment.
+	 * @param data
+	 *        The bytes.
+	 * @param verify
+	 *        Whether to read the bytes back and compare them.
+	 */
+	record WriteRelativeMemory(String step, ResKey what, int stateMachine, int offset, byte[] data, boolean verify)
+			implements Operation {
+		@Override
+		public ResKey description() {
+			return I18NConstants.OP_RELATIVE__LSM_OPERATION.fill(stateMachine,
+				(verify ? I18NConstants.OP_WRITE_MEMORY_VERIFIED__FROM_TO_LENGTH_WHAT_DATA
+					: I18NConstants.OP_WRITE_MEMORY__FROM_TO_LENGTH_WHAT_DATA).fill(String.format("%04X", offset),
+						String.format("%04X", offset + data.length - 1), data.length, what, hex(data)));
+		}
+
+		@Override
+		public int bytesWritten() {
+			return data.length;
+		}
+	}
+
+	/**
+	 * Reads memory of the relative segment of a load state machine (System B, ETS: <code>LdCtrlCompareRelMem</code>,
+	 * haumacher/ehome #236) at its start plus the offset and aborts unless it holds the expected bytes, judged as
+	 * {@link CompareMemory} does. The start is read when the plan has not read it before (a comparison before the
+	 * segment is allocated again addresses the segment the device holds).
+	 */
+	record CompareRelativeMemory(String step, int stateMachine, int offset, byte[] expected, byte[] mask,
+			boolean inverted) implements Operation {
+
+		/**
+		 * How the bytes read are judged.
+		 */
+		public Comparison comparison() {
+			return new Comparison(expected, mask, inverted);
+		}
+
+		@Override
+		public ResKey description() {
+			return I18NConstants.OP_RELATIVE__LSM_OPERATION.fill(stateMachine, comparison().describeMemory(offset));
+		}
+	}
+
+	/**
+	 * Reads a property and keeps its value for a later {@link CompareRememberedProperty} (ETS:
+	 * <code>LdCtrlLoadImageProp</code> of a table reference, before a download of the parameters of System B
+	 * allocates the segment again).
+	 */
+	record RememberProperty(String step, int objectIndex, int propertyId) implements Operation {
+		@Override
+		public ResKey description() {
+			return I18NConstants.OP_REMEMBER_PROPERTY__OBJECT_PROPERTY.fill(objectIndex, propertyId);
+		}
+	}
+
+	/**
+	 * Reads a property and aborts unless it holds the value {@link RememberProperty} read before (ETS:
+	 * <code>LdCtrlCompareProp</code> of the table reference without data of its own): the device placed the
+	 * segment allocated again where it was, so the memory the download does not write is still there.
+	 */
+	record CompareRememberedProperty(String step, int objectIndex, int propertyId) implements Operation {
+		@Override
+		public ResKey description() {
+			return I18NConstants.OP_COMPARE_REMEMBERED_PROPERTY__OBJECT_PROPERTY.fill(objectIndex, propertyId);
+		}
+	}
+
+	/**
 	 * Writes elements of a property of an interface object; the device's answer must repeat the
 	 * value.
 	 *

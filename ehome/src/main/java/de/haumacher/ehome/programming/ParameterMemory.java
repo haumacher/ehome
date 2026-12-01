@@ -29,6 +29,8 @@ import de.haumacher.ehome.model.operational.ParameterType;
 import de.haumacher.ehome.model.operational.PlacementArgument;
 import de.haumacher.ehome.model.operational.Pointer;
 import de.haumacher.ehome.model.operational.Program;
+import de.haumacher.ehome.model.operational.RelativeSegment;
+import de.haumacher.ehome.model.operational.Segment;
 import de.haumacher.ehome.model.operational.TextType;
 import de.haumacher.ehome.model.operational.TimeType;
 import de.haumacher.ehome.modules.InstanceInfo;
@@ -62,12 +64,15 @@ public final class ParameterMemory {
 
 	private final BitSet _memory = new BitSet();
 
+	/** The starts of the relative segments (System B) by load state machine. */
+	private final Map<Integer, Integer> _starts;
+
 	private final Map<ModuleArgument, Set<Long>> _values = new HashMap<>();
 
 	private final Set<ModuleArgument> _computing = new HashSet<>();
 
-	private ParameterMemory() {
-		// Built by of().
+	private ParameterMemory(Map<Integer, Integer> starts) {
+		_starts = starts;
 	}
 
 	/**
@@ -75,7 +80,16 @@ public final class ParameterMemory {
 	 * can place its value in.
 	 */
 	public static BitSet of(Program program) {
-		ParameterMemory result = new ParameterMemory();
+		return of(program, Map.of());
+	}
+
+	/**
+	 * The addresses of the bytes of the memory any parameter of the given program can place its value in: in
+	 * absolute segments, and in relative segments (System B) whose load state machine has a start in the given ones
+	 * (see {@link DownloadImage#resolve(Map)}).
+	 */
+	public static BitSet of(Program program, Map<Integer, Integer> starts) {
+		ParameterMemory result = new ParameterMemory(starts);
 		if (program != null) {
 			result.parameters(program.getParameters());
 			Set<ModuleDefinition> seen = new HashSet<>();
@@ -165,14 +179,14 @@ public final class ParameterMemory {
 	private void parameters(Collection<? extends Parameter> parameters) {
 		for (Parameter parameter : parameters) {
 			Location location = parameter.getAddress();
-			if (!(location instanceof Pointer pointer)
-				|| !(pointer.getSegment() instanceof CodeSegment segment) || segment.getAddress() == null) {
+			Integer segmentStart = location instanceof Pointer pointer ? start(pointer.getSegment(), _starts) : null;
+			if (segmentStart == null) {
 				continue;
 			}
 			Set<Long> bases = location.getBaseOffset() == null ? Set.of(Long.valueOf(0)) : values(location.getBaseOffset());
 			int size = parameter.getType() == null ? -1 : bits(parameter.getType());
 			for (Long base : bases) {
-				long start = segment.getAddress().longValue() + location.getByteOffset() + base.longValue();
+				long start = segmentStart.longValue() + location.getByteOffset() + base.longValue();
 				if (location.getBits() != null) {
 					// The union the parameter is a member of.
 					mark(start, location.getBitOffset(), location.getBits().intValue());
@@ -183,6 +197,26 @@ public final class ParameterMemory {
 				}
 			}
 		}
+	}
+
+	/**
+	 * The address of the first byte of a segment in the device: of an absolute segment its address, of a relative
+	 * one (System B) the start of its load state machine's memory plus its offset; <code>null</code> if it is not
+	 * known.
+	 *
+	 * @param starts
+	 *        The starts of the relative segments by load state machine.
+	 */
+	public static Integer start(Segment segment, Map<Integer, Integer> starts) {
+		if (segment instanceof CodeSegment code) {
+			return code.getAddress();
+		}
+		if (segment instanceof RelativeSegment relative && relative.getStateMachine() != null) {
+			Integer start = starts.get(relative.getStateMachine());
+			return start == null ? null
+				: Integer.valueOf(start.intValue() + (relative.getOffset() == null ? 0 : relative.getOffset().intValue()));
+		}
+		return null;
 	}
 
 	private void mark(long address, int bitOffset, int bits) {

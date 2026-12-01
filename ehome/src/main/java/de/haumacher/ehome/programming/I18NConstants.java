@@ -533,6 +533,16 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey IMAGE_RELATIVE_TABLE;
 
 	/**
+	 * @en The mask {1} does not place the table {0} in the relative memory of a load state machine.
+	 */
+	public static ResKey2 IMAGE_NO_RELATIVE_TABLE__RESOURCE_MASK;
+
+	/**
+	 * @en The program has a communication object of number 0, which has no place in the object table of System B (its objects count from 1).
+	 */
+	public static ResKey IMAGE_OBJECT_ZERO_SYSTEM_B;
+
+	/**
 	 * @en The object table has no static data in its segment.
 	 */
 	public static ResKey IMAGE_OBJECT_TABLE_NO_DATA;

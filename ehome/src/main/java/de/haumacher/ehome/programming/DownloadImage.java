@@ -9,6 +9,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 
 import com.top_logic.basic.util.ResKey;
 import com.top_logic.model.TLObject;
@@ -151,6 +153,56 @@ public class DownloadImage {
 	}
 
 	/**
+	 * This image with its relative segments (System B) placed in the device's memory: a block of a relative segment
+	 * whose load state machine has a start in the given ones lies at that start plus its offset, as absolute memory;
+	 * one without a start stays relative. The image itself is not changed.
+	 *
+	 * @param starts
+	 *        The start of the memory of each load state machine in the device (its table reference,
+	 *        <code>PID_TABLE_REFERENCE</code> of the interface object of its index).
+	 */
+	public DownloadImage resolve(Map<Integer, Integer> starts) {
+		DownloadImage result = new DownloadImage(_device);
+		for (Block segment : _segments) {
+			result._segments.add(resolve(segment, starts));
+		}
+		result._addressTable = resolve(_addressTable, starts);
+		result._associationTable = resolve(_associationTable, starts);
+		result._objectTable = resolve(_objectTable, starts);
+		result._properties.addAll(_properties);
+		result._problems.addAll(_problems);
+		return result;
+	}
+
+	/**
+	 * The given block placed in the device's memory, see {@link #resolve(Map)}.
+	 */
+	public static Block resolve(Block block, Map<Integer, Integer> starts) {
+		if (block == null || block.stateMachine() == null) {
+			return block;
+		}
+		Integer start = starts.get(block.stateMachine());
+		if (start == null) {
+			return block;
+		}
+		return new Block(block.label(), start.intValue() + block.address(), null, block.data(), block.mask());
+	}
+
+	/**
+	 * Whether the image has blocks in relative segments (System B).
+	 */
+	public boolean hasRelativeBlocks() {
+		return getBlocks().stream().anyMatch(b -> b.stateMachine() != null);
+	}
+
+	/**
+	 * The load state machines whose relative segments (System B) hold blocks of the image, ascending.
+	 */
+	public List<Integer> relativeStateMachines() {
+		return getBlocks().stream().map(Block::stateMachine).filter(Objects::nonNull).distinct().sorted().toList();
+	}
+
+	/**
 	 * The individual address of a device (<code>ehome.physical:BusDevice</code>): area, line and
 	 * device number in 4, 4 and 8 bits; <code>null</code> for a device in no line, or if one of them
 	 * is missing.
@@ -248,9 +300,23 @@ public class DownloadImage {
 				result.add(table);
 			}
 		}
+		if (_objectTable != null && !inSegment(_objectTable) && !inRelativeSegment(_objectTable)) {
+			// The object table of System B, in a relative segment of its own (or where the device placed it).
+			result.add(_objectTable);
+		}
 		result.sort(Comparator.comparing((Block b) -> b.stateMachine() == null ? -1 : b.stateMachine().intValue())
 			.thenComparingInt(Block::address));
 		return result;
+	}
+
+	private boolean inRelativeSegment(Block table) {
+		for (Block segment : _segments) {
+			if (Objects.equals(segment.stateMachine(), table.stateMachine()) && segment.address() <= table.address()
+				&& table.end() <= segment.end()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private boolean inSegment(Block table) {

@@ -57,6 +57,16 @@ import de.haumacher.ehome.programming.download.LoadControls;
  * ({@link #additionalControl(int, int)}). The programming mode is bit 0 of the memory byte
  * {@value #PROGRAMMING_MODE_MEMORY} (the masks' resource <code>ProgrammingMode</code>), not a
  * property.</li>
+ * <li>System B (mask 07B0, {@link #systemB()}, haumacher/ehome #236): through properties as mask 7.5, with the
+ * interface objects 0 to 5 (device, address table, association table, object table, application, PEI program), each
+ * of 1 to 5 with a load state machine and a table reference of 4 bytes (0 until a segment is allocated). The
+ * additional load control of segment type 0B allocates a relative segment as a device of System B does (decoded as
+ * the device side of the open-source stack thelsing/knx does: the length in the bytes 2-5, the mode in byte 6, 1
+ * filling the segment with the fill byte in byte 7): a segment of at most the length the load state machine holds
+ * stays where it is, keeping its memory unless filled; a longer one is placed after the segments placed before, from
+ * {@value #RELATIVE_MEMORY} on; the table reference names its start. A segment beyond the memory puts the load
+ * state machine into error. The device answers the download stamps (property 27) it is written as other
+ * properties.</li>
  * <li>{@link LoadControlKind#NONE} (BCU 1): plain memory; a property access is answered as not
  * present.</li>
  * </ul>
@@ -119,6 +129,12 @@ public class SimulatedDevice {
 	/** The size of the memory. */
 	public static final int MEMORY_SIZE = 0x10000;
 
+	/** Where a device of System B places its first relative segment. */
+	public static final int RELATIVE_MEMORY = 0x4000;
+
+	/** The last interface object with a load state machine of System B (the PEI program). */
+	private static final int LAST_SYSTEM_B_LSM_OBJECT = 5;
+
 	/**
 	 * How the load state machines of a device are controlled.
 	 */
@@ -146,6 +162,18 @@ public class SimulatedDevice {
 
 	/** Whether the device is a BCU 2. */
 	private final boolean _bcu2;
+
+	/** Whether the device is one of System B. */
+	private final boolean _systemB;
+
+	/** The starts of the relative segments (System B) by interface object. */
+	private final Map<Integer, Integer> _segmentStarts = new HashMap<>();
+
+	/** The lengths of the relative segments (System B) by interface object. */
+	private final Map<Integer, Integer> _segmentSizes = new HashMap<>();
+
+	/** Where the next relative segment is placed. */
+	private int _nextSegment = RELATIVE_MEMORY;
 
 	/** The last interface object with a load state machine. */
 	private final int _lastLsmObject;
@@ -216,8 +244,22 @@ public class SimulatedDevice {
 	 */
 	public SimulatedDevice(String name, int address, int descriptor, LoadControlKind kind, MappedLoadStateRule rule,
 			boolean bcu2) {
+		this(name, address, descriptor, kind, rule, bcu2, false);
+	}
+
+	/**
+	 * Creates a {@link SimulatedDevice} with empty memory, all load state machines unloaded.
+	 *
+	 * @param systemB
+	 *        Whether the device is one of System B (see the class comment); its load state machines are
+	 *        controlled through properties.
+	 * @see #SimulatedDevice(String, int, int, LoadControlKind, MappedLoadStateRule, boolean)
+	 */
+	public SimulatedDevice(String name, int address, int descriptor, LoadControlKind kind, MappedLoadStateRule rule,
+			boolean bcu2, boolean systemB) {
 		_bcu2 = bcu2 && kind == LoadControlKind.PROPERTIES;
-		_lastLsmObject = _bcu2 ? LAST_BCU2_LSM_OBJECT : LAST_LSM_OBJECT;
+		_systemB = systemB && !_bcu2 && kind == LoadControlKind.PROPERTIES;
+		_lastLsmObject = _bcu2 ? LAST_BCU2_LSM_OBJECT : _systemB ? LAST_SYSTEM_B_LSM_OBJECT : LAST_LSM_OBJECT;
 		_name = name;
 		_address = address;
 		_initialAddress = address;
@@ -229,6 +271,9 @@ public class SimulatedDevice {
 			// Device object, address table, association table, application program, PEI program
 			// (the System B layout the download of mask 7.5 uses; a BCU 2 has no PEI program object).
 			putElements(object, PID_OBJECT_TYPE, 1, 1, new byte[] { 0, (byte) object });
+			if (_systemB && lsmObject(object)) {
+				putElements(object, LoadControls.PID_TABLE_REFERENCE, 1, 1, new byte[4]);
+			}
 		}
 	}
 
@@ -316,6 +361,29 @@ public class SimulatedDevice {
 	 */
 	public boolean bcu2() {
 		return _bcu2;
+	}
+
+	/**
+	 * Whether the device is one of System B (see the class comment).
+	 */
+	public boolean systemB() {
+		return _systemB;
+	}
+
+	/**
+	 * The start of the relative segment (System B) of the load state machine of the given interface object,
+	 * <code>null</code> if it has none.
+	 */
+	public synchronized Integer segmentStart(int object) {
+		return _segmentStarts.get(object);
+	}
+
+	/**
+	 * The length of the relative segment (System B) of the load state machine of the given interface object,
+	 * <code>null</code> if it has none.
+	 */
+	public synchronized Integer segmentSize(int object) {
+		return _segmentSizes.get(object);
 	}
 
 	/**
@@ -584,6 +652,12 @@ public class SimulatedDevice {
 			// An additional load control BCU 2 does not know.
 			return LoadControls.STATE_ERROR;
 		}
+		if (control[0] == LoadControls.EVENT_ADDITIONAL && control[1] == LoadControls.SEGMENT_RELATIVE) {
+			// Only System B places segments itself.
+			if (!_systemB || state != LoadControls.STATE_LOADING || !allocate(object, control)) {
+				return LoadControls.STATE_ERROR;
+			}
+		}
 		if (control[0] == LoadControls.EVENT_ADDITIONAL && state == LoadControls.STATE_LOADING) {
 			_additional.put(object + "/" + control[1], control.clone());
 		}
@@ -595,6 +669,31 @@ public class SimulatedDevice {
 			putElements(object, LoadControls.PID_PROGRAM_VERSION, 1, 1, Arrays.copyOfRange(control, 5, 10));
 		}
 		return state;
+	}
+
+	/**
+	 * Allocates the relative segment of a load state machine (System B, see the class comment).
+	 *
+	 * @return Whether the segment fits into the memory.
+	 */
+	private boolean allocate(int object, byte[] control) {
+		long size = (control[2] & 0xFFL) << 24 | (control[3] & 0xFF) << 16 | (control[4] & 0xFF) << 8 | control[5] & 0xFF;
+		Integer start = _segmentStarts.get(object);
+		if (start == null || size > _segmentSizes.get(object)) {
+			if (_nextSegment + size > MEMORY_SIZE) {
+				return false;
+			}
+			start = Integer.valueOf(_nextSegment);
+			_nextSegment += (int) ((size + 0x0F) & ~0x0F);
+		}
+		_segmentStarts.put(object, start);
+		_segmentSizes.put(object, Integer.valueOf((int) size));
+		putElements(object, LoadControls.PID_TABLE_REFERENCE, 1, 1, new byte[] { (byte) (start >>> 24),
+			(byte) (start >>> 16), (byte) (start >>> 8), (byte) start.intValue() });
+		if (control[6] == LoadControls.MODE_FILL) {
+			Arrays.fill(_memory, start, start + (int) size, control[7]);
+		}
+		return true;
 	}
 
 	/**

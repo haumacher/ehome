@@ -133,6 +133,15 @@ public class LoadControls {
 	/** Additional load control: task control 2 (BCU 2). */
 	public static final int SEGMENT_TASK_CONTROL_2 = 5;
 
+	/**
+	 * Additional load control: allocate a relative segment (System B, ETS: <code>LdCtrlRelSegment</code>), the
+	 * device choosing its place.
+	 */
+	public static final int SEGMENT_RELATIVE = 0x0B;
+
+	/** The mode of {@link #relativeSegment(long, int, int)} filling the segment with its fill byte. */
+	public static final int MODE_FILL = 1;
+
 	/** The size of an element of the download stamp of a segment. */
 	public static final int STAMP_LENGTH = 8;
 
@@ -167,6 +176,32 @@ public class LoadControls {
 		result[6] = (byte) access;
 		result[7] = (byte) memoryType;
 		result[8] = (byte) flags;
+		return result;
+	}
+
+	/**
+	 * The additional load control allocating a relative segment (System B): the length (4 bytes), the mode
+	 * ({@value #MODE_FILL}: the device fills the segment with the fill byte; 0: it does not, the memory of a
+	 * segment allocated again keeps what it held) and the fill byte. The device places the segment itself and names
+	 * its start in <code>PID_TABLE_REFERENCE</code> of the load state machine's interface object.
+	 *
+	 * <p>
+	 * Sources: the device side of the open-source KNX stack thelsing/knx (OpenKNX, <code>TableObject</code>, mask
+	 * 07B0: segment type 0B "data relative allocation", the length in four bytes from the third byte of the
+	 * control on, the mode in the seventh (1: fill), the fill byte in the eighth; the start reported in
+	 * <code>PID_TABLE_REFERENCE</code>), and the load controls of ETS 3 product databases as the converter knxconv
+	 * reads them (<code>LdCtrlRelSegment</code>: segment type 11, mode and fill at the same places). Not verified
+	 * against a device of E-Home's.
+	 * </p>
+	 */
+	public static byte[] relativeSegment(long length, int mode, int fill) {
+		byte[] result = additional(SEGMENT_RELATIVE);
+		result[2] = (byte) (length >>> 24);
+		result[3] = (byte) (length >>> 16);
+		result[4] = (byte) (length >>> 8);
+		result[5] = (byte) length;
+		result[6] = (byte) mode;
+		result[7] = (byte) fill;
 		return result;
 	}
 
@@ -362,6 +397,13 @@ public class LoadControls {
 					case SEGMENT_TASK_CONTROL_1:
 						return I18NConstants.CONTROL_TASK_CONTROL__HANDLER_OBJECTS.fill(String.format("%04X", address),
 							control[4] & 0xFF);
+					case SEGMENT_RELATIVE:
+						long size = (control[2] & 0xFFL) << 24 | (control[3] & 0xFF) << 16 | (control[4] & 0xFF) << 8
+							| control[5] & 0xFF;
+						return control[6] == MODE_FILL
+							? I18NConstants.CONTROL_ALLOCATE_RELATIVE_FILLED__LENGTH_FILL.fill(size,
+								String.format("%02X", control[7] & 0xFF))
+							: I18NConstants.CONTROL_ALLOCATE_RELATIVE__LENGTH.fill(size);
 					case SEGMENT_TASK_CONTROL_2:
 						return I18NConstants.CONTROL_TASK_CONTROL_2__CALLBACK_TABLE_SEGMENT0_SEGMENT1.fill(
 							String.format("%04X", address), hex16(control, 4), hex16(control, 6), hex16(control, 8));

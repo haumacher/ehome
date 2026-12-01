@@ -5,7 +5,9 @@ package de.haumacher.ehome.programming.download;
 
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.top_logic.basic.util.ResKey;
 
@@ -50,6 +52,15 @@ import de.haumacher.ehome.model.operational.LoadErrorCause;
  * haumacher/ehome #234): an inverted comparison of a value equal to the expected one is a
  * <code>CompareMismatch</code> as well, with the mask and the inversion in the technical reason. The manufacturer's message says what the installer has to do (e.g. which
  * version of the device the program needs); the values the device answered stay in the report.
+ * </p>
+ *
+ * <p>
+ * The relative memory of System B (haumacher/ehome #236) is addressed from the start of its segment: the table
+ * reference of the load state machine's object, read by {@link Operation.ReadSegmentStart} after the allocation, or
+ * by the first access to a segment the download has not allocated (the segment the device holds). A write of
+ * relative memory is a memory write there, in runs of longer chunks as well. A property read by
+ * {@link Operation.RememberProperty} is compared by {@link Operation.CompareRememberedProperty} with the value read
+ * then.
  * </p>
  *
  * <p>
@@ -173,6 +184,15 @@ public class DownloadExecutor {
 	private final Sleeper _sleeper;
 
 	/**
+	 * The starts of the relative segments (System B) by load state machine, as the device named them during the
+	 * download being performed.
+	 */
+	private final Map<Integer, Integer> _starts = new HashMap<>();
+
+	/** The values {@link Operation.RememberProperty} read, by <code>object/property</code>. */
+	private final Map<String, byte[]> _remembered = new HashMap<>();
+
+	/**
 	 * Creates a {@link DownloadExecutor}.
 	 *
 	 * @param sleeper
@@ -200,6 +220,8 @@ public class DownloadExecutor {
 			throw new IllegalArgumentException("The plan is refused: " + plan.getProblems());
 		}
 		long start = System.nanoTime();
+		_starts.clear();
+		_remembered.clear();
 		List<Operation> operations = plan.getOperations();
 		int count = operations.size();
 		int done = 0;
@@ -207,7 +229,8 @@ public class DownloadExecutor {
 			Operation operation = operations.get(done);
 			int[] position = { done };
 			try {
-				if (operation instanceof Operation.WriteMemory && access.memoryChunk() > MemoryChunk.STANDARD) {
+				if ((operation instanceof Operation.WriteMemory || operation instanceof Operation.WriteRelativeMemory)
+					&& access.memoryChunk() > MemoryChunk.STANDARD) {
 					done = writeRun(operations, done, access, listener, position);
 					continue;
 				}
@@ -242,13 +265,17 @@ public class DownloadExecutor {
 	 *        operation failing with it.
 	 * @return The index of the operation after the run.
 	 */
-	private static int writeRun(List<Operation> operations, int first, DeviceAccess access, Listener listener,
+	private int writeRun(List<Operation> operations, int first, DeviceAccess access, Listener listener,
 			int[] position) throws BusException, Mismatch {
-		Operation.WriteMemory head = (Operation.WriteMemory) operations.get(first);
+		position[0] = first;
+		Operation.WriteMemory head = absolute(operations.get(first), access);
 		int end = first + 1;
 		int length = head.data().length;
-		while (end < operations.size() && operations.get(end) instanceof Operation.WriteMemory next
-			&& next.verify() == head.verify() && next.address() == head.address() + length) {
+		while (end < operations.size()) {
+			Operation.WriteMemory next = continuation(operations.get(end), head);
+			if (next == null || next.verify() != head.verify() || next.address() != head.address() + length) {
+				break;
+			}
 			length += next.data().length;
 			end++;
 		}
@@ -256,7 +283,7 @@ public class DownloadExecutor {
 		int[] offsets = new int[end - first];
 		int offset = 0;
 		for (int index = first; index < end; index++) {
-			byte[] part = ((Operation.WriteMemory) operations.get(index)).data();
+			byte[] part = absolute(operations.get(index), access).data();
 			offsets[index - first] = offset;
 			System.arraycopy(part, 0, data, offset, part.length);
 			offset += part.length;
@@ -283,6 +310,59 @@ public class DownloadExecutor {
 			from = to;
 		}
 		return end;
+	}
+
+	/**
+	 * The memory write the given one stands for in the device's memory: a write of relative memory (System B) at
+	 * the start of its segment, read from the device if the download has not read it yet.
+	 */
+	private Operation.WriteMemory absolute(Operation operation, DeviceAccess access) throws BusException, Mismatch {
+		if (operation instanceof Operation.WriteRelativeMemory write) {
+			int start = start(write.stateMachine(), access);
+			return new Operation.WriteMemory(write.step(), write.what(), start + write.offset(), write.data(),
+				write.verify());
+		}
+		return (Operation.WriteMemory) operation;
+	}
+
+	/**
+	 * The memory write the given operation stands for if it may continue a run of the given head: a memory write,
+	 * or a write of relative memory of a segment whose start is known already.
+	 */
+	private Operation.WriteMemory continuation(Operation operation, Operation.WriteMemory head) {
+		if (operation instanceof Operation.WriteMemory write) {
+			return write;
+		}
+		if (operation instanceof Operation.WriteRelativeMemory write && _starts.containsKey(write.stateMachine())) {
+			return new Operation.WriteMemory(write.step(), write.what(), _starts.get(write.stateMachine()) + write.offset(),
+				write.data(), write.verify());
+		}
+		return null;
+	}
+
+	/**
+	 * The start of the relative segment of the given load state machine in the device: as read after its
+	 * allocation, else read now (the segment the device holds from before).
+	 */
+	private int start(int stateMachine, DeviceAccess access) throws BusException, Mismatch {
+		Integer known = _starts.get(stateMachine);
+		if (known != null) {
+			return known.intValue();
+		}
+		return readStart(stateMachine, access);
+	}
+
+	private int readStart(int stateMachine, DeviceAccess access) throws BusException, Mismatch {
+		byte[] value = access.readProperty(stateMachine, LoadControls.PID_TABLE_REFERENCE, 1, 1);
+		if (value.length != 2 && value.length != 4) {
+			throw new Mismatch(I18NConstants.EXEC_NO_SEGMENT_START__LSM_VALUE.fill(stateMachine, Operation.hex(value)));
+		}
+		int start = 0;
+		for (byte b : value) {
+			start = start << 8 | b & 0xFF;
+		}
+		_starts.put(stateMachine, Integer.valueOf(start));
+		return start;
 	}
 
 	private static void verify(DeviceAccess access, int address, byte[] written) throws BusException, Mismatch {
@@ -416,6 +496,34 @@ public class DownloadExecutor {
 			Comparison comparison = compare.comparison();
 			if (!comparison.succeeds(read, false)) {
 				throw new Mismatch(comparison.memoryMismatch(compare.address(), read));
+			}
+		} else if (operation instanceof Operation.ReadSegmentStart read) {
+			readStart(read.stateMachine(), access);
+		} else if (operation instanceof Operation.WriteRelativeMemory write) {
+			Operation.WriteMemory absolute = absolute(write, access);
+			access.writeMemory(absolute.address(), absolute.data());
+			if (write.verify()) {
+				verify(access, absolute.address(), absolute.data());
+			}
+		} else if (operation instanceof Operation.CompareRelativeMemory compare) {
+			int start = start(compare.stateMachine(), access);
+			int address = start + compare.offset();
+			byte[] read = access.readMemory(address, compare.expected().length);
+			Comparison comparison = compare.comparison();
+			if (!comparison.succeeds(read, false)) {
+				throw new Mismatch(I18NConstants.EXEC_RELATIVE__REASON_LSM_START.fill(
+					comparison.memoryMismatch(address, read), compare.stateMachine(), String.format("%04X", start)));
+			}
+		} else if (operation instanceof Operation.RememberProperty remember) {
+			_remembered.put(remember.objectIndex() + "/" + remember.propertyId(),
+				access.readProperty(remember.objectIndex(), remember.propertyId(), 1, 1));
+		} else if (operation instanceof Operation.CompareRememberedProperty compare) {
+			byte[] before = _remembered.get(compare.objectIndex() + "/" + compare.propertyId());
+			byte[] value = access.readProperty(compare.objectIndex(), compare.propertyId(), 1, 1);
+			if (before == null || !Arrays.equals(before, value)) {
+				throw new Mismatch(I18NConstants.EXEC_REMEMBERED_PROPERTY__OBJECT_PROPERTY_VALUE_BEFORE.fill(
+					compare.objectIndex(), compare.propertyId(), Operation.hex(value),
+					before == null ? "?" : Operation.hex(before)));
 			}
 		} else if (operation instanceof Operation.WriteProperty write) {
 			writeProperty(write, access);

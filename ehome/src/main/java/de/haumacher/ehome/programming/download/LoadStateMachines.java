@@ -75,6 +75,24 @@ public final class LoadStateMachines {
 	}
 
 	/**
+	 * Whether the program's mask has the tables of System B (mask 07B0, the resource <code>GroupAddressTable</code>
+	 * of the flavour <code>AddressTable_SystemB</code> in the relative memory of load state machine 1;
+	 * haumacher/ehome #236).
+	 */
+	public static boolean systemB(Program program) {
+		MaskVersion mask = program == null ? null : program.getMask();
+		if (mask == null) {
+			return false;
+		}
+		for (MaskResource resource : mask.getResources(program)) {
+			if ("GroupAddressTable".equals(resource.getName()) && "AddressTable_SystemB".equals(resource.getFlavour())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * The address of the association table the device names in memory: the pointer
 	 * <code>GroupAssociationTablePtr</code> of a mask keeping it there (BCU 1, flavour
 	 * <code>Ptr_StandardMemory100</code>: one byte, the address minus 0100). <code>null</code> if the

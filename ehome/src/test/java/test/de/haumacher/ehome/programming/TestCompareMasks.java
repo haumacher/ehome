@@ -72,7 +72,8 @@ import de.haumacher.ehome.scan.CatalogMatch;
  * <p>
  * The import reads mask and inversion without a warning. A download compares the masked bits only and, inverted,
  * fails on equal values, reporting the program's message with the mask and the inversion in the technical
- * reason. A comparison of relative memory stays refused by the planner (System B is not supported), visibly. Only a
+ * reason. A comparison of relative memory is refused by the planner on this mask (7.5 has no relative memory),
+ * visibly. Only a
  * comparison of every bit, not inverted, names a value of the device (the hardware type of a program). A program
  * an earlier import left without mask and inversion is completed by the next import of its file, once; importing it
  * again adds nothing. The <code>.knxproj</code> export writes both back.
@@ -231,8 +232,8 @@ public class TestCompareMasks extends BasicTestCase {
 	}
 
 	/**
-	 * With "Send state" 0: the comparison of relative memory (System B) is refused by the planner as before, with
-	 * its step named; the inverted comparison of property 202 is planned as such.
+	 * With "Send state" 0: the comparison of relative memory is refused by the planner on mask 7.5 (no relative
+	 * memory there), with its step named; the inverted comparison of property 202 is planned as such.
 	 */
 	private static void checkRelativeMemory(TLObject device, Program program) throws Exception {
 		set(device, view(program, SEND_STATE), 0);

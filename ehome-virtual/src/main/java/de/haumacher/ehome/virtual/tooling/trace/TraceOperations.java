@@ -6,9 +6,11 @@ package de.haumacher.ehome.virtual.tooling.trace;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.top_logic.basic.util.ResKey;
 
@@ -177,10 +179,43 @@ public class TraceOperations {
 	 * parameters only are the reads they make.
 	 */
 	public static List<Operation> visible(List<Operation> plan) {
+		return visible(plan, Map.of());
+	}
+
+	/**
+	 * The operations of a plan that are visible on the wire, see {@link #visible(List)}, the relative segments of
+	 * System B (haumacher/ehome #236) at the given starts the device placed them at, by load state machine: the read
+	 * of a segment's start is the read of its table reference (property 7) answering that start, a write or
+	 * comparison of relative memory one of memory there (the start read before, where the plan has not read it). The
+	 * read of a property to compare it later, and that comparison, are reads of the property whatever it holds.
+	 */
+	public static List<Operation> visible(List<Operation> plan, Map<Integer, Integer> starts) {
 		List<Operation> result = new ArrayList<>();
 		boolean connected = false;
+		Set<Integer> read = new HashSet<>();
 		for (int n = 0; n < plan.size(); n++) {
 			Operation operation = plan.get(n);
+			if (operation instanceof Operation.ReadSegmentStart start) {
+				read.add(start.stateMachine());
+				operation = startRead(start.step(), start.stateMachine(), starts);
+			} else if (operation instanceof Operation.WriteRelativeMemory write && starts.containsKey(write.stateMachine())) {
+				if (read.add(write.stateMachine())) {
+					result.add(startRead(write.step(), write.stateMachine(), starts));
+				}
+				operation = new Operation.WriteMemory(write.step(), write.what(),
+					starts.get(write.stateMachine()) + write.offset(), write.data(), write.verify());
+			} else if (operation instanceof Operation.CompareRelativeMemory compare
+				&& starts.containsKey(compare.stateMachine())) {
+				if (read.add(compare.stateMachine())) {
+					result.add(startRead(compare.step(), compare.stateMachine(), starts));
+				}
+				operation = new Operation.CompareMemory(compare.step(), starts.get(compare.stateMachine()) + compare.offset(),
+					compare.expected(), compare.mask(), compare.inverted());
+			} else if (operation instanceof Operation.RememberProperty remember) {
+				operation = anyValue(remember.step(), remember.objectIndex(), remember.propertyId());
+			} else if (operation instanceof Operation.CompareRememberedProperty compare) {
+				operation = anyValue(compare.step(), compare.objectIndex(), compare.propertyId());
+			}
 			if (operation instanceof Operation.Delay || operation instanceof Operation.Skip) {
 				continue;
 			}
@@ -218,6 +253,23 @@ public class TraceOperations {
 	}
 
 	/**
+	 * The read of the table reference of a load state machine, answering the given start.
+	 */
+	private static Operation startRead(String step, int stateMachine, Map<Integer, Integer> starts) {
+		Integer start = starts.get(stateMachine);
+		byte[] value = start == null ? new byte[0] : new byte[] { (byte) (start >>> 24), (byte) (start >>> 16),
+			(byte) (start >>> 8), (byte) start.intValue() };
+		return new Operation.CompareProperty(step, stateMachine, LoadControls.PID_TABLE_REFERENCE, 1, 1, value);
+	}
+
+	/**
+	 * The read of a property whatever its value (of at most 4 bytes): a comparison under a mask of no bits.
+	 */
+	private static Operation anyValue(String step, int object, int property) {
+		return new Operation.CompareProperty(step, object, property, 1, 1, new byte[4], new byte[4], false);
+	}
+
+	/**
 	 * A check of a download of the parameters only as it shows on the wire: the read of the program
 	 * version, a load state (property or memory) or the code, with the value expected.
 	 */
@@ -246,7 +298,17 @@ public class TraceOperations {
 	 *         operation.
 	 */
 	public static List<String> compare(List<Operation> plan, List<Operation> recorded) {
-		List<Operation> expected = visible(plan);
+		return compare(plan, recorded, Map.of());
+	}
+
+	/**
+	 * Compares the operations of a plan with those recorded, the relative segments (System B) at the given starts,
+	 * see {@link #visible(List, Map)}.
+	 *
+	 * @return The differences for a person, empty if the trace performs the plan operation by operation.
+	 */
+	public static List<String> compare(List<Operation> plan, List<Operation> recorded, Map<Integer, Integer> starts) {
+		List<Operation> expected = visible(plan, starts);
 		List<String> result = new ArrayList<>();
 		int count = Math.max(expected.size(), recorded.size());
 		for (int n = 0; n < count; n++) {

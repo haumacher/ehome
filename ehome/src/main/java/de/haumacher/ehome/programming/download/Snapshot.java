@@ -325,6 +325,37 @@ public final class Snapshot {
 	}
 
 	/**
+	 * The starts of the relative segments (System B) the snapshot read, by load state machine: the table references
+	 * (<code>PID_TABLE_REFERENCE</code>) of the interface objects of their indexes (see
+	 * {@link de.haumacher.ehome.programming.DownloadImage#resolve(Map)}).
+	 */
+	public Map<Integer, Integer> segmentStarts() {
+		return segmentStarts(_properties);
+	}
+
+	/**
+	 * The starts of the relative segments among the given property values by <code>object/property</code>, see
+	 * {@link #segmentStarts()}.
+	 */
+	public static Map<Integer, Integer> segmentStarts(Map<String, byte[]> properties) {
+		Map<Integer, Integer> result = new java.util.HashMap<>();
+		String suffix = "/" + LoadControls.PID_TABLE_REFERENCE;
+		for (Map.Entry<String, byte[]> entry : properties.entrySet()) {
+			byte[] value = entry.getValue();
+			if (!entry.getKey().endsWith(suffix) || value == null || (value.length != 2 && value.length != 4)) {
+				continue;
+			}
+			int start = 0;
+			for (byte b : value) {
+				start = start << 8 | b & 0xFF;
+			}
+			result.put(Integer.valueOf(entry.getKey().substring(0, entry.getKey().length() - suffix.length())),
+				Integer.valueOf(start));
+		}
+		return result;
+	}
+
+	/**
 	 * Records the value of a property.
 	 */
 	public Snapshot setProperty(int object, int property, byte[] value) {

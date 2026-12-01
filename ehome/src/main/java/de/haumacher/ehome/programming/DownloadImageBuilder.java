@@ -92,6 +92,12 @@ class DownloadImageBuilder {
 
 	private static final String ADDRESS_TABLE_FORMAT = "AddressTable_Bcu1";
 
+	/** The format of the address table of System B (mask 07B0, see {@link GroupTables}). */
+	private static final String ADDRESS_TABLE_SYSTEM_B = "AddressTable_SystemB";
+
+	/** The format of the association table of System B (mask 07B0, see {@link GroupTables}). */
+	private static final String ASSOCIATION_TABLE_SYSTEM_B = "AssociationTable_SystemB";
+
 	/** The mask's resource of the individual address in memory (BCU 1, BCU 2). */
 	private static final String INDIVIDUAL_ADDRESS = "IndividualAddress";
 
@@ -367,6 +373,10 @@ class DownloadImageBuilder {
 			}
 			return;
 		}
+		if (systemB()) {
+			systemBTables(links, addressLocation, associationLocation);
+			return;
+		}
 		if (!supported("GroupAddressTable", List.of(ADDRESS_TABLE_FORMAT))) {
 			return;
 		}
@@ -453,6 +463,152 @@ class DownloadImageBuilder {
 				freeTableSpace(addressLocation, associationLocation, addressBlock, associationBlock);
 			}
 		}
+	}
+
+	/**
+	 * Whether the program's mask has the tables of System B (the resource <code>GroupAddressTable</code> of the
+	 * flavour {@value #ADDRESS_TABLE_SYSTEM_B}, mask 07B0; see {@link GroupTables}).
+	 */
+	private boolean systemB() {
+		MaskResource resource = resource("GroupAddressTable");
+		return resource != null && ADDRESS_TABLE_SYSTEM_B.equals(resource.getFlavour());
+	}
+
+	/**
+	 * The mask's resource of the given name, <code>null</code> if there is none.
+	 */
+	private MaskResource resource(String name) {
+		if (_program.getMask() == null) {
+			return null;
+		}
+		for (MaskResource resource : _program.getMask().getResources(_program)) {
+			if (name.equals(resource.getName())) {
+				return resource;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The load state machine whose relative segment holds the table of the given resource of the mask (System B:
+	 * a resource in <code>RelativeMemory</code> of the interface object of that index), <code>null</code> if the
+	 * mask does not place it so (then a problem is recorded).
+	 */
+	private Integer relativeTable(String name) {
+		MaskResource resource = resource(name);
+		ResourceLocation location = resource == null ? null : resource.getLocation();
+		if (location == null || location.getAddressSpace() == null
+			|| !"RelativeMemory".equals(location.getAddressSpace().getName()) || location.getInterfaceObject() == null) {
+			_image.addProblem(I18NConstants.IMAGE_NO_RELATIVE_TABLE__RESOURCE_MASK.fill(name, _program.getMask().getName()));
+			return null;
+		}
+		return location.getInterfaceObject();
+	}
+
+	/**
+	 * The group address table and the association table of System B: each in the relative segment of its load
+	 * state machine, from its start (see {@link GroupTables}).
+	 */
+	private void systemBTables(List<int[]> links, TableLocation addressLocation, TableLocation associationLocation) {
+		if (!supported("GroupAssociationTable", List.of(ASSOCIATION_TABLE_SYSTEM_B))) {
+			return;
+		}
+		List<Integer> addresses = GroupTables.addressOrder(links.stream().map(l -> l[0]).toList());
+		List<Association> associations = new ArrayList<>();
+		for (int[] link : links) {
+			Association association = new Association(addresses.indexOf(link[0]) + 1, link[1], link[2] == 1);
+			associations.add(association);
+			_associatedObjects.add(association.objectNumber());
+		}
+		associations = GroupTables.associationOrder(associations);
+		checkSize(I18NConstants.IMAGE_TOO_MANY_ADDRESSES__COUNT_MAX, addresses.size(), addressLocation);
+		checkSize(I18NConstants.IMAGE_TOO_MANY_ASSOCIATIONS__COUNT_MAX, associations.size(), associationLocation);
+		Integer addressLsm = relativeTable("GroupAddressTable");
+		Integer associationLsm = relativeTable("GroupAssociationTable");
+		if (addressLsm == null || associationLsm == null) {
+			return;
+		}
+		byte[] addressTable = GroupTables.addressTableSystemB(addresses);
+		_image.setAddressTable(new Block(I18NConstants.BLOCK_ADDRESS_TABLE, 0, addressLsm, addressTable,
+			full(addressTable.length)));
+		byte[] associationTable = GroupTables.associationTableSystemB(associations);
+		_image.setAssociationTable(new Block(I18NConstants.BLOCK_ASSOCIATION_TABLE, 0, associationLsm, associationTable,
+			full(associationTable.length)));
+	}
+
+	/**
+	 * The object table of System B: computed from the objects of the program alone (it has no static data for
+	 * it), in the relative segment of its load state machine (see {@link GroupTables}).
+	 */
+	private void systemBObjectTable() {
+		GroupTables.ObjectTableFormat format = GroupTables.ObjectTableFormat.SYSTEM_B;
+		Integer lsm = relativeTable("GroupObjectTable");
+		if (lsm == null) {
+			return;
+		}
+		Map<Integer, Port> ports = new HashMap<>();
+		for (Port port : _program.getPorts()) {
+			ports.putIfAbsent(port.getIndex(), port);
+		}
+		for (Port port : _configuration.getPorts()) {
+			ports.putIfAbsent(port.getIndex(), port);
+		}
+		if (ports.containsKey(Integer.valueOf(0))) {
+			_image.addProblem(I18NConstants.IMAGE_OBJECT_ZERO_SYSTEM_B);
+			return;
+		}
+		int count = ports.keySet().stream().mapToInt(Integer::intValue).max().orElse(0);
+		byte[] data = new byte[format.length(count)];
+		data[0] = (byte) (count >>> 8);
+		data[1] = (byte) count;
+		Map<Port, TLObject> connectors = connectors();
+		for (int number = 1; number <= count; number++) {
+			Port port = ports.get(number);
+			if (port == null) {
+				// A number the program defines no object for: no flags, no size.
+				continue;
+			}
+			TLObject connector = connectors.get(port);
+			Interface placed = connector != null ? ModuleParts.port(connector) : _configuration.getActiveInterfaces().get(port);
+			boolean associated = _associatedObjects.contains(number);
+			int position = format.position(number);
+			data[position + format.config()] = (byte) GroupTables.objectConfig(format, 0,
+				enabled("update", connector, placed, port),
+				enabled("transmission", connector, placed, port),
+				enabled("canWrite", connector, placed, port),
+				enabled("canRead", connector, placed, port),
+				enabled("communication", connector, placed, port),
+				enabled("readOnInit", connector, placed, port),
+				GroupTables.priorityCode(classifier("priority", connector, placed, port)),
+				associated);
+			int bits = placed != null && placed.getSize() != null ? placed.getSize() : port.getSize();
+			int type = GroupTables.objectType(bits);
+			if (type < 0 || type > format.maxType()) {
+				_image.addProblem(I18NConstants.IMAGE_OBJECT_SIZE__NUMBER_BITS_FORMAT.fill(number, bits, format.flavour()));
+				continue;
+			}
+			data[position + format.type()] = (byte) type;
+		}
+		for (Integer number : new TreeSet<>(_associatedObjects)) {
+			if (number.intValue() > count || !ports.containsKey(number)) {
+				_image.addProblem(I18NConstants.IMAGE_OBJECT_BEYOND_TABLE__NUMBER_COUNT.fill(number, count));
+			}
+		}
+		_image.setObjectTable(new Block(I18NConstants.BLOCK_OBJECT_TABLE, 0, lsm, data, full(data.length)));
+	}
+
+	/**
+	 * The device's connectors by the object they stand for.
+	 */
+	private Map<Port, TLObject> connectors() {
+		Map<Port, TLObject> connectors = new HashMap<>();
+		for (TLObject connector : _configuration.getConnectors()) {
+			Interface placed = ModuleParts.port(connector);
+			if (placed != null) {
+				connectors.putIfAbsent(placed.getPort(), connector);
+			}
+		}
+		return connectors;
 	}
 
 	/**
@@ -868,6 +1024,10 @@ class DownloadImageBuilder {
 	}
 
 	private void objectTable() {
+		if (systemB()) {
+			systemBObjectTable();
+			return;
+		}
 		TableLocation location = _program.getObjectTable();
 		if (location == null) {
 			return;

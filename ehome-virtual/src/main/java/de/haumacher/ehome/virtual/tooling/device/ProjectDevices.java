@@ -103,7 +103,8 @@ public class ProjectDevices {
 		LoadControlKind kind = kind(program);
 		String name = DownloadPlanner.formatAddress(address) + " (" + ((Device) device).getExtId() + ")";
 		boolean bcu2 = mask.getManagementModel() != null && "Bcu2".equals(mask.getManagementModel().getName());
-		SimulatedDevice result = new SimulatedDevice(name, address, mask.getNumber(), kind, rule, bcu2);
+		SimulatedDevice result = new SimulatedDevice(name, address, mask.getNumber(), kind, rule, bcu2,
+			LoadStateMachines.systemB(program));
 		for (Segment segment : program.getSegments()) {
 			if (segment instanceof CodeSegment code && code.getAddress() != null) {
 				byte[] data = ParameterEncoding.toBytes(code.getData());

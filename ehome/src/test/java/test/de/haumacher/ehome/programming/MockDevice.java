@@ -34,6 +34,12 @@ import de.haumacher.ehome.programming.download.Refused;
  * of load state machine <i>n</i> is the byte <i>n</i> - 1 after the address of the load states. The
  * record is decoded here independently of the encoding of the download.
  * </p>
+ *
+ * <p>
+ * A device of System B (mask 07B0, haumacher/ehome #236) allocates relative segments for the additional load
+ * control of segment type 0B ({@link #segment(int, int, int)}): from 6000 on, its start in the table reference
+ * (property 7) of the load state machine's object.
+ * </p>
  */
 @SuppressWarnings("javadoc")
 public class MockDevice implements DeviceAccess {
@@ -66,6 +72,15 @@ public class MockDevice implements DeviceAccess {
 
 	/** The address of the load state of load state machine 1 in memory. */
 	private int _memoryStates = -1;
+
+	/** The starts of the relative segments (System B) by object index. */
+	private final Map<Integer, Integer> _segmentStarts = new HashMap<>();
+
+	/** The lengths of the relative segments (System B) by object index. */
+	private final Map<Integer, Integer> _segmentSizes = new HashMap<>();
+
+	/** Where the next relative segment is placed. */
+	private int _nextSegment = 0x6000;
 
 	public List<String> calls() {
 		return _calls;
@@ -175,6 +190,31 @@ public class MockDevice implements DeviceAccess {
 	}
 
 	/**
+	 * Places the relative segment (System B) of the given load state machine at the given address, as a device
+	 * holding it from before does: its table reference names it, an allocation of at most its length keeps it there.
+	 */
+	public MockDevice segment(int lsm, int start, int size) {
+		_segmentStarts.put(lsm, start);
+		_segmentSizes.put(lsm, size);
+		_properties.put(lsm + "/" + LoadControls.PID_TABLE_REFERENCE, java.nio.ByteBuffer.allocate(4).putInt(start).array());
+		return this;
+	}
+
+	/**
+	 * The start of the relative segment of the given load state machine, <code>null</code> if it has none.
+	 */
+	public Integer segmentStart(int lsm) {
+		return _segmentStarts.get(lsm);
+	}
+
+	/**
+	 * The length of the relative segment of the given load state machine, <code>null</code> if it has none.
+	 */
+	public Integer segmentSize(int lsm) {
+		return _segmentSizes.get(lsm);
+	}
+
+	/**
 	 * The script receives the load state machine (object index or, in memory, the high nibble of the
 	 * record) and the load control in the form of the property (10 bytes).
 	 */
@@ -266,6 +306,9 @@ public class MockDevice implements DeviceAccess {
 				break;
 			case LoadControls.EVENT_ADDITIONAL:
 				state = state == LoadControls.STATE_LOADING ? state : LoadControls.STATE_ERROR;
+				if (state == LoadControls.STATE_LOADING && control[1] == 0x0B) {
+					allocate(objectIndex, control);
+				}
 				break;
 			case LoadControls.EVENT_LOAD_COMPLETED:
 				state = state == LoadControls.STATE_LOADING ? LoadControls.STATE_LOADED : LoadControls.STATE_ERROR;
@@ -276,6 +319,25 @@ public class MockDevice implements DeviceAccess {
 		Integer scripted = _loadControlScript.apply(objectIndex, control);
 		_states[objectIndex] = scripted != null ? scripted : state;
 		return _states[objectIndex];
+	}
+
+	/**
+	 * Allocates a relative segment (System B), decoded here as the device side of the open-source stack
+	 * thelsing/knx does (<code>TableObject::additionalLoadControls</code>): the length in the bytes 2-5, the mode
+	 * in byte 6 (1: fill), the fill byte in byte 7. A segment of at most the length the device holds already stays
+	 * where it is (its memory kept unless filled); a longer one is placed anew.
+	 */
+	private void allocate(int objectIndex, byte[] control) {
+		int size = (control[2] & 0xFF) << 24 | (control[3] & 0xFF) << 16 | (control[4] & 0xFF) << 8 | control[5] & 0xFF;
+		Integer start = _segmentStarts.get(objectIndex);
+		if (start == null || size > _segmentSizes.get(objectIndex)) {
+			start = _nextSegment;
+			_nextSegment += (size + 0x0F) & ~0x0F;
+		}
+		segment(objectIndex, start, size);
+		if (control[6] == 1) {
+			Arrays.fill(_memory, start, start + size, control[7]);
+		}
 	}
 
 	@Override

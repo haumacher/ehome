@@ -398,6 +398,71 @@ agent starts a comparison or download there.
 4. Afterwards "Mit dem Gerät vergleichen": load state machines 1-3 loaded, memory identical, the
    program version equal; the device switches as before.
 
+## What a download does (System B, mask 07B0; haumacher/ehome #236)
+
+In System B the device places the memory of a load state machine itself: a program names no addresses, its
+segments are relative (`RelativeSegment` with the load state machine and an offset), and its load procedure
+(`MergedProcedure`: the mask's procedure with the program's parts at its merge points) allocates them. The plan of
+the mask's procedure `all` (or `par,grp` for the parameters only), as the plan lists it:
+
+1. Connect, the mask check (07B0), the manufacturer (object 0, property 12); the program's merge point 1 (MDT: a
+   comparison of relative memory, see below).
+2. Unload the load state machines 5 (PEI program), 4 (application), 3 (object table), 2 (association table), 1
+   (address table): the load controls into property 5 of the objects 1 to 5 (System B has the object table as
+   object 3 and the application as object 4).
+3. Per load state machine: start loading; `RelSegment`: the additional load control "allocate a relative
+   segment", `03 0B` with the length (4 bytes), the mode (1: the device fills the segment with the fill byte; 0: it
+   does not, a segment allocated again keeps its memory) and the fill byte (`LoadControls.relativeSegment`); then the
+   read of the segment's start, the table reference (property 7, 4 bytes) of the load state machine's object
+   (`Operation.ReadSegmentStart`). The mask's procedure allocates the tables with the length 2 (their count alone):
+   the plan allocates a table's segment with its length, every relative segment at least as long as the image's
+   memory in it.
+4. `WriteRelMem`: the image's bytes of the range (offset, size; the mask's 1048576 meaning up to the segment's end)
+   at the start plus the offset, at most 12 bytes per write (longer where the path takes them), each verified as
+   memory writes are (`Operation.WriteRelativeMemory`); a byte outside the image's mask is not written (the
+   allocation filled it, or the device keeps it). `CompareRelMem`: the bytes there, judged with mask and inversion
+   as `CompareMem` (`Operation.CompareRelativeMemory`); before the segment is allocated (MDT's merge point 1: "the
+   memory at offset 932 must not hold FF", with the program's message) it addresses the segment the device holds,
+   the start read first.
+5. The program version: the mask's `WriteProp` of object 4 property 13 with zeros writes the program's application
+   ID (manufacturer, number, version; the mask's resource `ApplicationId`), checked after load completed; the PEI
+   program's (object 5) is written as the procedure gives it (zeros: no PEI program).
+6. Load completed 5 to 1; the download stamps (`LoadImageProp` property 27 of the objects 1 to 4): length, access
+   FF, CRC of the segment's memory, where the plan determines every byte of the segment; otherwise (a byte of the
+   image the procedure leaves to the device, in mode 0) the stamp is the device's and nothing is written. Restart.
+
+A download of the parameters only (`par,grp`) reads the table references of the objects 4 and 5 first
+(`LoadImageProp` of property 7: `Operation.RememberProperty`), allocates the application's segment again in mode 0
+and checks that the device kept its place (`CompareProp` of property 7 with zeros: `CompareRememberedProperty`),
+then writes the parameters there and the tables anew. Bytes of the image the program's `WriteRelMem` steps do not
+name are listed as not loaded (MDT's push buttons leave the switching times the device collects).
+
+The tables (`GroupTables`): the address table `AddressTable_SystemB` (count of two bytes, the group addresses, no
+individual address), the association table `AssociationTable_SystemB` (count of two bytes, per association the
+index of the group address from 1 and the object number, two bytes each, in ETS's order), the object table
+`GroupObjectTable_SystemB` (count of two bytes, per object from number 1 on the configuration byte, its bit 20 the
+flag "read on init", and the type byte), each from the start of the segment of its load state machine; the program
+has no static data for them. Read-out, comparison and read-back read the table references first and take the
+relative segments where the device placed them (`DownloadImage#resolve`, `Snapshot#segmentStarts`); a snapshot
+keeps the references.
+
+Sources of the encodings: the device side of the open-source KNX stack thelsing/knx (OpenKNX: `TableObject` takes
+the additional load control `0B` "data relative allocation" with the length in the bytes 2-5, the mode in byte 6,
+1 filling with the byte 7, and names the start in `PID_TABLE_REFERENCE`; its `PID_MCB_TABLE` is length, 00, FF,
+CRC-16/CCITT of the segment; the formats of its address, association and object tables, ASAP *n* the *n*-th
+descriptor, its demo program numbering its objects from 1); Calimero's device (`KnxDeviceServiceLogic`, the System B
+address table with a count of two bytes and no individual address, associations of 4 bytes, descriptors of 2); the
+ETS 3 product database records of `LdCtrlRelSegment` as the converter knxconv reads them (segment type 11, mode and
+fill at the same places). No ETS trace of a System B download exists here: the placeholders of the mask's
+procedure (the length 2 of the tables, 1048576 for "to the end", the zeros of the program version and of property 7)
+are read from the structure of the procedures. Verified against the mock (`TestSystemBDownload`, fixture
+`TestSystemB.knxproj`: exact memory, stamps, program version; the parameters only; the read-out; the read-back; a
+failing comparison with the program's message) and the virtual device in its System B mode (`TestVirtualSystemB`:
+the download over KNXnet/IP, its trace equal to the plan at the starts the device chose, read-out and take-over).
+A bulk check of the MDT programs of System B (default settings) plans and performs full and parameter downloads
+into the mock. **Not verified against a device.** The Siemens programs of System B need ETS's download plug-in
+and stay refused for that.
+
 ## What a download does (BCU 1, mask 0012; haumacher/ehome #13)
 
 A BCU 1 program (e.g. Gira/Siemens switch actuators, push button interfaces and valve drives of the
@@ -680,18 +745,24 @@ project on an own app instance with the catalog of `ehome/samples/KNX-Testsystem
 Limits: values of parameters without memory whose cases leave no trace in the device (e.g. a scene
 switched on without an address or a different value) keep their default; where two choices yield
 the same bytes, the read-back keeps the first it finds (`TestBusScan` logs them: the actuator's
-"Scene B" of channel A). Relative segments (System B) and parameters in properties of objects given
-by type are not read (reported). KNX Secure devices are not supported.
+"Scene B" of channel A). Parameters in properties of objects given by type are not read (reported). The relative
+segments of System B are read where the device placed them (its table references; section "What a download does
+(System B)"). KNX Secure devices are not supported.
 
 ## Not supported (refused with the reason)
 
 - Masks naming no load control E-Home can write for a load state machine of their procedure (neither
   `PropertyMappedLsms` 1 nor the resources `<part>LoadControl`/`<part>LoadStatus` of the flavour
   `LoadControl_M112` in memory), and step kinds other than
-  Connect, Disconnect, Unload, Load, AbsSegment (types 0 and 1), TaskSegment, TaskPtr, TaskCtrl1,
-  TaskCtrl2, LoadCompleted, LoadImageProp (download stamps), LoadImageMem (nothing sent, see BCU 1),
-  CompareProp, WriteProp, WriteMem / CompareMem (standard memory; comparisons with their mask and inversion), Restart, Delay,
-  SetControlVariable (verify, optimistic write, segment write), ProgressText.
+  Connect, Disconnect, Unload, Load, AbsSegment (types 0 and 1), RelSegment, TaskSegment, TaskPtr, TaskCtrl1,
+  TaskCtrl2, LoadCompleted, LoadImageProp (download stamps, table references), LoadImageMem (nothing sent, see BCU 1),
+  CompareProp, WriteProp, WriteMem / CompareMem (standard memory; comparisons with their mask and inversion),
+  WriteRelMem / CompareRelMem (System B), Restart, Delay, SetControlVariable (verify, optimistic write, segment
+  write), ProgressText. LoadImageRelMem (in no product file seen) is refused.
+- The restore of a snapshot of a device with relative segments (System B): refused with the reason (the snapshot
+  holds the segments at the places the device had them; the restore would have to allocate them anew).
+- A program of System B with a communication object of number 0 (no place in the object table of System B, whose
+  objects count from 1; no product file seen has one outside its modules).
 - A step naming its load state machine or interface object by object type instead of index
   (`ObjType`): resolving it needs the device's list of interface objects from
   `FirstAppObjectIdx` on, read at download time (every mask; no BCU 2 procedure of the master data

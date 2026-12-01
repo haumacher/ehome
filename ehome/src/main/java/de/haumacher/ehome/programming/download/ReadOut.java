@@ -7,7 +7,9 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.top_logic.basic.AbortExecutionException;
 import com.top_logic.basic.util.ResKey;
@@ -34,8 +36,9 @@ import de.haumacher.ehome.programming.ParameterMemory;
  * bytes of its mask and those any parameter of the program can place its value in, whatever the
  * project's values say is in effect ({@link ParameterMemory}, haumacher/ehome #223: one read-out holds
  * every value a take-over may decode), in requests of at most {@link DeviceReader#memoryChunk()} bytes
- * over contiguous ranges (as the comparison did; haumacher/ehome #196); the group address table and
- * the association table where the device's table pointers name them (property 7 of the interface objects 1 and 2, else where the image has them, as
+ * over contiguous ranges (as the comparison did; haumacher/ehome #196), the blocks of relative segments (System B,
+ * haumacher/ehome #236) where the device placed them (the table references of the load state machines' objects, read
+ * before the blocks and kept in the snapshot); the group address table and the association table where the device's table pointers name them (property 7 of the interface objects 1 and 2, else where the image has them, as
  * <code>ReadBack</code> reads them), with their lengths from their counts; and the properties the
  * image writes parameters into.
  * </p>
@@ -87,9 +90,9 @@ public final class ReadOut {
 
 	private final Program _program;
 
-	private final DownloadImage _image;
+	private DownloadImage _image;
 
-	private final Collection<Block> _skip;
+	private Collection<Block> _skip;
 
 	private final DeviceReader _reader;
 
@@ -98,7 +101,7 @@ public final class ReadOut {
 	private final Snapshot _snapshot = new Snapshot();
 
 	/** The memory any parameter of the program can place its value in. */
-	private final BitSet _parameters;
+	private BitSet _parameters;
 
 	private final Resources _resources = Resources.getInstance();
 
@@ -158,6 +161,7 @@ public final class ReadOut {
 		try {
 			identity();
 			loadStates();
+			segments();
 			if (!blocks()) {
 				return _snapshot;
 			}
@@ -250,6 +254,33 @@ public final class ReadOut {
 				note(I18NConstants.READOUT_LOAD_STATE_FAILED__LSM_REASON.fill(lsm.stateMachine(), ex.getErrorKey()));
 			}
 		}
+	}
+
+	/**
+	 * Reads where the device placed the relative segments (System B) of the image (their table references,
+	 * property 7 of the interface objects of their load state machines, kept in the snapshot), and places the
+	 * image's blocks there; a segment whose start cannot be read stays relative, its blocks are not read.
+	 */
+	private void segments() {
+		List<Integer> stateMachines = new ArrayList<>(_image.relativeStateMachines());
+		for (Block block : _skip) {
+			if (block.stateMachine() != null && !stateMachines.contains(block.stateMachine())) {
+				stateMachines.add(block.stateMachine());
+			}
+		}
+		if (stateMachines.isEmpty()) {
+			return;
+		}
+		Map<Integer, Integer> starts = new HashMap<>();
+		for (int lsm : stateMachines) {
+			Integer start = tablePointer(lsm);
+			if (start != null) {
+				starts.put(lsm, start);
+			}
+		}
+		_image = _image.resolve(starts);
+		_skip = _skip.stream().map(block -> DownloadImage.resolve(block, starts)).toList();
+		_parameters = ParameterMemory.of(_program, starts);
 	}
 
 	/**
@@ -346,6 +377,24 @@ public final class ReadOut {
 		if (_program == null || (addressBlock == null && associationBlock == null)) {
 			return;
 		}
+		if (LoadStateMachines.systemB(_program)) {
+			// System B: each table at the start of its relative segment, placed above (haumacher/ehome #236).
+			Integer addressTable = addressBlock == null || addressBlock.stateMachine() != null ? null
+				: Integer.valueOf(addressBlock.address());
+			Integer associationTable = associationBlock == null || associationBlock.stateMachine() != null ? null
+				: Integer.valueOf(associationBlock.address());
+			_listener.step(de.haumacher.ehome.programming.I18NConstants.BLOCK_ADDRESS_TABLE);
+			if (addressTable != null) {
+				table(addressTable.intValue(), 2, 2);
+			}
+			_listener.step(de.haumacher.ehome.programming.I18NConstants.BLOCK_ASSOCIATION_TABLE);
+			if (associationTable != null) {
+				table(associationTable.intValue(), 2, 4);
+			}
+			_snapshot.setAddressTable(addressTable);
+			_snapshot.setAssociationTable(associationTable);
+			return;
+		}
 		boolean propertyMapped = LoadStateMachines.propertyMapped(_program.getMaskConfiguration());
 		_listener.step(de.haumacher.ehome.programming.I18NConstants.BLOCK_ADDRESS_TABLE);
 		Integer addressTable = null;
@@ -401,11 +450,22 @@ public final class ReadOut {
 	 * Reads a table: its count (first byte), then two bytes per entry, where they are not read yet.
 	 */
 	private void table(int address) {
-		if (!readMissing(address, 1)) {
+		table(address, 1, 2);
+	}
+
+	/**
+	 * Reads a table: its count (of the given size, most significant byte first), then its entries of the given
+	 * size, where they are not read yet.
+	 */
+	private void table(int address, int countBytes, int entryBytes) {
+		if (!readMissing(address, countBytes)) {
 			return;
 		}
-		int count = _snapshot.byteAt(address).intValue();
-		readMissing(address + 1, 2 * count);
+		int count = 0;
+		for (int n = 0; n < countBytes; n++) {
+			count = count << 8 | _snapshot.byteAt(address + n).intValue();
+		}
+		readMissing(address + countBytes, entryBytes * count);
 	}
 
 	/**

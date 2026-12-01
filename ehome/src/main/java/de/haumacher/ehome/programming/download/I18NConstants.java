@@ -113,7 +113,7 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey2 ERROR_CONTROL_VARIABLE__STEP_VARIABLE;
 
 	/**
-	 * @en Step {0}: object {1} property {2} holds no image E-Home knows (supported: the download stamps of mask resources of the flavour Stamp_SystemB).
+	 * @en Step {0}: object {1} property {2} holds no image E-Home knows (supported: the download stamps of mask resources of the flavour Stamp_SystemB, and the table references of resources of the flavours Ptr_*).
 	 */
 	public static ResKey3 ERROR_UNKNOWN_IMAGE__STEP_OBJECT_PROPERTY;
 
@@ -121,6 +121,21 @@ public class I18NConstants extends I18NConstantsBase {
 	 * @en Step {0}: {1} stamps are to be written, the load state machine has {2} stamped segments.
 	 */
 	public static ResKey3 ERROR_STAMP_COUNT__STEP_COUNT_SEGMENTS;
+
+	/**
+	 * @en Step {0}: the mask {1} controls its load state machines in memory, a relative segment needs them as properties.
+	 */
+	public static ResKey2 ERROR_RELATIVE_IN_MEMORY__STEP_MASK;
+
+	/**
+	 * @en Step {0}: the relative memory of object {1} is not known: the procedure allocates no relative segment there, and the mask {2} places nothing in it.
+	 */
+	public static ResKey3 ERROR_NO_RELATIVE_SEGMENT__STEP_OBJECT_MASK;
+
+	/**
+	 * @en {0} lies in the relative segment of load state machine {1}, which the load procedure does not write.
+	 */
+	public static ResKey2 ERROR_RELATIVE_NOT_WRITTEN__BLOCK_LSM;
 
 	/**
 	 * @en Step {0}: the segment {1} of the association table (dynamic table management) does not hold the table of {2} bytes.
@@ -428,6 +443,16 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKeyN CONTROL_ALLOCATE_STACK__FROM_TO_LENGTH_ACCESS_TYPE_FLAGS;
 
 	/**
+	 * @en Allocate a relative segment of {0} bytes, the device keeping its memory
+	 */
+	public static ResKey1 CONTROL_ALLOCATE_RELATIVE__LENGTH;
+
+	/**
+	 * @en Allocate a relative segment of {0} bytes filled with {1}
+	 */
+	public static ResKey2 CONTROL_ALLOCATE_RELATIVE_FILLED__LENGTH_FILL;
+
+	/**
 	 * @en Task segment {0}, PEI type {1}, application {2}
 	 */
 	public static ResKey3 CONTROL_TASK_SEGMENT__ADDRESS_PEI_APPLICATION;
@@ -558,6 +583,26 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey3 OP_COMPARE_MEMORY__FROM_TO_VALUE;
 
 	/**
+	 * @en Read where the device placed the segment of load state machine {0} (property 7 of object {0})
+	 */
+	public static ResKey1 OP_READ_SEGMENT_START__LSM;
+
+	/**
+	 * @en In the relative segment of load state machine {0}, from its start: {1}
+	 */
+	public static ResKey2 OP_RELATIVE__LSM_OPERATION;
+
+	/**
+	 * @en Read object {0} property {1} to compare it later
+	 */
+	public static ResKey2 OP_REMEMBER_PROPERTY__OBJECT_PROPERTY;
+
+	/**
+	 * @en Check that object {0} property {1} still holds the value read before
+	 */
+	public static ResKey2 OP_COMPARE_REMEMBERED_PROPERTY__OBJECT_PROPERTY;
+
+	/**
 	 * @en Compare memory {0}-{1} with {2} under the mask {3}
 	 */
 	public static ResKey4 OP_COMPARE_MEMORY_MASKED__FROM_TO_VALUE_MASK;
@@ -638,6 +683,21 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey WHAT_ZERO_FILL;
 
 	/**
+	 * @en Program version of the program
+	 */
+	public static ResKey WHAT_APPLICATION_ID;
+
+	/**
+	 * @en Download stamp of the relative segment of load state machine {0}
+	 */
+	public static ResKey1 WHAT_STAMP_RELATIVE__LSM;
+
+	/**
+	 * @en The download stamp of the relative segment of load state machine {0} is the one the device computes: the download does not write every byte of the segment.
+	 */
+	public static ResKey1 SKIP_RELATIVE_STAMP__LSM;
+
+	/**
 	 * @en Download stamp of segment {0}
 	 */
 	public static ResKey1 WHAT_STAMP__SEGMENT;
@@ -661,6 +721,11 @@ public class I18NConstants extends I18NConstantsBase {
 	 * @en {0}, static data the procedure does not write
 	 */
 	public static ResKey1 BLOCK_STATIC_PART__BLOCK;
+
+	/**
+	 * @en {0}, part the load procedure does not write
+	 */
+	public static ResKey1 BLOCK_UNWRITTEN_PART__BLOCK;
 
 	/**
 	 * @en Mask version of the program: {0} ({1})
@@ -741,6 +806,21 @@ public class I18NConstants extends I18NConstantsBase {
 	 * @en Memory {0} holds {1}, expected {2}.
 	 */
 	public static ResKey3 EXEC_MEMORY__ADDRESS_READ_EXPECTED;
+
+	/**
+	 * @en {0} (the segment of load state machine {1} starts at {2})
+	 */
+	public static ResKey3 EXEC_RELATIVE__REASON_LSM_START;
+
+	/**
+	 * @en The device names no start of the segment of load state machine {0}: property 7 of object {0} is {1}.
+	 */
+	public static ResKey2 EXEC_NO_SEGMENT_START__LSM_VALUE;
+
+	/**
+	 * @en Object {0} property {1} is {2}, before the download it was {3}.
+	 */
+	public static ResKey4 EXEC_REMEMBERED_PROPERTY__OBJECT_PROPERTY_VALUE_BEFORE;
 
 	/**
 	 * @en Memory {0} holds {1}, expected {2} under the mask {3}.
@@ -1181,6 +1261,11 @@ public class I18NConstants extends I18NConstantsBase {
 	 * @en {0}: not in the snapshot.
 	 */
 	public static ResKey1 RESTORE_NO_TABLE__TABLE;
+
+	/**
+	 * @en A snapshot of a device with relative segments (System B) cannot be restored yet.
+	 */
+	public static ResKey RESTORE_RELATIVE_SEGMENTS;
 
 	/**
 	 * @en The snapshot holds no mask version.

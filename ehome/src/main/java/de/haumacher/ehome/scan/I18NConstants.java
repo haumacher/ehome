@@ -457,7 +457,7 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey DECODE_NOT_READ;
 
 	/**
-	 * @en Its segment has no absolute address.
+	 * @en Its segment is not placed in the device: it has no absolute address, and the start of its relative segment was not read.
 	 */
 	public static ResKey DECODE_NO_ABSOLUTE_SEGMENT;
 

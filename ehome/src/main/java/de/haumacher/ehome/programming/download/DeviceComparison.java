@@ -204,27 +204,48 @@ public class DeviceComparison {
 	 *        What was read from the device.
 	 */
 	public static Result compare(Program program, DownloadPlan plan, Snapshot snapshot) {
-		return compare(program, plan.getImage(), plan.getUnloadedBlocks(), written(plan), snapshot);
+		return compare(program, plan.getImage(), plan.getUnloadedBlocks(), written(plan, snapshot.segmentStarts()),
+			snapshot);
 	}
 
 	/**
 	 * The bytes the plan writes into memory, by address: the value it writes last.
 	 */
 	public static Map<Integer, Byte> written(DownloadPlan plan) {
+		return written(plan, Map.of());
+	}
+
+	/**
+	 * The bytes the plan writes into memory, by address: the value it writes last; the writes of relative memory
+	 * (System B) at the given starts of their segments, by load state machine (those without a start left out).
+	 */
+	public static Map<Integer, Byte> written(DownloadPlan plan, Map<Integer, Integer> starts) {
 		Map<Integer, Byte> written = new HashMap<>();
 		for (Operation operation : plan.getOperations()) {
+			int address;
+			byte[] data;
 			if (operation instanceof Operation.WriteMemory write) {
-				byte[] data = write.data();
-				for (int n = 0; n < data.length; n++) {
-					written.put(write.address() + n, data[n]);
-				}
+				address = write.address();
+				data = write.data();
+			} else if (operation instanceof Operation.WriteRelativeMemory write && starts.containsKey(write.stateMachine())) {
+				address = starts.get(write.stateMachine()).intValue() + write.offset();
+				data = write.data();
+			} else {
+				continue;
+			}
+			for (int n = 0; n < data.length; n++) {
+				written.put(address + n, data[n]);
 			}
 		}
 		return written;
 	}
 
-	private static Result compare(Program program, DownloadImage image, Collection<Block> skip,
+	private static Result compare(Program program, DownloadImage relativeImage, Collection<Block> relativeSkip,
 			Map<Integer, Byte> written, Snapshot snapshot) {
+		// The relative segments (System B) where the snapshot found them.
+		Map<Integer, Integer> starts = snapshot.segmentStarts();
+		DownloadImage image = relativeImage.resolve(starts);
+		List<Block> skip = relativeSkip.stream().map(block -> DownloadImage.resolve(block, starts)).toList();
 		String descriptor = snapshot.getDescriptor() == null ? null : spaced(snapshot.getDescriptor());
 		List<ResKey> facts = facts(program, image, snapshot);
 		List<BlockResult> results = new ArrayList<>();

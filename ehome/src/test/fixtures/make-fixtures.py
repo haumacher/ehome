@@ -559,6 +559,23 @@ P-1 and P-2 have access None. The channel's block places P-1, P-2 in a switch on
 on P-1 (when 1): a Repeat of Count 3 (MD-1_M-1, every argument from its allocator) and once more (MD-1_M-2, its
 objects at 35, the others from the allocators), all with Geraet "Aktor".
 
+TestSystemB.knxproj (haumacher/ehome #236): a copy of samples/Test.knxproj like TestFunctionHeating, whose device 1.0.1
+"TEST System B" runs the artificial program "TEST: System B (künstliche Testdaten)" (M-0008_A-FF92-01-0000,
+application number 65426, version 1, mask 07B0, load procedure style MergedProcedure, schema 11) on the hardware
+M-0008_H-TEST.20SYSTEMB-1FF92: its parameters lie in the relative segment RS-04-00000 of load state machine 4 (16
+bytes, static data 00 01 01 2C 11 22 33 44 55 66 77 88 99 AA BB 01, the byte 12 outside its mask): "Einschaltverhalten"
+(P-1, an enumeration Aus 0 / Ein 1 / Wie vorher 2, default Ein, at offset 0) and "Verzögerung" (P-2, 16 bits, 0 to
+65535, default 300, at offset 2); its objects count from 1 (Number 1 to 3, in the channel "Ausgang"): "Schalten" (1
+bit, write, on 1/1/1), "Status" (1 bit, read, transmit, read on init, sending on 1/1/2) and "Wert" (2 bytes, write,
+sending on 1/1/3 and receiving from 1/1/4); the program has no static data for the tables (AddressTable and
+AssociationTable with MaxEntries 20, an empty ComObjectTable). Its load procedures are merged into the mask's: merge
+point 1 a switch on P-1 whose case 2 holds the MDT form CompareRelMem of object 4, offset 15, InlineData="FF"
+Mask="FF" Invert="true" reporting message M-1 on CompareMismatch; merge point 2 the allocation of the segment of load
+state machine 4 (RelSegment, 16 bytes, AppliesTo full with Mode 1 and Fill 255, AppliesTo par with Mode 0); merge
+point 4 its write (WriteRelMem object 4, offset 0, 16 bytes, verified, AppliesTo full,par) and a CompareRelMem of
+offset 15 with InlineData="01" Mask="0F"; merge point 7 the download stamps of the objects 1 to 4 (LoadImageProp
+property 27). The message has an English text and a German translation. The project is named "TestSystemB".
+
 Usage (from the app module, ehome/ in the repository): python3 src/test/fixtures/make-fixtures.py
 """
 import base64
@@ -4732,3 +4749,89 @@ def base_value_program():
 baggage_archive('src/test/fixtures/TestModuleBaseValue.knxprod', [
     ('M-0008/' + BASE_VALUE_PROGRAM + '.xml', base_value_program()),
     ('M-0008/Hardware.xml', hardware_list([(BASE_VALUE_HARDWARE, 'TEST Modulbasis', BASE_VALUE_PROGRAM)]))])
+
+
+# TestSystemB.knxproj: a program of System B (mask 07B0, relative segments; haumacher/ehome #236), see the module
+# comment.
+SYSTEM_B_PROGRAM = 'M-0008_A-FF92-01-0000'
+SYSTEM_B_HARDWARE = 'M-0008_H-TEST.20SYSTEMB-1'
+SYSTEM_B_DATA = bytes([0x00, 0x01, 0x01, 0x2C, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xAA, 0xBB, 0x01])
+SYSTEM_B_MASK = bytes([0xFF] * 12 + [0x00] + [0xFF] * 3)
+# The objects of the channel "Ausgang": text, size, (write, read, transmit, read on init), datapoint type, addresses.
+SYSTEM_B_PROGRAMS = [
+    (SYSTEM_B_PROGRAM, 'FF92', 65426, 'TEST: System B (künstliche Testdaten)', [
+        ('Ausgang', [('Schalten', '1 Bit', (True, False, False, False), 'DPST-1-1', '1/1/1'),
+            ('Status', '1 Bit', (False, True, True, True), 'DPST-1-11', '1/1/2'),
+            ('Wert', '2 Bytes', (True, False, False, False), 'DPST-9-1', ['1/1/3', '1/1/4'])])]),
+]
+SYSTEM_B_ADDRESSES = {'1/1/1': ('Schalten Ausgang', 'DPST-1-1'), '1/1/2': ('Status Ausgang', 'DPST-1-11'),
+    '1/1/3': ('Wert Ausgang', 'DPST-9-1'), '1/1/4': ('Wert Ausgang lesen', 'DPST-9-1')}
+SYSTEM_B_DEVICES = [(0, 'TEST System B', 'P-01A0-0_BP-4', None)]
+
+
+def system_b_program(program, number, name, channels):
+    """The artificial program of System B (see the module comment)."""
+    segment = '{p}_RS-04-00000'
+    objects = function_objects(channels)
+
+    def flag(value):
+        return 'Enabled' if value else 'Disabled'
+    comobjects = ''.join(
+        '<ComObject Id="{p}_O-%d" Name="%s" Text="%s" FunctionText="%s" Number="%d" ObjectSize="%s" Priority="Low" '
+        'CommunicationFlag="Enabled" ReadFlag="%s" WriteFlag="%s" TransmitFlag="%s" UpdateFlag="Disabled" '
+        'ReadOnInitFlag="%s" DatapointType="%s" />\n' % (n, text, text, channels[c - 1][0], n + 1, size, flag(flags[1]),
+            flag(flags[0]), flag(flags[2]), flag(flags[3]), dpt)
+        for n, c, text, size, flags, dpt, _ in objects)
+    corefs = ''.join('<ComObjectRef Id="{p}_O-%d_R-%d" RefId="{p}_O-%d" />\n' % (o[0], o[0] + 1, o[0]) for o in objects)
+    dynamic = ''.join('<Channel Name="%s" Text="%s" Number="%d" Id="{p}_CH-%d">' % (label, label, c, c)
+        + '<ParameterBlock Id="{p}_PB-%d" Name="Ausgang" Text="Ausgang">' % c
+        + '<ParameterRefRef RefId="{p}_P-1_R-1" /><ParameterRefRef RefId="{p}_P-2_R-1" />'
+        + ''.join('<ComObjectRefRef RefId="{p}_O-%d_R-%d" />' % (o[0], o[0] + 1) for o in objects if o[1] == c)
+        + '</ParameterBlock></Channel>\n' for c, (label, _) in enumerate(channels, 1))
+    nl = '\n'
+    procedures = ('<LoadProcedures>' + nl
+        + '<LoadProcedure MergeId="1"><choose ParamRefId="{p}_P-1_R-1"><when test="2">'
+        '<LdCtrlCompareRelMem InlineData="FF" Mask="FF" Invert="true" ObjIdx="4" Offset="15" Size="1">'
+        '<OnError Cause="CompareMismatch" MessageRef="{p}_M-1" /></LdCtrlCompareRelMem></when></choose></LoadProcedure>' + nl
+        + '<LoadProcedure MergeId="2"><LdCtrlRelSegment AppliesTo="full" LsmIdx="4" Size="16" Mode="1" Fill="255" />'
+        '<LdCtrlRelSegment AppliesTo="par" LsmIdx="4" Size="16" Mode="0" Fill="0" /></LoadProcedure>' + nl
+        + '<LoadProcedure MergeId="4"><LdCtrlWriteRelMem AppliesTo="full,par" ObjIdx="4" Offset="0" Size="16" Verify="true" />'
+        '<LdCtrlCompareRelMem InlineData="01" Mask="0F" ObjIdx="4" Offset="15" Size="1" /></LoadProcedure>' + nl
+        + '<LoadProcedure MergeId="7">' + ''.join('<LdCtrlLoadImageProp ObjIdx="%d" PropId="27" />' % n for n in range(1, 5))
+        + '</LoadProcedure>' + nl + '</LoadProcedures>' + nl
+        + '<Messages><Message Id="{p}_M-1" Name="NoConfiguration" Text="The device holds no valid configuration." />'
+        '</Messages>' + nl)
+    xml = ('<?xml version="1.0" encoding="utf-8"?>\n'
+        '<KNX xmlns="http://knx.org/xml/project/11" CreatedBy="make-fixtures.py" ToolVersion="test">\n'
+        '<ManufacturerData><Manufacturer RefId="M-0008"><ApplicationPrograms>\n'
+        '<ApplicationProgram Id="{p}" Name="' + name + '" ApplicationNumber="' + str(number) + '" '
+        'ApplicationVersion="1" ProgramType="ApplicationProgram" MaskVersion="MV-07B0" '
+        'LoadProcedureStyle="MergedProcedure" PeiType="0" DefaultLanguage="en-US" DynamicTableManagement="0" '
+        'Linkable="0" MinEtsVersion="5.0" NonRegRelevantDataVersion="0">\n'
+        '<Static>\n<Code><RelativeSegment Id="' + segment + '" Name="Parameter" Offset="0" Size="16" '
+        'LoadStateMachine="4"><Data>' + base64.b64encode(SYSTEM_B_DATA).decode('ascii') + '</Data><Mask>'
+        + base64.b64encode(SYSTEM_B_MASK).decode('ascii') + '</Mask></RelativeSegment></Code>\n'
+        '<ParameterTypes>\n' + enumeration_type('{p}_PT-Einschalten', 'Einschalten', [('Aus', 0), ('Ein', 1),
+            ('Wie vorher', 2)])
+        + number_parameter_type('{p}_PT-Zeit', 'Zeit', 16, 0, 65535) + '</ParameterTypes>\n'
+        '<Parameters>\n' + module_parameter('{p}_P-1', 'Einschaltverhalten', 'Einschaltverhalten', '{p}_PT-Einschalten',
+            1, segment, 0) + '\n'
+        + module_parameter('{p}_P-2', 'Verzoegerung', 'Verzögerung', '{p}_PT-Zeit', 300, segment, 2) + '\n'
+        '</Parameters>\n<ParameterRefs>\n<ParameterRef Id="{p}_P-1_R-1" RefId="{p}_P-1" />\n'
+        '<ParameterRef Id="{p}_P-2_R-1" RefId="{p}_P-2" />\n</ParameterRefs>\n'
+        '<ComObjectTable>\n' + comobjects + '</ComObjectTable>\n<ComObjectRefs>\n' + corefs + '</ComObjectRefs>\n'
+        '<AddressTable MaxEntries="20" />\n<AssociationTable MaxEntries="20" />\n' + procedures
+        + '<Options ParameterByteOrder="BigEndian" />\n'
+        '</Static>\n'
+        '<Dynamic>' + dynamic + '</Dynamic>\n'
+        '</ApplicationProgram>\n</ApplicationPrograms>'
+        '<Languages><Language Identifier="de-DE"><TranslationUnit RefId="{p}"><TranslationElement RefId="{p}_M-1">'
+        '<Translation AttributeName="Text" Text="Das Gerät hat keine gültige Konfiguration." /></TranslationElement>'
+        '</TranslationUnit></Language></Languages>'
+        '</Manufacturer></ManufacturerData>\n</KNX>\n')
+    return xml.replace('{p}', program)
+
+
+write('src/test/fixtures/TestSystemB.knxproj',
+    artificial_fixture('TestSystemB', SYSTEM_B_PROGRAMS, SYSTEM_B_HARDWARE, SYSTEM_B_ADDRESSES, SYSTEM_B_DEVICES),
+    [('M-0008/' + p + '.xml', system_b_program(p, n, name, c)) for p, _, n, name, c in SYSTEM_B_PROGRAMS])
