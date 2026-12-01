@@ -24,4 +24,27 @@ public interface ParameterTypeBase extends de.haumacher.ehome.model.core.Externa
 	 */
 	String NAME_ATTR = "name";
 
+	/**
+	 * Part <code>validationMessage</code> of <code>ParameterType</code>
+	 * 
+	 * <p>
+	 * Declared as <code>ehome.operational:ProgramMessage</code> in configuration.
+	 * </p>
+	 */
+	String VALIDATION_MESSAGE_ATTR = "validationMessage";
+
+	/**
+	 * Getter for part {@link #VALIDATION_MESSAGE_ATTR}.
+	 */
+	default de.haumacher.ehome.model.operational.ProgramMessage getValidationMessage() {
+		return (de.haumacher.ehome.model.operational.ProgramMessage) tValueByName(VALIDATION_MESSAGE_ATTR);
+	}
+
+	/**
+	 * Setter for part {@link #VALIDATION_MESSAGE_ATTR}.
+	 */
+	default void setValidationMessage(de.haumacher.ehome.model.operational.ProgramMessage newValue) {
+		tUpdateByName(VALIDATION_MESSAGE_ATTR, newValue);
+	}
+
 }

@@ -34,14 +34,11 @@ import de.haumacher.ehome.model.logical.GroupAddress;
 import de.haumacher.ehome.model.logical.GroupRange;
 import de.haumacher.ehome.model.operational.EnumerationType;
 import de.haumacher.ehome.model.operational.EnumerationValue;
-import de.haumacher.ehome.model.operational.FloatingPointType;
 import de.haumacher.ehome.model.operational.Interface;
-import de.haumacher.ehome.model.operational.NumericType;
 import de.haumacher.ehome.model.operational.ParameterType;
 import de.haumacher.ehome.model.operational.ParameterView;
 import de.haumacher.ehome.model.operational.Port;
 import de.haumacher.ehome.model.operational.TextType;
-import de.haumacher.ehome.model.operational.TimeType;
 import de.haumacher.ehome.model.physical.Connector;
 import de.haumacher.ehome.model.physical.Device;
 import de.haumacher.ehome.model.physical.EhomePhysicalFactory;
@@ -409,7 +406,8 @@ public class DeviceSettings {
 	 *
 	 * @throws TopLogicException
 	 *         With the reason, if the value does not fit the type (not a whole number, outside the
-	 *         range, no entry, a text too long).
+	 *         range, no entry, a text too long, a text not matching the pattern of its type): the message
+	 *         of the program for the type where it has one (see {@link ParameterTypeCheck}).
 	 */
 	public static Object typed(ParameterType type, Object value) {
 		String attribute = ParameterValues.valueAttribute(type);
@@ -433,35 +431,36 @@ public class DeviceSettings {
 				if (number.doubleValue() != Math.rint(number.doubleValue())) {
 					throw new TopLogicException(I18NConstants.ERROR_NOT_INTEGER__VALUE.fill(value));
 				}
-				long result = number.longValue();
-				long min = type instanceof NumericType numeric ? numeric.getMin() : ((TimeType) type).getMin();
-				long max = type instanceof NumericType numeric ? numeric.getMax() : ((TimeType) type).getMax();
-				if (result < min || result > max) {
-					throw new TopLogicException(I18NConstants.ERROR_OUT_OF_RANGE__VALUE_MIN_MAX.fill(result, min, max));
-				}
-				return Long.valueOf(result);
+				return checked(type, Long.valueOf(number.longValue()));
 			}
 			case ParameterValues.DECIMAL: {
-				double result = number(type, value).doubleValue();
-				FloatingPointType floating = (FloatingPointType) type;
-				if (Double.isNaN(result) || result < floating.getMin() || result > floating.getMax()) {
-					throw new TopLogicException(I18NConstants.ERROR_OUT_OF_RANGE__VALUE_MIN_MAX.fill(
-						ParameterValues.encodeDecimal(result), ParameterValues.encodeDecimal(floating.getMin()),
-						ParameterValues.encodeDecimal(floating.getMax())));
-				}
-				return Double.valueOf(result);
+				return checked(type, Double.valueOf(number(type, value).doubleValue()));
 			}
 			default: {
 				String text = value.toString();
-				if (text.isEmpty()) {
-					return null;
-				}
 				if (type instanceof TextType textType && text.length() > textType.getBits() / 8) {
 					throw new TopLogicException(I18NConstants.ERROR_TEXT_TOO_LONG__MAX.fill(textType.getBits() / 8));
 				}
-				return text;
+				// The pattern of a text type (haumacher/ehome #235) also decides about the empty text, which
+				// otherwise stands for the default: a type refusing it refuses the input.
+				checked(type, text);
+				return text.isEmpty() ? null : text;
 			}
 		}
+	}
+
+	/**
+	 * The given typed value, if it fits the restriction of its type (see {@link ParameterTypeCheck}).
+	 *
+	 * @throws TopLogicException
+	 *         With the message of the program for the type, else E-Home's reason, if it does not.
+	 */
+	private static <T> T checked(ParameterType type, T value) {
+		ResKey violation = ParameterTypeCheck.violation(type, value);
+		if (violation != null) {
+			throw new TopLogicException(violation);
+		}
+		return value;
 	}
 
 	private static Number number(ParameterType type, Object value) {

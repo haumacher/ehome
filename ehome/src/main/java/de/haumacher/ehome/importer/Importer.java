@@ -517,8 +517,9 @@ public class Importer {
 	 * with an older {@link Program#LOAD_PROCEDURES_REVISION revision} as read in the current one, if the file has
 	 * nothing a newer revision reads than theirs ({@link ProgramFileScan#loadProceduresRevision()}): there is
 	 * nothing to complete. The parts are the switches among the steps (<code>choose</code>, haumacher/ehome #230),
-	 * the messages with the handlings of the failures of steps (<code>Messages</code>, <code>OnError</code>, #231)
-	 * and the mask and inversion of comparisons (<code>Mask</code>, <code>Invert</code>, #234). A program whose file
+	 * the messages with the handlings of the failures of steps (<code>Messages</code>, <code>OnError</code>, #231),
+	 * the mask and inversion of comparisons (<code>Mask</code>, <code>Invert</code>, #234) and the messages of the
+	 * parameter types (<code>ValidationErrorRef</code>, #235). A program whose file
 	 * may have a newer part stays unmarked and has its load procedures and messages read again by the import of
 	 * the file ({@link CompleteModules}).
 	 */

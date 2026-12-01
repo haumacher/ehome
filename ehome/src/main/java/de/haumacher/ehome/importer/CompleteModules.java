@@ -27,6 +27,7 @@ import com.top_logic.xio.importer.handlers.NestedImportHandler;
 import de.haumacher.ehome.model.operational.ConfigFragment;
 import de.haumacher.ehome.model.operational.LoadProcedure;
 import de.haumacher.ehome.model.operational.Option;
+import de.haumacher.ehome.model.operational.ParameterType;
 import de.haumacher.ehome.model.operational.Program;
 import de.haumacher.ehome.model.operational.ProgramMessage;
 
@@ -38,7 +39,7 @@ import de.haumacher.ehome.model.operational.ProgramMessage;
  * parameter validations (haumacher/ehome #124, <code>validationsRead</code> not set) or with its load procedures
  * and messages read in an older revision than the current one ({@link Program#LOAD_PROCEDURES_REVISION}: the
  * switches among the steps, #230, the messages and the handlings of the failures of the steps, #231, the mask and
- * inversion of comparisons, #234); otherwise applies its content handlers (the update of a known program).
+ * inversion of comparisons, #234, the messages of the parameter types, #235); otherwise applies its content handlers (the update of a known program).
  *
  * <p>
  * The completion reads what the earlier import skipped; the rest of the program exists: the
@@ -52,7 +53,9 @@ import de.haumacher.ehome.model.operational.ProgramMessage;
  * calculations themselves), and <code>calculationsRead</code> is set. Likewise the validations
  * ({@link Config#getValidations()}), and <code>validationsRead</code> is set. The load procedures
  * ({@link Config#getLoadProcedures()}) and the messages ({@link Config#getMessages()}), to which the handlings of
- * the failures of the steps refer, replace those of the program, both deleted before anything is read; then the
+ * the failures of the steps and the parameter types refer, replace those of the program, both deleted before
+ * anything is read; the references of the known parameter types to the messages are cleared and read again
+ * ({@link Config#getParameterTypes()}); then the
  * revision of the program (<code>loadProceduresRead</code>) is set to the current one. The import marks it
  * beforehand for the known programs of a file without anything a newer revision than theirs reads
  * (<code>Importer</code>), so that only a program with something new is read again.
@@ -125,6 +128,13 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 		@Name("messages")
 		List<PolymorphicConfiguration<? extends Handler>> getMessages();
 
+		/**
+		 * The handler reading the references of the known parameter types of a program to its messages (the
+		 * element <code>ParameterTypes</code>, haumacher/ehome #235).
+		 */
+		@Name("parameter-types")
+		List<PolymorphicConfiguration<? extends Handler>> getParameterTypes();
+
 	}
 
 	private final Handler _allocators;
@@ -142,6 +152,8 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 	private final Handler _loadProcedures;
 
 	private final Handler _messages;
+
+	private final Handler _parameterTypes;
 
 	private static final String CALCULATIONS_READ = "calculationsRead";
 
@@ -163,6 +175,7 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 		_validations = buildHandlers(context, config.getValidations());
 		_loadProcedures = buildHandlers(context, config.getLoadProcedures());
 		_messages = buildHandlers(context, config.getMessages());
+		_parameterTypes = buildHandlers(context, config.getParameterTypes());
 	}
 
 	@Override
@@ -200,6 +213,10 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 			for (LoadProcedure procedure : new ArrayList<>(((Program) program).getLoadProcedures())) {
 				procedure.tDelete();
 			}
+			// The types refer to the messages too: their references are read again from the types of the file.
+			for (ParameterType type : ((Program) program).getParameterTypes()) {
+				type.setValidationMessage(null);
+			}
 			for (ProgramMessage message : new ArrayList<>(((Program) program).getMessages())) {
 				message.tDelete();
 			}
@@ -230,6 +247,8 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 					handler = _loadProcedures;
 				} else if (loadProcedures && depth == 2 && STATIC.equals(section) && "Messages".equals(name)) {
 					handler = _messages;
+				} else if (loadProcedures && depth == 2 && STATIC.equals(section) && "ParameterTypes".equals(name)) {
+					handler = _parameterTypes;
 				} else if (calculations && depth == 2 && STATIC.equals(section) && "Script".equals(name)) {
 					context.setProperty(this, program, "script", in.getElementText());
 					depth--;

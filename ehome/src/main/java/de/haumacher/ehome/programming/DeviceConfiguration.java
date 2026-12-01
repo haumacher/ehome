@@ -991,6 +991,23 @@ public class DeviceConfiguration {
 	}
 
 	/**
+	 * Why the value the device holds for the given placement violates the restriction of its type (the range
+	 * of a number, the pattern of a text, haumacher/ehome #235, see {@link ParameterTypeCheck}): the message
+	 * of the program for the type, else E-Home's reason; <code>null</code> if it fits, or if the device holds
+	 * no value of its own (the manufacturer's default and an assigned value are the program's).
+	 */
+	public ResKey storedValueViolation(ParameterView view) {
+		if (isAssigned(view)) {
+			return null;
+		}
+		TLObject setting = _settings.get(key(view));
+		if (setting == null) {
+			return null;
+		}
+		return ParameterTypeCheck.violation(_structure.parameter(view).getType(), ParameterValues.value(setting));
+	}
+
+	/**
 	 * The input of the given switch (read through the {@link Structure}).
 	 */
 	public ParameterView input(Switch choice) {

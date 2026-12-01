@@ -1130,6 +1130,8 @@
 
 																							<property name="extId" xml-attribute="Id"/>
 																							<property name="name" xml-attribute="Name"/>
+																							<!-- The program's message a value violating the type is refused with (haumacher/ehome #235). -->
+																							<reference name="validationMessage" id-attribute="ValidationErrorRef"/>
 																				
 																							<dispatch>
 																								<tag name="TypeNone">
@@ -2123,7 +2125,7 @@
 																<assign argument-var="this" property="layoutsRead" value="p -> true"/>
 																<!-- Its requirements of ETS are read (also where it has none): an import of its file does not complete it (haumacher/ehome #159). -->
 																<assign argument-var="this" property="requirementsRead" value="p -> true"/>
-																<!-- The program is read: the languages of its texts are recorded, the held-back warnings about the values of its parameters decided, its load procedures and messages marked as read in the current revision (Program#LOAD_PROCEDURES_REVISION: an import of its file does not complete them, haumacher/ehome #230, #231, #234). -->
+																<!-- The program is read: the languages of its texts are recorded, the held-back warnings about the values of its parameters decided, its load procedures and messages marked as read in the current revision (Program#LOAD_PROCEDURES_REVISION: an import of its file does not complete them, haumacher/ehome #230, #231, #234, #235). -->
 																<program-imported/>
 															</object>
 															<!-- A known program: completed with its dynamic modules (module definitions, allocators, placements), if an earlier import left it without them (#119), and with its parameter calculations (#123); otherwise the texts of the file's language, if the program lacks it, set by the text handlers of its elements. -->
@@ -2137,6 +2139,14 @@
 																	<validations><ref handler-id="validations"/></validations>
 																	<load-procedures><ref handler-id="load-procedures"/></load-procedures>
 																	<messages><ref handler-id="messages"/></messages>
+																	<!-- The messages the types refer to (ValidationErrorRef, haumacher/ehome #235), read again with the messages. -->
+																	<parameter-types>
+																		<update-known>
+																			<tag name="ParameterType" id-attribute="Id">
+																				<reference name="validationMessage" id-attribute="ValidationErrorRef"/>
+																			</tag>
+																		</update-known>
+																	</parameter-types>
 																	<known-program-texts>
 																		<ref handler-id="program-texts"/>
 																		<update-known>

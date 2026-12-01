@@ -36,6 +36,7 @@ import de.haumacher.ehome.model.operational.DateType;
 import de.haumacher.ehome.model.operational.EnumerationValue;
 import de.haumacher.ehome.model.operational.IPAddressType;
 import de.haumacher.ehome.model.operational.Location;
+import de.haumacher.ehome.model.operational.ParameterType;
 import de.haumacher.ehome.model.operational.Program;
 import de.haumacher.ehome.model.operational.ProgramMessage;
 
@@ -152,9 +153,12 @@ final class ProgramExport {
 		}
 		out.open("ParameterTypes");
 		for (TLObject type : types) {
+			ProgramMessage message = ((ParameterType) type).getValidationMessage();
 			out.open("ParameterType")
 				.attr("Id", extId(type))
-				.attr("Name", string(type, "name"));
+				.attr("Name", string(type, "name"))
+				// As ETS 5 and 6 write it (haumacher/ehome #235): schema 11 has no counterpart.
+				.attr("ValidationErrorRef", message == null ? null : message.getExtId());
 			switch (TLModelUtil.qualifiedName(type.tType())) {
 				case "ehome.operational:VoidType" -> out.open("TypeNone").close();
 				case "ehome.operational:PictureType" -> out.open("TypePicture")

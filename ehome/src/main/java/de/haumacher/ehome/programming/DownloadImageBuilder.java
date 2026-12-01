@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 
+import com.top_logic.basic.util.ResKey;
 import com.top_logic.basic.util.ResKey2;
 import com.top_logic.model.TLClassifier;
 import com.top_logic.model.TLObject;
@@ -289,6 +290,12 @@ class DownloadImageBuilder {
 			Parameter parameter = entry.getKey();
 			Location location = parameter.getAddress();
 			if (location == null) {
+				continue;
+			}
+			ResKey violation = _configuration.storedValueViolation(entry.getValue());
+			if (violation != null) {
+				// A value the type refuses (the program's message, haumacher/ehome #235) is not downloaded.
+				_image.addProblem(I18NConstants.IMAGE_PARAMETER__PARAMETER_REASON.fill(label(parameter), violation));
 				continue;
 			}
 			ParameterEncoding.Bits bits;

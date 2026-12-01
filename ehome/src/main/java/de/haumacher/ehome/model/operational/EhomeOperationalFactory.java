@@ -2165,6 +2165,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup {@link ParameterType#VALIDATION_MESSAGE_ATTR} of {@link ParameterType}.
+	 */
+	public static com.top_logic.model.TLReference getValidationMessageParameterTypeAttr() {
+		return (com.top_logic.model.TLReference) getParameterTypeType().getPart(ParameterType.VALIDATION_MESSAGE_ATTR);
+	}
+
+	/**
 	 * Lookup {@link DateType} type.
 	 */
 	public static com.top_logic.model.TLClass getDateTypeType() {

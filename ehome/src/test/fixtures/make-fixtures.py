@@ -439,6 +439,21 @@ a second switch on Modus, in the same cell. The block "Raster" (PB-2) with Layou
 the columns C-1, C-2 (Width 50% each) without texts, and the parameters "Links" (P-7, 1,1) and "Rechts" (P-8,
 1,2). Devices: "TEST Tabelle" (1.0.1, Modus Ein, Stunde 1 = 7) and "TEST Tabelle ohne" (1.0.2, defaults).
 
+TestTextPatterns.knxproj: the samples contain no text parameter with a pattern or a validation message (ETS 5 and
+6: TypeText@Pattern, ParameterType@ValidationErrorRef referring to a message of the program, haumacher/ehome #235;
+MDT's and Theben's DALI gateways refuse an empty password with "Password must not be empty!"). This file (schema 23,
+the master data and the project of the Test project) holds an artificial program of the BCU 1 kind on its own hardware
+"TEST Textmuster", marked as test data by its name, M-0008_A-FFA7-01-0000, with the messages M-1 "Der Name darf nicht
+leer sein!" (English "The name must not be empty!"), M-2 "Der Code besteht aus sechs Großbuchstaben oder Ziffern."
+("The code consists of six capital letters or digits.") and M-3 "Die Stufe liegt zwischen 1 und 10." ("The level
+lies between 1 and 10."). Its parameters: "Name" (P-1, a text of 8 characters with the pattern "." and the message
+M-1, as the DALI gateways write it, default "Haus", memory 88), "Code" (P-2, 6 characters, pattern "^[A-Z0-9]{6}$",
+message M-2, default "ABC123", memory 96), "Farbe" (P-3, 7 characters, the pattern of MDT's colors
+"^#[0-9a-fA-F]{6}$(?# TypeColor:RGB)" with the inline comment of .NET, without a message, default "#FF8800", memory
+102) and "Stufe" (P-4, a number 1..10 with the message M-3, which no product file read so far gives a number, default
+5, memory 109). Devices: "TEST Textmuster" (1.0.1, Name "Küche", Code "XYZ789") and "TEST Textmuster ungültig"
+(1.0.2, Code "abc", a value its type refuses).
+
 TestMask71.knxproj: the samples contain no device of mask 7.1 (BIM M112, MV-0701), whose load state machines
 are controlled in memory (load controls written to 0104, load states read at B6EA-B6ED; haumacher/ehome #22).
 This copy of samples/KNX-Testsystem.knxproj (not of the Test project) turns the program of the MDT actuator
@@ -2896,6 +2911,74 @@ def table_fixture(name, xml):
     return xml
 
 
+# TestTextPatterns.knxproj: patterns and validation messages of parameter types (haumacher/ehome #235), see the
+# module comment.
+PATTERN_PROGRAM = 'M-0008_A-FFA7-01-0000'
+PATTERN_HARDWARE = 'M-0008_H-TEST.20TEXTMUSTER-1'
+PATTERN_PRODUCT = PATTERN_HARDWARE + '_P-TEST.20TEXTMUSTER'
+PATTERN_ASSIGNMENT = PATTERN_HARDWARE + '_HP-FFA7-01-0000'
+PATTERN_MESSAGES = [('M-1', 'Name_leer', 'Der Name darf nicht leer sein!', 'The name must not be empty!'),
+    ('M-2', 'Code_ungueltig', 'Der Code besteht aus sechs Großbuchstaben oder Ziffern.',
+        'The code consists of six capital letters or digits.'),
+    ('M-3', 'Stufe_ungueltig', 'Die Stufe liegt zwischen 1 und 10.', 'The level lies between 1 and 10.')]
+
+
+def pattern_program():
+    def text_type(name, bits, pattern, message):
+        ref = ' ValidationErrorRef="{p}_%s"' % message if message else ''
+        return ('<ParameterType Id="{p}_PT-%s" Name="%s"%s><TypeText SizeInBit="%d" Pattern="%s" /></ParameterType>\n'
+            % (name, name, ref, bits, pattern))
+    types = (text_type('Name', 64, '.', 'M-1') + text_type('Code', 48, '^[A-Z0-9]{6}$', 'M-2')
+        + text_type('Farbe', 56, '^#[0-9a-fA-F]{6}$(?# TypeColor:RGB)', None)
+        + '<ParameterType Id="{p}_PT-Stufe" Name="Stufe" ValidationErrorRef="{p}_M-3"><TypeNumber SizeInBit="8" '
+        'Type="unsignedInt" minInclusive="1" maxInclusive="10" /></ParameterType>\n')
+    params = [('P-1', 'Name', 'Name', 'Haus', 88), ('P-2', 'Code', 'Code', 'ABC123', 96),
+        ('P-3', 'Farbe', 'Farbe', '#FF8800', 102), ('P-4', 'Stufe', 'Stufe', '5', 109)]
+    static = ('<ParameterTypes>\n' + types + '</ParameterTypes>\n<Parameters>\n'
+        + ''.join('<Parameter Id="{p}_%s" Name="%s" Text="%s" ParameterType="{p}_PT-%s" Access="ReadWrite" Value="%s">'
+            '<Memory CodeSegment="{s}" Offset="%d" BitOffset="0" /></Parameter>\n' % (i, n, n, t, v, o)
+            for i, n, t, v, o in params)
+        + '</Parameters>\n<ParameterRefs>\n'
+        + ''.join('<ParameterRef Id="{p}_%s_R-1" RefId="{p}_%s" />\n' % (i, i) for i, _, _, _, _ in params)
+        + '</ParameterRefs>\n')
+    messages = ('<Messages>' + ''.join('<Message Id="{p}_%s" Name="%s" Text="%s" />' % (i, n, de)
+        for i, n, de, _ in PATTERN_MESSAGES) + '</Messages>\n')
+    dynamic = ('<Dynamic><ChannelIndependentBlock><ParameterBlock Id="{p}_PB-1" Name="Allgemein" Text="Allgemein">'
+        + ''.join('<ParameterRefRef RefId="{p}_%s_R-1" />' % i for i, _, _, _, _ in params)
+        + '</ParameterBlock></ChannelIndependentBlock>\n</Dynamic>\n')
+    languages = ('<Languages><Language Identifier="en-US"><TranslationUnit RefId="{p}" Version="0">'
+        + ''.join('<TranslationElement RefId="{p}_%s"><Translation AttributeName="Text" Text="%s" /></TranslationElement>'
+            % (i, en) for i, _, _, en in PATTERN_MESSAGES)
+        + '</TranslationUnit></Language></Languages>')
+    return bcu1_program_file(PATTERN_PROGRAM, 65447, 'TEST: Textmuster (künstliche Testdaten)', static, '', dynamic,
+        languages, messages)
+
+
+def pattern_devices(xml):
+    start = xml.index('<DeviceInstance Id="P-01A0-0_DI-1" ')
+    end = xml.index('</DeviceInstance>', start) + len('</DeviceInstance>')
+    p = PATTERN_PROGRAM
+    devices = ('<DeviceInstance Id="P-01A0-0_DI-1" Name="TEST Textmuster" ProductRefId="' + PATTERN_PRODUCT
+        + '" Hardware2ProgramRefId="' + PATTERN_ASSIGNMENT + '" Address="1" LastModified="2026-12-01T12:00:00">\n'
+        '<ParameterInstanceRefs>\n<ParameterInstanceRef RefId="' + p + '_P-1_R-1" Value="Küche" />\n'
+        '<ParameterInstanceRef RefId="' + p + '_P-2_R-1" Value="XYZ789" />\n</ParameterInstanceRefs>\n'
+        '</DeviceInstance>\n'
+        '<DeviceInstance Id="P-01A0-0_DI-2" Name="TEST Textmuster ungültig" ProductRefId="' + PATTERN_PRODUCT
+        + '" Hardware2ProgramRefId="' + PATTERN_ASSIGNMENT + '" Address="2" LastModified="2026-12-01T12:00:00">\n'
+        '<ParameterInstanceRefs>\n<ParameterInstanceRef RefId="' + p + '_P-2_R-1" Value="abc" />\n'
+        '</ParameterInstanceRefs>\n</DeviceInstance>')
+    return xml[:start] + devices + xml[end:]
+
+
+def pattern_fixture(name, xml):
+    xml = replace_once(xml, SCHEMA_11, SCHEMA_23)
+    if name == PROJECT_INFO:
+        return rename_project(xml, 'TestTextPatterns')
+    if name == PROJECT:
+        return pattern_devices(xml)
+    return xml
+
+
 # TestUpdateBase/New/Adopt.knxproj (haumacher/ehome #125, see the module comment).
 UPDATE_PROJECT = 'P-0125'
 UPDATE_PRODUCT = ('ProductRefId="M-0008_H-8.20.2F.2F.20zxy3.20xx-1_P-5133.2000" '
@@ -3023,6 +3106,10 @@ write('src/test/fixtures/TestButtons.knxproj', buttons_fixture,
 write('src/test/fixtures/TestTableLayout.knxproj', table_fixture,
     [('M-0008/Hardware.xml', test_hardware(TABLE_HARDWARE, TABLE_PRODUCT, 'TEST Tabelle',
         [(TABLE_ASSIGNMENT, TABLE_PROGRAM)])), ('M-0008/' + TABLE_PROGRAM + '.xml', table_program())],
+    keep=lambda name: name == 'knx_master.xml' or name.startswith('P-01A0/'))
+write('src/test/fixtures/TestTextPatterns.knxproj', pattern_fixture,
+    [('M-0008/Hardware.xml', test_hardware(PATTERN_HARDWARE, PATTERN_PRODUCT, 'TEST Textmuster',
+        [(PATTERN_ASSIGNMENT, PATTERN_PROGRAM)])), ('M-0008/' + PATTERN_PROGRAM + '.xml', pattern_program())],
     keep=lambda name: name == 'knx_master.xml' or name.startswith('P-01A0/'))
 write('src/test/fixtures/TestUpdateBase.knxproj', update_fixture(False), rename=update_name)
 write('src/test/fixtures/TestUpdateNew.knxproj', update_fixture(True), rename=update_name)

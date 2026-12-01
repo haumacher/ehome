@@ -9,7 +9,8 @@
 	type. The input shows the effective value (the device's setting, else the default); a value the
 	user finishes (a choice; Enter or leaving a typed field) is applied at once in a transaction of its own
 	(deviceApplyValue): a value other than the default creates or changes the device's setting, the
-	default (or an emptied input) removes it. A refused value is reported with its reason, and the
+	default (or an emptied input, unless the pattern of a text type refuses the empty text, haumacher/ehome
+	#235) removes it. A refused value is reported with its reason, and the
 	input shows the effective value again. A parameter that can only be read, or that the user may not
 	change (no Write on the device, e.g. a viewer; the submit checks it as well), shows its value as
 	text with the reason beside it (the refusal of a change, else the missing right), a parameter
@@ -420,7 +421,11 @@
 							/>
 						</access>
 						<with-transaction>
-							<execute-script function="deviceApplyValue($device, $item, $value)"/>
+							<!--
+								An emptied input is the empty text: it stands for the default, unless the pattern of a text
+								type refuses it (haumacher/ehome #235); the reset beside the input takes the default back.
+							-->
+							<execute-script function="deviceApplyValue($device, $item, if($value == null, '', $value))"/>
 							<with-result>
 								<notify
 									expr="$result"

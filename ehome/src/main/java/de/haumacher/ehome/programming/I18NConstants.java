@@ -73,6 +73,16 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey1 ERROR_TEXT_TOO_LONG__MAX;
 
 	/**
+	 * @en The text "{0}" does not match the pattern {1} of the parameter.
+	 */
+	public static ResKey2 ERROR_TEXT_MISMATCH__TEXT_PATTERN;
+
+	/**
+	 * @en The pattern {0} of the parameter cannot be checked: {1}.
+	 */
+	public static ResKey2 ERROR_PATTERN_INVALID__PATTERN_DETAIL;
+
+	/**
 	 * @en "{0}" is no setting of the device.
 	 */
 	public static ResKey1 ERROR_NOT_A_SETTING__ELEMENT;

@@ -17,15 +17,17 @@ public interface Program extends de.haumacher.ehome.model.operational.internal.P
 	 * ({@link #getLoadProceduresRead()}): 1 reads the switches among the steps (ETS: <code>choose</code> in a
 	 * <code>LoadProcedure</code>, haumacher/ehome #230), 2 the messages and the handlings of the failures of the
 	 * steps (<code>Static/Messages</code>, <code>OnError</code>, #231), 3 the mask and the inversion of a
-	 * comparison (<code>Mask</code>, <code>Invert</code> of an <code>LdCtrlCompare*</code> step, #234).
+	 * comparison (<code>Mask</code>, <code>Invert</code> of an <code>LdCtrlCompare*</code> step, #234), 4 the
+	 * messages of the parameter types (<code>ParameterType@ValidationErrorRef</code>, #235).
 	 *
 	 * <p>
 	 * A program read with an older revision is completed by the next import of its file, if the file has
 	 * something a newer revision reads (<code>de.haumacher.ehome.importer.CompleteModules</code>). Reading more of
-	 * the load procedures raises the revision.
+	 * the load procedures, or of what refers to the messages, raises the revision: the messages are read again
+	 * as a whole, and with them everything that refers to them.
 	 * </p>
 	 */
-	int LOAD_PROCEDURES_REVISION = 3;
+	int LOAD_PROCEDURES_REVISION = 4;
 
 	/**
 	 * The {@link #getLoadProceduresRead() revision} the load procedures and messages of the program were read

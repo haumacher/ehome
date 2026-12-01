@@ -36,7 +36,8 @@ import de.haumacher.ehome.model.operational.Program;
  * its end tag counts as a switch of a load procedure. A start tag <code>Messages</code> or <code>OnError</code>
  * anywhere counts as messages or a handling of a failure. A start tag whose name starts with
  * <code>LdCtrlCompare</code> with an attribute <code>Mask</code>, or with an attribute <code>Invert</code> as by
- * {@link #isSet(String)}, counts as a masked or inverted comparison.
+ * {@link #isSet(String)}, counts as a masked or inverted comparison. A start tag <code>ParameterType</code> with an
+ * attribute <code>ValidationErrorRef</code> counts as a message of a parameter type.
  * </p>
  */
 final class ProgramFileScan {
@@ -68,6 +69,10 @@ final class ProgramFileScan {
 	private static final byte[] MASK = name("Mask");
 
 	private static final byte[] INVERT = name("Invert");
+
+	private static final byte[] PARAMETER_TYPE = name("ParameterType");
+
+	private static final byte[] VALIDATION_ERROR_REF = name("ValidationErrorRef");
 
 	private static final byte[] ID = name("Id");
 
@@ -171,7 +176,8 @@ final class ProgramFileScan {
 	 * the file may have, 0 if none: 1 if a load procedure may have a switch among its steps (<code>choose</code>,
 	 * haumacher/ehome #230), 2 if the file may have messages of a program (<code>Messages</code>) or handlings of
 	 * the failures of load steps (<code>OnError</code>, #231), 3 if a comparison may have a mask or be inverted
-	 * (<code>Mask</code>, <code>Invert</code>, #234); the current revision also if the IDs of the file are not
+	 * (<code>Mask</code>, <code>Invert</code>, #234), 4 if a parameter type may refer to a message
+	 * (<code>ValidationErrorRef</code>, #235); the current revision also if the IDs of the file are not
 	 * known (see {@link #getProgramIds()}). A program of the file read with this revision or a newer one has
 	 * nothing to complete.
 	 */
@@ -244,6 +250,10 @@ final class ProgramFileScan {
 			} else if (startsWith(content, nameStart, nameEnd, COMPARE_STEP)) {
 				if (attribute(content, nameEnd, MASK) != null || isSet(attribute(content, nameEnd, INVERT))) {
 					needs(3);
+				}
+			} else if (is(content, nameStart, nameEnd, PARAMETER_TYPE)) {
+				if (attribute(content, nameEnd, VALIDATION_ERROR_REF) != null) {
+					needs(4);
 				}
 			} else if (is(content, nameStart, nameEnd, ASSIGN)) {
 				_assigns |= spaced;

@@ -735,6 +735,7 @@
 												<field attribute="decimals"/>
 												<field attribute="unit"/>
 												<field attribute="pattern"/>
+												<field attribute="validationMessage"/>
 												<field attribute="showsYear"/>
 												<field attribute="addressKind"/>
 												<field attribute="version"/>
@@ -1832,6 +1833,7 @@
 									<field attribute="max"/>
 									<field attribute="decimals"/>
 									<field attribute="pattern"/>
+									<field attribute="validationMessage"/>
 									<field attribute="showsYear"/>
 									<field attribute="addressKind"/>
 									<field attribute="version"/>

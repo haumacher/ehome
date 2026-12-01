@@ -1472,6 +1472,27 @@
 				<property name="name"
 					type="tl.core:String"
 				/>
+				<!--
+					The message of the program a value violating the type is refused with (ETS: ValidationErrorRef,
+					haumacher/ehome #235), e.g. a text not matching the pattern of a TextType; empty: E-Home refuses it
+					with its own reason.
+				-->
+				<reference name="validationMessage"
+					kind="forwards"
+					type="ProgramMessage"
+				>
+					<annotations>
+						<!-- Only the messages of the program containing this type. -->
+						<options>
+							<options-by-expression>
+								<function><![CDATA[self -> recursion($self, x -> $x.container())
+    .filter(x -> $x.instanceOf(`ehome.operational:Program`))
+    .firstElement()
+    .get(`ehome.operational:Program#messages`)]]></function>
+							</options-by-expression>
+						</options>
+					</annotations>
+				</reference>
 			</attributes>
 		</interface>
 		<!-- A date (always encoded as DPT 11); the value is kept as ETS writes it. -->
@@ -1693,7 +1714,10 @@
 						</default-value>
 					</annotations>
 				</property>
-				<!-- A regular expression every value must match; empty for any text. -->
+				<!--
+					A regular expression a value must contain a match of (ETS: TypeText@Pattern, a regular expression of
+					.NET as ETS reads it: anchored only by ^ and $, haumacher/ehome #235); empty for any text.
+				-->
 				<property name="pattern"
 					type="tl.core:String"
 				/>
@@ -2369,7 +2393,8 @@
 					it with (de.haumacher.ehome.model.operational.Program#LOAD_PROCEDURES_REVISION): 1 the switches among
 					the steps (ETS: choose in a LoadProcedure, haumacher/ehome #230), 2 the messages and the handlings of
 					the failures of the steps (Static/Messages, OnError, #231), 3 the mask and the inversion of a
-					comparison (Mask, Invert of an LdCtrlCompare* step, #234); empty: none of them. A program an earlier
+					comparison (Mask, Invert of an LdCtrlCompare* step, #234), 4 the messages of the parameter types
+					(ParameterType@ValidationErrorRef, #235); empty: none of them. A program an earlier
 					import read with an older revision is completed by the next import of its file, if the file has
 					something the newer revisions read: its load procedures and messages are read again.
 				-->
