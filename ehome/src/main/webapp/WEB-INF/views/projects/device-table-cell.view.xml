@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+	A cell of a table of a device's configuration (projects/device-table.view.xml, haumacher/ehome #232): the
+	entries placed there by the cases taken, each with its input and hints (projects/device-item.view.xml);
+	empty where the device's values place nothing there.
+
+	"cell" is the dictionary of the cell with its "items". In a table (not a grid) the headers name the entries:
+	a parameter with an input shows no text of its own there.
+-->
+<view>
+	<channels>
+		<channel name="device"/>
+		<channel name="cell"/>
+		<derived-channel name="items"
+			expr="$cell['items']"
+			inputs="cell"
+		/>
+		<!-- Whether the headers of the table name the entries (a table, not a grid). -->
+		<channel name="headers"/>
+	</channels>
+	<stack
+		css-class="ehomeTable__cell"
+		gap="compact"
+	>
+		<object-list
+			element-channel="item"
+			gap="compact"
+			inputs="items"
+			items="$items"
+		>
+			<item>
+				<view-ref view="projects/device-item.view.xml">
+					<bind
+						channel="device"
+						to="device"
+					/>
+					<bind
+						channel="item"
+						to="item"
+					/>
+					<bind
+						channel="inCell"
+						to="headers"
+					/>
+				</view-ref>
+			</item>
+		</object-list>
+	</stack>
+</view>

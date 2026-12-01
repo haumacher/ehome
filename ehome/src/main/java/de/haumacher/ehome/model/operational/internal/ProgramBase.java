@@ -187,6 +187,15 @@ public interface ProgramBase extends de.haumacher.ehome.model.operational.Config
 	String LANGUAGES_ATTR = "languages";
 
 	/**
+	 * Part <code>layoutsRead</code> of <code>Program</code>
+	 * 
+	 * <p>
+	 * Declared as <code>tl.core:Boolean</code> in configuration.
+	 * </p>
+	 */
+	String LAYOUTS_READ_ATTR = "layoutsRead";
+
+	/**
 	 * Part <code>lineCouplerNewProgrammingStyle</code> of <code>Program</code>
 	 * 
 	 * <p>
@@ -870,6 +879,20 @@ public interface ProgramBase extends de.haumacher.ehome.model.operational.Config
 	 */
 	default void setLanguages(String newValue) {
 		tUpdateByName(LANGUAGES_ATTR, newValue);
+	}
+
+	/**
+	 * Getter for part {@link #LAYOUTS_READ_ATTR}.
+	 */
+	default boolean getLayoutsRead() {
+		return (Boolean) tValueByName(LAYOUTS_READ_ATTR);
+	}
+
+	/**
+	 * Setter for part {@link #LAYOUTS_READ_ATTR}.
+	 */
+	default void setLayoutsRead(boolean newValue) {
+		tUpdateByName(LAYOUTS_READ_ATTR, newValue);
 	}
 
 	/**

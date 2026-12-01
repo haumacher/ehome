@@ -155,6 +155,16 @@
 			expr="if($page == null, $device, $page)"
 			inputs="device, page"
 		/>
+		<!--
+			The table the page is laid out as (a parameter block with Layout Table or Grid, haumacher/ehome #232),
+			nothing for a page without one (DeviceTable): its rows and columns with the entries the values place in
+			each cell.
+		-->
+		<derived-channel name="pageTable"
+			expr="deviceTable($device, $shownPage)"
+			inputs="device, shownPage, configuration"
+			observed-types="ehome.physical:ParameterSetting"
+		/>
 		<!-- The help of the page (a parameter block) in the reader's language (haumacher/ehome #157), nothing if it has none. -->
 		<derived-channel name="pageHelp"
 			expr="parameterHelp($shownPage)"
@@ -1070,7 +1080,9 @@
 											(channels, the channel independent part, parameter blocks) in effect with the
 											device's values, and the parameters and communication objects of the selected
 											page, each parameter with the input of its type. A change that selects another
-											case of a switch changes the pages and the entries at once.
+											case of a switch changes the pages and the entries at once. A page laid out as a
+											table shows its entries in the cells of the table (projects/device-table.view.xml),
+											those without a cell above it.
 										-->
 										<split-panel
 											orientation="horizontal"
@@ -1135,30 +1147,69 @@
 																</view-ref>
 															</stack>
 														</visible-if>
-														<object-list
-															element-channel="item"
-															gap="compact"
-															inputs="device, shownPage, configuration"
-															items="deviceItems($device, $shownPage)"
-															observed-types="ehome.physical:ParameterSetting"
-														>
-															<item>
-																<view-ref view="projects/device-item.view.xml">
-																	<bind
-																		channel="device"
-																		to="device"
-																	/>
-																	<bind
-																		channel="item"
-																		to="item"
-																	/>
-																</view-ref>
-															</item>
-															<empty-text>
-																<en>Nothing to set here; the parameters are on the pages below.</en>
-																<de>Hier ist nichts einzustellen; die Parameter stehen auf den Seiten darunter.</de>
-															</empty-text>
-														</object-list>
+														<switch input="pageTable">
+															<case test="$pageTable == null">
+																<object-list
+																	element-channel="item"
+																	gap="compact"
+																	inputs="device, shownPage, configuration"
+																	items="deviceItems($device, $shownPage)"
+																	observed-types="ehome.physical:ParameterSetting"
+																>
+																	<item>
+																		<view-ref view="projects/device-item.view.xml">
+																			<bind
+																				channel="device"
+																				to="device"
+																			/>
+																			<bind
+																				channel="item"
+																				to="item"
+																			/>
+																		</view-ref>
+																	</item>
+																	<empty-text>
+																		<en>Nothing to set here; the parameters are on the pages below.</en>
+																		<de>Hier ist nichts einzustellen; die Parameter stehen auf den Seiten darunter.</de>
+																	</empty-text>
+																</object-list>
+															</case>
+															<case test="$pageTable != null">
+																<stack gap="compact">
+																	<!-- The entries of the page outside the table (the title parameter of the block). -->
+																	<object-list
+																		element-channel="item"
+																		gap="compact"
+																		inputs="device, shownPage, configuration"
+																		items="deviceItems($device, $shownPage)"
+																		observed-types="ehome.physical:ParameterSetting"
+																	>
+																		<item>
+																			<view-ref view="projects/device-item.view.xml">
+																				<bind
+																					channel="device"
+																					to="device"
+																				/>
+																				<bind
+																					channel="item"
+																					to="item"
+																				/>
+																			</view-ref>
+																		</item>
+																	</object-list>
+																	<view-ref view="projects/device-table.view.xml">
+																		<bind
+																			channel="device"
+																			to="device"
+																		/>
+																		<bind
+																			channel="table"
+																			to="pageTable"
+																		/>
+																	</view-ref>
+																</stack>
+															</case>
+														</switch>
 													</inset>
 												</pane>
 											</panes>

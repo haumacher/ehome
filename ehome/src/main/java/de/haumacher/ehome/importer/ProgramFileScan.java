@@ -15,6 +15,8 @@ import de.haumacher.ehome.model.operational.Program;
  * over its bytes (haumacher/ehome #213): which of the elements they complete it mentions, the IDs of
  * its application programs, whether a channel may have a number that is not an integer, and the newest
  * revision of the reading of load procedures whose parts the file may have ({@link #loadProceduresRevision()}).
+ * An element <code>Rows</code> or <code>Columns</code> counts with or without attributes (ETS writes them
+ * without).
  *
  * <p>
  * A program file has megabytes. The completions read it (as XML, see <code>Importer.ProgramFacts</code>)
@@ -42,6 +44,10 @@ final class ProgramFileScan {
 	private static final byte[] ASSIGN = name("Assign");
 
 	private static final byte[] BUTTON = name("Button");
+
+	private static final byte[] ROWS = name("Rows");
+
+	private static final byte[] COLUMNS = name("Columns");
 
 	private static final byte[] CHANNEL = name("Channel");
 
@@ -76,6 +82,8 @@ final class ProgramFileScan {
 	private boolean _assigns;
 
 	private boolean _buttons;
+
+	private boolean _layouts;
 
 	private boolean _channels;
 
@@ -116,6 +124,14 @@ final class ProgramFileScan {
 	 */
 	boolean mentionsButtons() {
 		return _buttons;
+	}
+
+	/**
+	 * Whether the file mentions an element <code>Rows</code> or <code>Columns</code> (of a block laid out as a
+	 * table, haumacher/ehome #232).
+	 */
+	boolean mentionsTableLayouts() {
+		return _layouts;
 	}
 
 	/**
@@ -233,6 +249,8 @@ final class ProgramFileScan {
 				_assigns |= spaced;
 			} else if (is(content, nameStart, nameEnd, BUTTON)) {
 				_buttons |= spaced;
+			} else if (is(content, nameStart, nameEnd, ROWS) || is(content, nameStart, nameEnd, COLUMNS)) {
+				_layouts = true;
 			} else if (is(content, nameStart, nameEnd, EXTENSION)) {
 				_extensions |= spaced;
 			} else if (is(content, nameStart, nameEnd, CHANNEL)) {

@@ -280,6 +280,7 @@ public class Importer {
 				importXml(context, handler, name, new ByteArrayInputStream(program));
 				completeAssigns(facts);
 				completeButtons(facts);
+				completeLayouts(facts);
 				completeRequirements(facts);
 				completeChannelNumbers(facts);
 				completeManufacturerCheck(facts);
@@ -401,6 +402,7 @@ public class Importer {
 				importXml(context, _configured, name, new ByteArrayInputStream(content));
 				completeAssigns(facts);
 				completeButtons(facts);
+				completeLayouts(facts);
 				completeRequirements(facts);
 				completeChannelNumbers(facts);
 				completeManufacturerCheck(facts);
@@ -607,6 +609,44 @@ public class Importer {
 			} catch (ModuleCompletion.Mismatch ex) {
 				Logger.warn("Program '" + id + "' cannot be completed: " + ex.getMessage(), Importer.class);
 				_messages.log(Level.WARN, I18NConstants.WARN_BUTTONS_NOT_COMPLETED__PROGRAM.fill(id));
+			}
+		}
+	}
+
+	/**
+	 * Adds the table layouts of the parameter blocks (<code>Layout</code>, <code>Rows</code>, <code>Columns</code>
+	 * and the <code>Cell</code> of a placement, haumacher/ehome #232) of the given program file to the known
+	 * programs an earlier import left without them (<code>layoutsRead</code> not set), see
+	 * {@link LayoutCompletion}; the programs this import created read them themselves. The buttons are completed
+	 * before, the layouts depend on the IDs of the blocks and the places of the references only.
+	 */
+	private void completeLayouts(ProgramFacts facts) throws IOException {
+		byte[] content = facts.content();
+		if (!facts.scan().mentionsTableLayouts() || facts.complete(Program::getLayoutsReadOrNull)) {
+			return;
+		}
+		Document document = null;
+		for (String id : facts.programIds()) {
+			Program program = existingProgram(id);
+			if (program == null || Boolean.TRUE.equals(program.getLayoutsReadOrNull())) {
+				continue;
+			}
+			if (document == null) {
+				document = ModuleScan.parse(content);
+			}
+			Element xml = ModuleScan.program(document, id);
+			if (xml == null) {
+				continue;
+			}
+			try {
+				int count = LayoutCompletion.complete(xml, program);
+				program.setLayoutsRead(true);
+				if (count > 0) {
+					_messages.log(Level.INFO, I18NConstants.INFO_LAYOUTS_COMPLETED__PROGRAM_COUNT.fill(id, count));
+				}
+			} catch (ModuleCompletion.Mismatch ex) {
+				Logger.warn("Program '" + id + "' cannot be completed: " + ex.getMessage(), Importer.class);
+				_messages.log(Level.WARN, I18NConstants.WARN_LAYOUTS_NOT_COMPLETED__PROGRAM.fill(id));
 			}
 		}
 	}

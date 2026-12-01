@@ -119,6 +119,13 @@ public interface Program extends de.haumacher.ehome.model.operational.internal.P
 	}
 
 	/**
+	 * The value of {@link #LAYOUTS_READ_ATTR}, <code>null</code> if it is not set.
+	 */
+	default Boolean getLayoutsReadOrNull() {
+		return (Boolean) tValueByName(LAYOUTS_READ_ATTR);
+	}
+
+	/**
 	 * The value of {@link #CALCULATIONS_READ_ATTR}, <code>null</code> if it is not set.
 	 */
 	default Boolean getCalculationsReadOrNull() {

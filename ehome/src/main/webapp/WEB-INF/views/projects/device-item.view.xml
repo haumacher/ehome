@@ -30,6 +30,10 @@
 	and is reported with its reason). A button E-Home cannot run, or one of a device the user may not
 	change, is disabled with the reason beside it.
 
+	In a cell of a table with headers (a block laid out as a table, projects/device-table.view.xml,
+	haumacher/ehome #232; "inCell" true), the header of the row and column names the parameter: a parameter
+	with an input shows no text of its own there. In a grid (no headers) it shows its text.
+
 	A communication object shows its connections, each with its group address as a link to the
 	address in the group addresses of the project (the display target of ehomeConf.config.xml,
 	haumacher/ehome #102) and with the command removing it (an icon with
@@ -57,6 +61,8 @@
 	<channels>
 		<channel name="device"/>
 		<channel name="item"/>
+		<!-- Whether the entry stands in a cell of a table whose headers name it (projects/device-table-cell.view.xml). -->
+		<channel name="inCell"/>
 		<!--
 			What the input holds while it is not applied yet ("#none" for an emptied input): the reverse of
 			"value" writes it here, the submit empties it again, so that the input shows the effective
@@ -144,6 +150,11 @@
 			expr="parameterHelp($item)"
 			inputs="item"
 			observed-types="ehome.catalog:ArchiveEntry,ehome.operational:HelpFile"
+		/>
+		<!-- Whether the entry shows its text: not on a button, and in a cell of a table only for a parameter without an input. -->
+		<derived-channel name="showText"
+			expr="$kind != 'button' and ($inCell != true or $kind == 'heading' or $kind == 'object')"
+			inputs="kind, inCell"
 		/>
 		<!-- The label of the entry, with {{0}} filled from the device's values (DeviceTexts). -->
 		<derived-channel name="itemLabel"
@@ -251,8 +262,8 @@
 					</image>
 				</visible-if>
 				<visible-if
-					expr="$kind != 'button'"
-					input="kind"
+					expr="$showText"
+					input="showText"
 				>
 					<text input="itemLabel"/>
 				</visible-if>

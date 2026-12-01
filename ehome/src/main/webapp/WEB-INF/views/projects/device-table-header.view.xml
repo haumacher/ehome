@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+	The header of a column of a table of a device's configuration (projects/device-table.view.xml,
+	haumacher/ehome #232): "entry" is the dictionary of the column with its "header".
+-->
+<view>
+	<channels>
+		<channel name="entry"/>
+		<derived-channel name="header"
+			expr="$entry['header']"
+			inputs="entry"
+		/>
+	</channels>
+	<stack css-class="ehomeTable__cell ehomeTable__header">
+		<text
+			input="header"
+			variant="label-strong"
+		/>
+	</stack>
+</view>

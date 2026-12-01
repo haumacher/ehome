@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+	A row of a table of a device's configuration (projects/device-table.view.xml, haumacher/ehome #232): its
+	header (where the table has headers of rows) and its cells (projects/device-table-cell.view.xml).
+
+	"row" is the dictionary of the row with its "header" and "cells", "rowHeaders" whether the table has
+	headers of rows, "headers" whether the headers name the entries of the cells (a table, not a grid).
+-->
+<view>
+	<channels>
+		<channel name="device"/>
+		<channel name="row"/>
+		<channel name="rowHeaders"/>
+		<channel name="headers"/>
+		<derived-channel name="header"
+			expr="$row['header']"
+			inputs="row"
+		/>
+		<derived-channel name="cells"
+			expr="$row['cells']"
+			inputs="row"
+		/>
+	</channels>
+	<stack
+		css-class="ehomeTable__row"
+		direction="row"
+	>
+		<visible-if
+			expr="$rowHeaders"
+			input="rowHeaders"
+		>
+			<stack css-class="ehomeTable__cell ehomeTable__header">
+				<text
+					input="header"
+					variant="label-strong"
+				/>
+			</stack>
+		</visible-if>
+		<object-list
+			css-class="ehomeTable__cells"
+			element-channel="cell"
+			inputs="cells"
+			items="$cells"
+		>
+			<item>
+				<view-ref view="projects/device-table-cell.view.xml">
+					<bind
+						channel="device"
+						to="device"
+					/>
+					<bind
+						channel="cell"
+						to="cell"
+					/>
+					<bind
+						channel="headers"
+						to="headers"
+					/>
+				</view-ref>
+			</item>
+		</object-list>
+	</stack>
+</view>

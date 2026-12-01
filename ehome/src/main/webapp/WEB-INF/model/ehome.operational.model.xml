@@ -198,6 +198,16 @@
 			<classifier name="ResourceNotFound"/>
 		</enum>
 		<!-- What a step of a load procedure does: the LdCtrl* elements of ETS without their prefix. -->
+		<!--
+			How the parameter dialog lays out the content of a block (ETS: ParameterBlock@Layout, haumacher/ehome #232): one
+			below the other (List, the default), or in the cells of a table of rows and columns, with the texts of the rows
+			and columns as headers (Table) or without them (Grid), see ParameterGroup#rows, #columns and CellPlacement.
+		-->
+		<enum name="BlockLayout">
+			<classifier name="List"/>
+			<classifier name="Table"/>
+			<classifier name="Grid"/>
+		</enum>
 		<enum name="LoadStepKind">
 			<classifier name="Connect"/>
 			<classifier name="Disconnect"/>
@@ -481,6 +491,7 @@
 			<generalizations>
 				<generalization type="ConfigFragment"/>
 				<generalization type="Option"/>
+				<generalization type="CellPlacement"/>
 				<generalization type="ehome.core:Externalized"/>
 			</generalizations>
 			<annotations>
@@ -532,6 +543,31 @@
 				<property name="helpTopic"
 					type="tl.core:String"
 				/>
+				<!--
+					How the parameter dialog lays out the content of the block (ETS: Layout, haumacher/ehome #232); none
+					for one below the other. A block laid out as a table places its elements in the cells its rows and
+					columns form (CellPlacement); an element without a cell stands outside the table.
+				-->
+				<reference name="layout"
+					kind="forwards"
+					type="BlockLayout"
+				/>
+				<!-- The rows of the table the block is laid out as, top to bottom (ETS: Rows/Row). -->
+				<reference name="rows"
+					composite="true"
+					kind="forwards"
+					multiple="true"
+					ordered="true"
+					type="TableRow"
+				/>
+				<!-- The columns of the table the block is laid out as, left to right (ETS: Columns/Column). -->
+				<reference name="columns"
+					composite="true"
+					kind="forwards"
+					multiple="true"
+					ordered="true"
+					type="TableColumn"
+				/>
 				<!-- The label in the structure tree: the text of the parameter block. -->
 				<property name="displayName"
 					type="tl.core:String"
@@ -573,6 +609,119 @@
 						</storage-algorithm>
 					</annotations>
 				</reference>
+			</attributes>
+		</class>
+		<!--
+			An element of the structure a block laid out as a table (ParameterGroup#layout) places in one of the cells of
+			the table (ETS: Cell="row,column" of a ParameterRefRef or a ParameterBlock, haumacher/ehome #232): the
+			numbers of its row and its column, counted from 1 in the order of the rows and columns of the block. An
+			element without a cell stands outside the table. The cell of a parameter reference is that of its first
+			place (ParameterView); a further place has its own (SharedPlacement). Several elements may share a cell;
+			usually the cases of a switch place one of them at a time.
+		-->
+		<interface name="CellPlacement">
+			<generalizations>
+				<generalization type="tl.model:TLObject"/>
+			</generalizations>
+			<attributes>
+				<!-- The number of the row of the cell, from 1. -->
+				<property name="cellRow"
+					type="tl.core:Integer"
+				/>
+				<!-- The number of the column of the cell, from 1. -->
+				<property name="cellColumn"
+					type="tl.core:Integer"
+				/>
+			</attributes>
+		</interface>
+		<!--
+			A row of the table a block is laid out as (ETS: Row in ParameterBlock/Rows, haumacher/ehome #232), its
+			text the header of the row.
+		-->
+		<class name="TableRow">
+			<generalizations>
+				<generalization type="ehome.core:Externalized"/>
+			</generalizations>
+			<annotations>
+				<instance-presentation icon="css:bi bi-distribute-vertical"/>
+				<id-column value="displayName"/>
+			</annotations>
+			<attributes>
+				<!-- The name of the row (ETS: Name). -->
+				<property name="name"
+					type="tl.core:String"
+				/>
+				<!-- The header of the row (ETS: Text, translated like the other texts of the program); none for a row without a header. -->
+				<property name="text"
+					type="tl.model.i18n:I18NString"
+				/>
+				<!--
+					The text parameter whose value in a device fills the placeholder {{0}} of the header (ETS:
+					TextParameterRefId), see de.haumacher.ehome.programming.DeviceTexts.
+				-->
+				<reference name="textParameter"
+					kind="forwards"
+					type="ParameterView"
+				/>
+				<!-- Whether the row is left out where none of its cells shows anything (ETS: CollapseIfEmpty). -->
+				<property name="collapseIfEmpty"
+					type="tl.core:Boolean"
+				/>
+				<!-- The label in the structure: its header, otherwise its name. -->
+				<property name="displayName"
+					type="tl.core:String"
+				>
+					<annotations>
+						<storage-algorithm>
+							<query>
+								<expr><![CDATA[r -> $r.get(`ehome.operational:TableRow#text`).localize() || $r.get(`ehome.operational:TableRow#name`)]]></expr>
+							</query>
+						</storage-algorithm>
+					</annotations>
+				</property>
+			</attributes>
+		</class>
+		<!--
+			A column of the table a block is laid out as (ETS: Column in ParameterBlock/Columns, haumacher/ehome #232),
+			its text the header of the column.
+		-->
+		<class name="TableColumn">
+			<generalizations>
+				<generalization type="ehome.core:Externalized"/>
+			</generalizations>
+			<annotations>
+				<instance-presentation icon="css:bi bi-distribute-horizontal"/>
+				<id-column value="displayName"/>
+			</annotations>
+			<attributes>
+				<!-- The name of the column (ETS: Name). -->
+				<property name="name"
+					type="tl.core:String"
+				/>
+				<!-- The header of the column (ETS: Text, translated like the other texts of the program); none for a column without a header. -->
+				<property name="text"
+					type="tl.model.i18n:I18NString"
+				/>
+				<!-- The width of the column as a share of the width of the table, as the program gives it (ETS: Width, e.g. "8%"). -->
+				<property name="width"
+					type="tl.core:String"
+				/>
+				<!-- Whether the column is left out where none of its cells shows anything (ETS: CollapseIfEmpty). -->
+				<property name="collapseIfEmpty"
+					type="tl.core:Boolean"
+				/>
+				<!-- The label in the structure: its header, otherwise its name. -->
+				<property name="displayName"
+					type="tl.core:String"
+				>
+					<annotations>
+						<storage-algorithm>
+							<query>
+								<expr><![CDATA[c -> $c.get(`ehome.operational:TableColumn#text`).localize() || $c.get(`ehome.operational:TableColumn#name`)]]></expr>
+							</query>
+						</storage-algorithm>
+					</annotations>
+				</property>
 			</attributes>
 		</class>
 		<class name="EnumerationValue">
@@ -988,6 +1137,7 @@
 		<class name="ParameterView">
 			<generalizations>
 				<generalization type="Option"/>
+				<generalization type="CellPlacement"/>
 				<generalization type="ParameterValue"/>
 				<generalization type="ehome.core:Externalized"/>
 			</generalizations>
@@ -1126,6 +1276,7 @@
 		<class name="SharedPlacement">
 			<generalizations>
 				<generalization type="Option"/>
+				<generalization type="CellPlacement"/>
 			</generalizations>
 			<annotations>
 				<id-column value="displayName"/>
@@ -2202,6 +2353,15 @@
 					next import of its file (de.haumacher.ehome.importer.ButtonCompletion).
 				-->
 				<property name="buttonsRead"
+					type="tl.core:Boolean"
+				/>
+				<!--
+					Whether the import read the table layouts of the blocks of the program and its module definitions (ETS:
+					ParameterBlock@Layout, Rows, Columns and the Cell of a placement, haumacher/ehome #232). A program an
+					earlier import left without them is completed by the next import of its file
+					(de.haumacher.ehome.importer.LayoutCompletion).
+				-->
+				<property name="layoutsRead"
 					type="tl.core:Boolean"
 				/>
 				<!--

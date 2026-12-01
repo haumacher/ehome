@@ -431,6 +431,21 @@ public class I18NConstants extends I18NConstantsBase {
 	 */
 	public static ResKey2 WARN_ARCHIVE_TOO_MANY_FILES__FILE_LIMIT;
 
+	/**
+	 * @en The element "{0}" names the cell "{1}", which is not a row and a column number: it stands outside the table of its block.
+	 */
+	public static ResKey2 WARN_CELL_INVALID__ELEMENT_CELL;
+
+	/**
+	 * @en The application program "{0}", imported earlier without the table layouts of its parameter blocks, is completed: {1} blocks are laid out as tables.
+	 */
+	public static ResKey2 INFO_LAYOUTS_COMPLETED__PROGRAM_COUNT;
+
+	/**
+	 * @en The application program "{0}" was imported earlier without the table layouts of its parameter blocks, and its structure in the database does not fit the file: the table layouts are not added.
+	 */
+	public static ResKey1 WARN_LAYOUTS_NOT_COMPLETED__PROGRAM;
+
 	static {
 		initConstants(I18NConstants.class);
 	}

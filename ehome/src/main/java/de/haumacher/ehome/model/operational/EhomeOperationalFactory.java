@@ -985,6 +985,38 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	public static final String RESOURCE_NOT_FOUND_LOAD_ERROR_CAUSE_CLASSIFIER = LoadErrorCause.RESOURCE_NOT_FOUND_CLASSIFIER;
 
 	/**
+	 * Name of the enumeration <code>BlockLayout</code> in module {@value #EHOME_OPERATIONAL_MODULE}.
+	 * 
+	 * @deprecated Use {@link BlockLayout#TYPE_NAME}.
+	 */
+	@Deprecated
+	public static final String BLOCK_LAYOUT_ENUM = BlockLayout.TYPE_NAME;
+
+	/**
+	 * Name of the classifier <code>Grid</code> in enumeration <code>BlockLayout</code>.
+	 * 
+	 * @deprecated Use {@link BlockLayout#GRID_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String GRID_BLOCK_LAYOUT_CLASSIFIER = BlockLayout.GRID_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>List</code> in enumeration <code>BlockLayout</code>.
+	 * 
+	 * @deprecated Use {@link BlockLayout#LIST_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String LIST_BLOCK_LAYOUT_CLASSIFIER = BlockLayout.LIST_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>Table</code> in enumeration <code>BlockLayout</code>.
+	 * 
+	 * @deprecated Use {@link BlockLayout#TABLE_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String TABLE_BLOCK_LAYOUT_CLASSIFIER = BlockLayout.TABLE_CLASSIFIER;
+
+	/**
 	 * Name of the enumeration <code>LoadStepKind</code> in module {@value #EHOME_OPERATIONAL_MODULE}.
 	 * 
 	 * @deprecated Use {@link LoadStepKind#TYPE_NAME}.
@@ -1482,6 +1514,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup {@link ParameterGroup#COLUMNS_ATTR} of {@link ParameterGroup}.
+	 */
+	public static com.top_logic.model.TLReference getColumnsParameterGroupAttr() {
+		return (com.top_logic.model.TLReference) getParameterGroupType().getPart(ParameterGroup.COLUMNS_ATTR);
+	}
+
+	/**
 	 * Lookup {@link ParameterGroup#DESCRIPTION_ATTR} of {@link ParameterGroup}.
 	 */
 	public static com.top_logic.model.TLProperty getDescriptionParameterGroupAttr() {
@@ -1531,6 +1570,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup {@link ParameterGroup#LAYOUT_ATTR} of {@link ParameterGroup}.
+	 */
+	public static com.top_logic.model.TLReference getLayoutParameterGroupAttr() {
+		return (com.top_logic.model.TLReference) getParameterGroupType().getPart(ParameterGroup.LAYOUT_ATTR);
+	}
+
+	/**
 	 * Lookup {@link ParameterGroup#NAME_ATTR} of {@link ParameterGroup}.
 	 */
 	public static com.top_logic.model.TLProperty getNameParameterGroupAttr() {
@@ -1538,10 +1584,122 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup {@link ParameterGroup#ROWS_ATTR} of {@link ParameterGroup}.
+	 */
+	public static com.top_logic.model.TLReference getRowsParameterGroupAttr() {
+		return (com.top_logic.model.TLReference) getParameterGroupType().getPart(ParameterGroup.ROWS_ATTR);
+	}
+
+	/**
 	 * Lookup {@link ParameterGroup#TEXT_PARAMETER_ATTR} of {@link ParameterGroup}.
 	 */
 	public static com.top_logic.model.TLReference getTextParameterParameterGroupAttr() {
 		return (com.top_logic.model.TLReference) getParameterGroupType().getPart(ParameterGroup.TEXT_PARAMETER_ATTR);
+	}
+
+	/**
+	 * Lookup {@link CellPlacement} type.
+	 */
+	public static com.top_logic.model.TLClass getCellPlacementType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_OPERATIONAL_MODULE).getType(CellPlacement.CELL_PLACEMENT_TYPE);
+	}
+
+	/**
+	 * Lookup {@link CellPlacement#CELL_COLUMN_ATTR} of {@link CellPlacement}.
+	 */
+	public static com.top_logic.model.TLProperty getCellColumnCellPlacementAttr() {
+		return (com.top_logic.model.TLProperty) getCellPlacementType().getPart(CellPlacement.CELL_COLUMN_ATTR);
+	}
+
+	/**
+	 * Lookup {@link CellPlacement#CELL_ROW_ATTR} of {@link CellPlacement}.
+	 */
+	public static com.top_logic.model.TLProperty getCellRowCellPlacementAttr() {
+		return (com.top_logic.model.TLProperty) getCellPlacementType().getPart(CellPlacement.CELL_ROW_ATTR);
+	}
+
+	/**
+	 * Lookup {@link TableRow} type.
+	 */
+	public static com.top_logic.model.TLClass getTableRowType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_OPERATIONAL_MODULE).getType(TableRow.TABLE_ROW_TYPE);
+	}
+
+	/**
+	 * Lookup {@link TableRow#COLLAPSE_IF_EMPTY_ATTR} of {@link TableRow}.
+	 */
+	public static com.top_logic.model.TLProperty getCollapseIfEmptyTableRowAttr() {
+		return (com.top_logic.model.TLProperty) getTableRowType().getPart(TableRow.COLLAPSE_IF_EMPTY_ATTR);
+	}
+
+	/**
+	 * Lookup {@link TableRow#DISPLAY_NAME_ATTR} of {@link TableRow}.
+	 */
+	public static com.top_logic.model.TLProperty getDisplayNameTableRowAttr() {
+		return (com.top_logic.model.TLProperty) getTableRowType().getPart(TableRow.DISPLAY_NAME_ATTR);
+	}
+
+	/**
+	 * Lookup {@link TableRow#NAME_ATTR} of {@link TableRow}.
+	 */
+	public static com.top_logic.model.TLProperty getNameTableRowAttr() {
+		return (com.top_logic.model.TLProperty) getTableRowType().getPart(TableRow.NAME_ATTR);
+	}
+
+	/**
+	 * Lookup {@link TableRow#TEXT_ATTR} of {@link TableRow}.
+	 */
+	public static com.top_logic.model.TLProperty getTextTableRowAttr() {
+		return (com.top_logic.model.TLProperty) getTableRowType().getPart(TableRow.TEXT_ATTR);
+	}
+
+	/**
+	 * Lookup {@link TableRow#TEXT_PARAMETER_ATTR} of {@link TableRow}.
+	 */
+	public static com.top_logic.model.TLReference getTextParameterTableRowAttr() {
+		return (com.top_logic.model.TLReference) getTableRowType().getPart(TableRow.TEXT_PARAMETER_ATTR);
+	}
+
+	/**
+	 * Lookup {@link TableColumn} type.
+	 */
+	public static com.top_logic.model.TLClass getTableColumnType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_OPERATIONAL_MODULE).getType(TableColumn.TABLE_COLUMN_TYPE);
+	}
+
+	/**
+	 * Lookup {@link TableColumn#COLLAPSE_IF_EMPTY_ATTR} of {@link TableColumn}.
+	 */
+	public static com.top_logic.model.TLProperty getCollapseIfEmptyTableColumnAttr() {
+		return (com.top_logic.model.TLProperty) getTableColumnType().getPart(TableColumn.COLLAPSE_IF_EMPTY_ATTR);
+	}
+
+	/**
+	 * Lookup {@link TableColumn#DISPLAY_NAME_ATTR} of {@link TableColumn}.
+	 */
+	public static com.top_logic.model.TLProperty getDisplayNameTableColumnAttr() {
+		return (com.top_logic.model.TLProperty) getTableColumnType().getPart(TableColumn.DISPLAY_NAME_ATTR);
+	}
+
+	/**
+	 * Lookup {@link TableColumn#NAME_ATTR} of {@link TableColumn}.
+	 */
+	public static com.top_logic.model.TLProperty getNameTableColumnAttr() {
+		return (com.top_logic.model.TLProperty) getTableColumnType().getPart(TableColumn.NAME_ATTR);
+	}
+
+	/**
+	 * Lookup {@link TableColumn#TEXT_ATTR} of {@link TableColumn}.
+	 */
+	public static com.top_logic.model.TLProperty getTextTableColumnAttr() {
+		return (com.top_logic.model.TLProperty) getTableColumnType().getPart(TableColumn.TEXT_ATTR);
+	}
+
+	/**
+	 * Lookup {@link TableColumn#WIDTH_ATTR} of {@link TableColumn}.
+	 */
+	public static com.top_logic.model.TLProperty getWidthTableColumnAttr() {
+		return (com.top_logic.model.TLProperty) getTableColumnType().getPart(TableColumn.WIDTH_ATTR);
 	}
 
 	/**
@@ -2585,6 +2743,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	public static com.top_logic.model.TLProperty getLanguagesProgramAttr() {
 		return (com.top_logic.model.TLProperty) getProgramType().getPart(Program.LANGUAGES_ATTR);
+	}
+
+	/**
+	 * Lookup {@link Program#LAYOUTS_READ_ATTR} of {@link Program}.
+	 */
+	public static com.top_logic.model.TLProperty getLayoutsReadProgramAttr() {
+		return (com.top_logic.model.TLProperty) getProgramType().getPart(Program.LAYOUTS_READ_ATTR);
 	}
 
 	/**
@@ -5374,6 +5539,46 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup the enumeration <code>BlockLayout</code>.
+	 * 
+	 * @deprecated Use {@link BlockLayout#type()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLEnumeration getBlockLayoutEnum() {
+		return BlockLayout.type();
+	}
+
+	/**
+	 * Lookup classifier <code>Grid</code> of enumeration <code>BlockLayout</code>.
+	 * 
+	 * @deprecated Use {@link BlockLayout#gridClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getGridBlockLayoutClassifier() {
+		return BlockLayout.gridClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>List</code> of enumeration <code>BlockLayout</code>.
+	 * 
+	 * @deprecated Use {@link BlockLayout#listClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getListBlockLayoutClassifier() {
+		return BlockLayout.listClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>Table</code> of enumeration <code>BlockLayout</code>.
+	 * 
+	 * @deprecated Use {@link BlockLayout#tableClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getTableBlockLayoutClassifier() {
+		return BlockLayout.tableClassifier();
+	}
+
+	/**
 	 * Lookup the enumeration <code>LoadStepKind</code>.
 	 * 
 	 * @deprecated Use {@link LoadStepKind#type()}.
@@ -5834,6 +6039,46 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	@Deprecated
 	public static final String KO_NAME_PARAMETER_GROUP = de.haumacher.ehome.model.operational.internal.ParameterGroupBase.TABLE_NAME;
+
+	/**
+	 * Name of type <code>CellPlacement</code> in module {@link #EHOME_OPERATIONAL_MODULE}.
+	 * 
+	 * @deprecated Use {@link CellPlacement#CELL_PLACEMENT_TYPE}.
+	 */
+	@Deprecated
+	public static final String CELL_PLACEMENT_NODE = CellPlacement.CELL_PLACEMENT_TYPE;
+
+	/**
+	 * Name of type <code>TableRow</code> in module {@link #EHOME_OPERATIONAL_MODULE}.
+	 * 
+	 * @deprecated Use {@link TableRow#TABLE_ROW_TYPE}.
+	 */
+	@Deprecated
+	public static final String TABLE_ROW_NODE = TableRow.TABLE_ROW_TYPE;
+
+	/**
+	 * Storage table name of {@link #TABLE_ROW_NODE} objects.
+	 * 
+	 * @deprecated Use {@link de.haumacher.ehome.model.operational.internal.TableRowBase#TABLE_NAME}.
+	 */
+	@Deprecated
+	public static final String KO_NAME_TABLE_ROW = de.haumacher.ehome.model.operational.internal.TableRowBase.TABLE_NAME;
+
+	/**
+	 * Name of type <code>TableColumn</code> in module {@link #EHOME_OPERATIONAL_MODULE}.
+	 * 
+	 * @deprecated Use {@link TableColumn#TABLE_COLUMN_TYPE}.
+	 */
+	@Deprecated
+	public static final String TABLE_COLUMN_NODE = TableColumn.TABLE_COLUMN_TYPE;
+
+	/**
+	 * Storage table name of {@link #TABLE_COLUMN_NODE} objects.
+	 * 
+	 * @deprecated Use {@link de.haumacher.ehome.model.operational.internal.TableColumnBase#TABLE_NAME}.
+	 */
+	@Deprecated
+	public static final String KO_NAME_TABLE_COLUMN = de.haumacher.ehome.model.operational.internal.TableColumnBase.TABLE_NAME;
 
 	/**
 	 * Name of type <code>EnumerationValue</code> in module {@link #EHOME_OPERATIONAL_MODULE}.
@@ -6723,6 +6968,34 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	public final ParameterGroup createParameterGroup() {
 		return createParameterGroup(null);
+	}
+
+	/**
+	 * Create an instance of {@link TableRow} type.
+	 */
+	public final TableRow createTableRow(com.top_logic.model.TLObject context) {
+		return (TableRow) createObject(getTableRowType(), context);
+	}
+
+	/**
+	 * Create an instance of {@link TableRow} type.
+	 */
+	public final TableRow createTableRow() {
+		return createTableRow(null);
+	}
+
+	/**
+	 * Create an instance of {@link TableColumn} type.
+	 */
+	public final TableColumn createTableColumn(com.top_logic.model.TLObject context) {
+		return (TableColumn) createObject(getTableColumnType(), context);
+	}
+
+	/**
+	 * Create an instance of {@link TableColumn} type.
+	 */
+	public final TableColumn createTableColumn() {
+		return createTableColumn(null);
 	}
 
 	/**

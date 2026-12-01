@@ -424,6 +424,21 @@ as "Kanal 1" and "Kanal 2") has the numbers "Wert" (default 1) and "Kopie" (defa
 "Wert kopieren" (Kopie takes Wert, by the IDs of the module definition, MD-1_P-1_R-1). Device: "TEST
 Schaltgerät" (1.0.1, Quelle "Hallo", Wert 3 in the second module instance).
 
+TestTableLayout.knxproj: the samples contain no parameter block laid out as a table (ETS 5 and 6:
+ParameterBlock@Layout, Rows, Columns and the Cell of a placement, haumacher/ehome #232; MDT's time switches
+lay out their timers as tables). This file (schema 23, the master data and the project of the Test project)
+holds an artificial program of the BCU 1 kind on its own hardware "TEST Tabelle", marked as test data by its
+name, M-0008_A-FFA6-01-0000. Its channel 1 "Zeitschaltuhr" holds the block "Schaltzeiten" (PB-1, English
+"Switching times") with Layout="Table": the rows R-1 "Zeit 1" and R-2 "Zeit 2" (English "Time 1", "Time 2"),
+the columns C-1 "Mo" (English "Mon", Width 20%), C-2 "Di" ("Tue", 20%) and C-3 "Stunde" ("Hour", 60%). The
+parameter "Modus" (P-1, Aus 0 / Ein 1, default Aus) stands in the block without a cell; the cells hold "Mo 1"
+(P-2, 1,1), "Di 1" (P-3, 1,2), "Stunde 1" (P-4, 0..23, default 6, 1,3) and "Mo 2" (P-5, 2,1); the cell 2,2
+stays empty; "Stunde 2" (P-6, 0..23, default 18) stands in the cell 2,3 in the case Ein of a switch on Modus
+(switched off by default), and once more (a further place of the same reference, ETS 6) in the case Ein of
+a second switch on Modus, in the same cell. The block "Raster" (PB-2) with Layout="Grid" has the row R-1 and
+the columns C-1, C-2 (Width 50% each) without texts, and the parameters "Links" (P-7, 1,1) and "Rechts" (P-8,
+1,2). Devices: "TEST Tabelle" (1.0.1, Modus Ein, Stunde 1 = 7) and "TEST Tabelle ohne" (1.0.2, defaults).
+
 TestMask71.knxproj: the samples contain no device of mask 7.1 (BIM M112, MV-0701), whose load state machines
 are controlled in memory (load controls written to 0104, load states read at B6EA-B6ED; haumacher/ehome #22).
 This copy of samples/KNX-Testsystem.knxproj (not of the Test project) turns the program of the MDT actuator
@@ -2811,6 +2826,76 @@ def buttons_fixture(name, xml):
     return xml
 
 
+# TestTableLayout.knxproj: a parameter block laid out as a table (haumacher/ehome #232), see the module comment.
+TABLE_PROGRAM = 'M-0008_A-FFA6-01-0000'
+TABLE_HARDWARE = 'M-0008_H-TEST.20TABELLE-1'
+TABLE_PRODUCT = TABLE_HARDWARE + '_P-TEST.20TABELLE'
+TABLE_ASSIGNMENT = TABLE_HARDWARE + '_HP-FFA6-01-0000'
+
+
+def table_program():
+    params = [('P-1', 'Modus', 'Funktion', 0, 88), ('P-2', 'Mo 1', 'Funktion', 0, 89), ('P-3', 'Di 1', 'Funktion', 0, 90),
+        ('P-4', 'Stunde 1', 'Stunde', 6, 91), ('P-5', 'Mo 2', 'Funktion', 0, 92), ('P-6', 'Stunde 2', 'Stunde', 18, 93),
+        ('P-7', 'Links', 'Funktion', 0, 94), ('P-8', 'Rechts', 'Funktion', 0, 95)]
+    static = ('<ParameterTypes>\n' + SWITCH_TYPE + number_type('Stunde', 8, 0, 23) + '</ParameterTypes>\n<Parameters>\n'
+        + ''.join('<Parameter Id="{p}_%s" Name="%s" Text="%s" ParameterType="{p}_PT-%s" Access="ReadWrite" Value="%d">'
+            '<Memory CodeSegment="{s}" Offset="%d" BitOffset="0" /></Parameter>\n' % (i, n, n, t, v, o)
+            for i, n, t, v, o in params)
+        + '</Parameters>\n<ParameterRefs>\n'
+        + ''.join('<ParameterRef Id="{p}_%s_R-1" RefId="{p}_%s" />\n' % (i, i) for i, _, _, _, _ in params)
+        + '</ParameterRefs>\n')
+    rows = '<Rows><Row Id="{p}_PB-1_R-1" Name="Zeit1" Text="Zeit 1" /><Row Id="{p}_PB-1_R-2" Name="Zeit2" Text="Zeit 2" /></Rows>'
+    columns = ('<Columns><Column Id="{p}_PB-1_C-1" Name="Montag" Text="Mo" Width="20%" />'
+        '<Column Id="{p}_PB-1_C-2" Name="Dienstag" Text="Di" Width="20%" />'
+        '<Column Id="{p}_PB-1_C-3" Name="Stunde" Text="Stunde" Width="60%" /></Columns>')
+    dynamic = ('<Dynamic><Channel Id="{p}_CH-1" Name="Zeitschaltuhr" Text="Zeitschaltuhr" Number="1">'
+        '<ParameterBlock Id="{p}_PB-1" Name="Schaltzeiten" Text="Schaltzeiten" Inline="true" Layout="Table">'
+        + rows + columns
+        + '<ParameterRefRef RefId="{p}_P-1_R-1" />'
+        '<ParameterRefRef RefId="{p}_P-2_R-1" Cell="1,1" /><ParameterRefRef RefId="{p}_P-3_R-1" Cell="1,2" />'
+        '<ParameterRefRef RefId="{p}_P-4_R-1" Cell="1,3" /><ParameterRefRef RefId="{p}_P-5_R-1" Cell="2,1" />'
+        '<choose ParamRefId="{p}_P-1_R-1"><when test="1"><ParameterRefRef RefId="{p}_P-6_R-1" Cell="2,3" /></when></choose>'
+        '<choose ParamRefId="{p}_P-1_R-1"><when test="1"><ParameterRefRef RefId="{p}_P-6_R-1" Cell="2,3" /></when></choose>'
+        '</ParameterBlock>'
+        '<ParameterBlock Id="{p}_PB-2" Name="Raster" Text="Raster" Inline="true" Layout="Grid">'
+        '<Rows><Row Id="{p}_PB-2_R-1" Name="Zeile" /></Rows>'
+        '<Columns><Column Id="{p}_PB-2_C-1" Name="Links" Width="50%" /><Column Id="{p}_PB-2_C-2" Name="Rechts" Width="50%" />'
+        '</Columns><ParameterRefRef RefId="{p}_P-7_R-1" Cell="1,1" /><ParameterRefRef RefId="{p}_P-8_R-1" Cell="1,2" />'
+        '</ParameterBlock></Channel>\n</Dynamic>\n')
+    english = [('{p}_PB-1', 'Switching times'), ('{p}_PB-1_R-1', 'Time 1'), ('{p}_PB-1_R-2', 'Time 2'),
+        ('{p}_PB-1_C-1', 'Mon'), ('{p}_PB-1_C-2', 'Tue'), ('{p}_PB-1_C-3', 'Hour')]
+    languages = ('<Languages><Language Identifier="en-US"><TranslationUnit RefId="{p}" Version="0">'
+        + ''.join('<TranslationElement RefId="%s"><Translation AttributeName="Text" Text="%s" /></TranslationElement>'
+            % entry for entry in english)
+        + '</TranslationUnit></Language></Languages>')
+    return bcu1_program_file(TABLE_PROGRAM, 65446, 'TEST: Tabellen von Parameterblöcken (künstliche Testdaten)', static,
+        '', dynamic, languages)
+
+
+def table_devices(xml):
+    start = xml.index('<DeviceInstance Id="P-01A0-0_DI-1" ')
+    end = xml.index('</DeviceInstance>', start) + len('</DeviceInstance>')
+    p = TABLE_PROGRAM
+    devices = ('<DeviceInstance Id="P-01A0-0_DI-1" Name="TEST Tabelle" ProductRefId="' + TABLE_PRODUCT
+        + '" Hardware2ProgramRefId="' + TABLE_ASSIGNMENT + '" Address="1" LastModified="2026-12-01T12:00:00">\n'
+        '<ParameterInstanceRefs>\n<ParameterInstanceRef RefId="' + p + '_P-1_R-1" Value="1" />\n'
+        '<ParameterInstanceRef RefId="' + p + '_P-4_R-1" Value="7" />\n</ParameterInstanceRefs>\n'
+        '</DeviceInstance>\n'
+        '<DeviceInstance Id="P-01A0-0_DI-2" Name="TEST Tabelle ohne" ProductRefId="' + TABLE_PRODUCT
+        + '" Hardware2ProgramRefId="' + TABLE_ASSIGNMENT + '" Address="2" LastModified="2026-12-01T12:00:00">'
+        '</DeviceInstance>')
+    return xml[:start] + devices + xml[end:]
+
+
+def table_fixture(name, xml):
+    xml = replace_once(xml, SCHEMA_11, SCHEMA_23)
+    if name == PROJECT_INFO:
+        return rename_project(xml, 'TestTableLayout')
+    if name == PROJECT:
+        return table_devices(xml)
+    return xml
+
+
 # TestUpdateBase/New/Adopt.knxproj (haumacher/ehome #125, see the module comment).
 UPDATE_PROJECT = 'P-0125'
 UPDATE_PRODUCT = ('ProductRefId="M-0008_H-8.20.2F.2F.20zxy3.20xx-1_P-5133.2000" '
@@ -2934,6 +3019,10 @@ write('src/test/fixtures/TestValidations.knxproj', validations_fixture,
 write('src/test/fixtures/TestButtons.knxproj', buttons_fixture,
     [('M-0008/Hardware.xml', test_hardware(BUTTON_HARDWARE, BUTTON_PRODUCT, 'TEST Schaltflächen',
         [(BUTTON_ASSIGNMENT, BUTTON_PROGRAM)])), ('M-0008/' + BUTTON_PROGRAM + '.xml', button_program())],
+    keep=lambda name: name == 'knx_master.xml' or name.startswith('P-01A0/'))
+write('src/test/fixtures/TestTableLayout.knxproj', table_fixture,
+    [('M-0008/Hardware.xml', test_hardware(TABLE_HARDWARE, TABLE_PRODUCT, 'TEST Tabelle',
+        [(TABLE_ASSIGNMENT, TABLE_PROGRAM)])), ('M-0008/' + TABLE_PROGRAM + '.xml', table_program())],
     keep=lambda name: name == 'knx_master.xml' or name.startswith('P-01A0/'))
 write('src/test/fixtures/TestUpdateBase.knxproj', update_fixture(False), rename=update_name)
 write('src/test/fixtures/TestUpdateNew.knxproj', update_fixture(True), rename=update_name)

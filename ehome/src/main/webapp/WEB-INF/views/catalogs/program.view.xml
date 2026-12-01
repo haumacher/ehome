@@ -521,6 +521,15 @@
 											<field attribute="icon"/>
 											<field attribute="helpTopic"/>
 											<field attribute="extId"/>
+											<!--
+												The table the block is laid out as (haumacher/ehome #232): its layout, rows and columns, and
+												its own cell in the table of the block containing it.
+											-->
+											<field attribute="layout"/>
+											<field attribute="rows"/>
+											<field attribute="columns"/>
+											<field attribute="cellRow"/>
+											<field attribute="cellColumn"/>
 										</form>
 										<view-ref view="catalogs/program-resources.view.xml">
 											<bind
@@ -551,6 +560,9 @@
 												attribute="placed"
 												readonly="true"
 											/>
+											<!-- The cell of the place in the table of its block (haumacher/ehome #232). -->
+											<field attribute="cellRow"/>
+											<field attribute="cellColumn"/>
 										</form>
 									</case>
 									<!-- Another title of a block or channel while the case containing it is taken (ETS 6, haumacher/ehome #122). -->
@@ -670,6 +682,9 @@
 											<field attribute="icon"/>
 											<field attribute="helpTopic"/>
 											<field attribute="extId"/>
+											<!-- The cell of the place in the table of its block (haumacher/ehome #232). -->
+											<field attribute="cellRow"/>
+											<field attribute="cellColumn"/>
 										</form>
 										<view-ref view="catalogs/program-resources.view.xml">
 											<bind

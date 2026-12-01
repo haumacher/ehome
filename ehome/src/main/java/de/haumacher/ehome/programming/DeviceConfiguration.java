@@ -22,8 +22,10 @@ import com.top_logic.model.TLObject;
 import de.haumacher.ehome.knx.PageOrder;
 import de.haumacher.ehome.knx.ParameterValues;
 import de.haumacher.ehome.model.catalog.ProgramAssignment;
+import de.haumacher.ehome.model.operational.BlockLayout;
 import de.haumacher.ehome.model.operational.Button;
 import de.haumacher.ehome.model.operational.Case;
+import de.haumacher.ehome.model.operational.CellPlacement;
 import de.haumacher.ehome.model.operational.Channel;
 import de.haumacher.ehome.model.operational.ChannelIndependent;
 import de.haumacher.ehome.model.operational.ConfigFragment;
@@ -45,6 +47,8 @@ import de.haumacher.ehome.model.operational.Rename;
 import de.haumacher.ehome.model.operational.Repeat;
 import de.haumacher.ehome.model.operational.SharedPlacement;
 import de.haumacher.ehome.model.operational.Switch;
+import de.haumacher.ehome.model.operational.TableColumn;
+import de.haumacher.ehome.model.operational.TableRow;
 import de.haumacher.ehome.model.operational.VoidType;
 import de.haumacher.ehome.model.physical.Connector;
 import de.haumacher.ehome.model.physical.Device;
@@ -75,6 +79,12 @@ import de.haumacher.ehome.modules.ModuleParts;
  * ({@link #getItems(Object)}), switches resolved. The device itself stands for the top of the
  * structure. What the walk leaves out is not part of the configuration: neither shown nor written
  * into the device.
+ * </p>
+ *
+ * <p>
+ * A block laid out as a table (haumacher/ehome #232) shows the items of its page in the cells of its rows and
+ * columns ({@link #getTable(Object)}): an item is in the cell of its place on the page (the first place counts, as
+ * for its position), so a cell whose places are in cases not taken is empty.
  * </p>
  *
  * <p>
@@ -160,6 +170,11 @@ public class DeviceConfiguration {
 
 		private final Map<ParameterView, Integer> _orders = new HashMap<>();
 
+		/** The cell of a place in the table of its block ({@link #NO_CELL} for none), by the template of the place. */
+		private final Map<Option, int[]> _cellsOfPlaces = new HashMap<>();
+
+		private static final int[] NO_CELL = new int[0];
+
 		/**
 		 * The object an option refers to: the port of a placed object, the placement of a shared one,
 		 * the title of a block.
@@ -229,6 +244,27 @@ public class DeviceConfiguration {
 				_parameters.put(template, result);
 			}
 			return (Parameter) ModuleParts.wrap(result, ModuleParts.instance(view));
+		}
+
+		/**
+		 * The cell the given place takes in the table of its block (haumacher/ehome #232): row and column from 1;
+		 * <code>null</code> for none.
+		 */
+		int[] cell(Option place) {
+			Option template = ModuleParts.template(place);
+			int[] result = _cellsOfPlaces.get(template);
+			if (result == null) {
+				result = NO_CELL;
+				if (template instanceof CellPlacement cellPlace) {
+					Integer row = cellPlace.getCellRow();
+					Integer column = cellPlace.getCellColumn();
+					if (row != null && column != null) {
+						result = new int[] { row.intValue(), column.intValue() };
+					}
+				}
+				_cellsOfPlaces.put(template, result);
+			}
+			return result == NO_CELL ? null : result;
 		}
 
 		Integer order(ParameterView view) {
@@ -317,6 +353,9 @@ public class DeviceConfiguration {
 	private final Map<Object, Set<ConfigFragment>> _pages = new HashMap<>();
 
 	private final Map<Object, PageOrder> _items = new HashMap<>();
+
+	/** The cells of the items of a page laid out as a table, by the page (haumacher/ehome #232). */
+	private final Map<Object, Map<Option, int[]>> _cells = new HashMap<>();
 
 	/** The inputs of the switches the walk is in, outermost first. */
 	private final List<ParameterView> _inputs = new ArrayList<>();
@@ -436,6 +475,7 @@ public class DeviceConfiguration {
 		_switches.clear();
 		_pages.clear();
 		_items.clear();
+		_cells.clear();
 		_inputs.clear();
 		_parents.clear();
 		_renames.clear();
@@ -655,13 +695,15 @@ public class DeviceConfiguration {
 
 	private void walk(Option option, Object page) {
 		if (option instanceof SharedPlacement) {
-			// A further place of a reference placed elsewhere: the reference, at this place.
+			// A further place of a reference placed elsewhere: the reference, at this place, in its cell.
 			if (_structure.ref(option) instanceof Option placed) {
+				cell(page, placed, option);
 				walk(placed, page);
 			}
 		} else if (option instanceof ParameterView view) {
 			addView(view);
 			items(page).addParameter(view, _structure.order(view));
+			cell(page, view, view);
 		} else if (option instanceof Interface placed) {
 			_activeInterfaces.putIfAbsent((Port) _structure.ref(placed), placed);
 			items(page).addObject(placed, _inputs);
@@ -699,6 +741,17 @@ public class DeviceConfiguration {
 				items(inner).addTitle(input);
 			}
 			walk(fragment, inner);
+		}
+	}
+
+	/**
+	 * Records the cell of the given place of the given item on the given page; the first place of an item on a
+	 * page counts, as for its position ({@link PageOrder}).
+	 */
+	private void cell(Object page, Option item, Option place) {
+		Map<Option, int[]> cells = _cells.computeIfAbsent(page, x -> new HashMap<>());
+		if (!cells.containsKey(item)) {
+			cells.put(item, _structure.cell(place));
 		}
 	}
 
@@ -1019,6 +1072,65 @@ public class DeviceConfiguration {
 			}
 		}
 		return result;
+	}
+
+	/**
+	 * The table the given page is laid out as (haumacher/ehome #232): its rows and columns shown and the items of
+	 * {@link #getItems(Object)} in each cell; <code>null</code> for a page not laid out as a table (no block, a block
+	 * laid out as a list or without rows and columns).
+	 *
+	 * @param page
+	 *        The device for the top of the structure, otherwise a page of this configuration.
+	 */
+	public PageTable getTable(Object page) {
+		if (!(page instanceof ParameterGroup group)) {
+			return null;
+		}
+		ParameterGroup block = ModuleParts.template(group);
+		TLClassifier layout = block.getLayout();
+		if (layout == null || BlockLayout.LIST_CLASSIFIER.equals(layout.getName())) {
+			return null;
+		}
+		List<TableRow> rows = new ArrayList<>(block.getRows());
+		List<TableColumn> columns = new ArrayList<>(block.getColumns());
+		if (rows.isEmpty() || columns.isEmpty()) {
+			return null;
+		}
+		Map<Option, int[]> cells = _cells.getOrDefault(page, Map.of());
+		Map<TableRow, Map<TableColumn, List<Option>>> content = new HashMap<>();
+		List<Option> outside = new ArrayList<>();
+		for (Option item : getItems(page)) {
+			int[] cell = cells.get(item);
+			if (cell == null || cell[0] > rows.size() || cell[1] > columns.size()) {
+				outside.add(item);
+			} else {
+				content.computeIfAbsent(rows.get(cell[0] - 1), x -> new HashMap<>())
+					.computeIfAbsent(columns.get(cell[1] - 1), x -> new ArrayList<>()).add(item);
+			}
+		}
+		rows.removeIf(row -> row.getCollapseIfEmpty() && !content.containsKey(row));
+		columns.removeIf(column -> column.getCollapseIfEmpty()
+			&& content.values().stream().noneMatch(row -> row.containsKey(column)));
+		return new PageTable(BlockLayout.TABLE_CLASSIFIER.equals(layout.getName()), rows, columns, content, outside);
+	}
+
+	/**
+	 * The table a page is laid out as ({@link DeviceConfiguration#getTable(Object)}): its rows and columns, top to
+	 * bottom and left to right, with the items in each cell, and the items of the page outside the table.
+	 *
+	 * @param headers
+	 *        Whether the texts of the rows and columns head them (a table), not only arrange the cells (a grid).
+	 */
+	public record PageTable(boolean headers, List<TableRow> rows, List<TableColumn> columns,
+			Map<TableRow, Map<TableColumn, List<Option>>> content, List<Option> outside) {
+
+		/**
+		 * The items in the cell of the given row and column, in the order of the page.
+		 */
+		public List<Option> cell(TableRow row, TableColumn column) {
+			return content.getOrDefault(row, Map.of()).getOrDefault(column, List.of());
+		}
+
 	}
 
 	/**

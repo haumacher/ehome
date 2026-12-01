@@ -18,9 +18,12 @@ import de.haumacher.ehome.model.operational.Interface;
 import de.haumacher.ehome.model.operational.ParameterGroup;
 import de.haumacher.ehome.model.operational.ParameterView;
 import de.haumacher.ehome.model.operational.Program;
+import de.haumacher.ehome.model.operational.TableColumn;
+import de.haumacher.ehome.model.operational.TableRow;
 import de.haumacher.ehome.model.physical.ChannelInstance;
 import de.haumacher.ehome.model.physical.Device;
 import de.haumacher.ehome.model.physical.EhomePhysicalFactory;
+import de.haumacher.ehome.modules.InstanceInfo;
 import de.haumacher.ehome.modules.ModuleParts;
 
 /**
@@ -67,6 +70,39 @@ public final class DeviceTexts {
 			return text == null ? button.getExtId() : Resources.getInstance().getString(text);
 		}
 		return MetaLabelProvider.INSTANCE.getLabel(part);
+	}
+
+	/**
+	 * The header a row or a column of the table of the given page shows in the device (haumacher/ehome #232): its
+	 * text, in a module instance with the arguments of the instance filled, and <code>{{0}}</code> of a row with the
+	 * device's value of its text parameter; <code>null</code> for a row or column without a text.
+	 *
+	 * @param page
+	 *        The block laid out as the table (a part of a module instance where it is one).
+	 */
+	public static String header(TLObject device, Object page, Object part) {
+		ResKey text;
+		ParameterView textParameter = null;
+		if (part instanceof TableRow row) {
+			text = row.getText();
+			textParameter = row.getTextParameter();
+		} else if (part instanceof TableColumn column) {
+			text = column.getText();
+		} else {
+			return null;
+		}
+		if (text == null) {
+			return null;
+		}
+		InstanceInfo instance = ModuleParts.instance(page);
+		String result = Resources.getInstance().getString(ModuleParts.substitute(text, instance));
+		if (result == null || result.isBlank()) {
+			return null;
+		}
+		if (textParameter != null && instance != null) {
+			textParameter = (ParameterView) ModuleParts.wrap(textParameter, instance);
+		}
+		return fill(device, result, textParameter);
 	}
 
 	/**

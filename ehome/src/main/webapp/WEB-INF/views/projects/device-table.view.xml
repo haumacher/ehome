@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+	A page of a device's configuration laid out as a table (a parameter block with Layout Table or Grid,
+	haumacher/ehome #232; projects/devices.view.xml): the headers of the columns above, the header of each
+	row before it, and in each cell the entries the cases taken place there, each with its input and hints
+	(projects/device-table-row.view.xml, projects/device-table-cell.view.xml, projects/device-item.view.xml).
+	A cell whose entries the device's values switch off stays empty; a row or column the program collapses
+	when empty is left out. A grid has no headers.
+
+	"table" is the dictionary of deviceTable (de.haumacher.ehome.programming.DeviceTable), "device" the
+	device. The rows and cells are arranged as a table by the style sheet (ehome.css, .ehomeTable).
+-->
+<view>
+	<channels>
+		<channel name="device"/>
+		<channel name="table"/>
+		<derived-channel name="columns"
+			expr="$table['columns']"
+			inputs="table"
+		/>
+		<derived-channel name="rows"
+			expr="$table['rows']"
+			inputs="table"
+		/>
+		<derived-channel name="columnHeaders"
+			expr="$table['columnHeaders']"
+			inputs="table"
+		/>
+		<derived-channel name="rowHeaders"
+			expr="$table['rowHeaders']"
+			inputs="table"
+		/>
+		<!-- Whether the headers name the entries of the cells (a table, not a grid). -->
+		<derived-channel name="headers"
+			expr="$table['headers']"
+			inputs="table"
+		/>
+	</channels>
+	<stack
+		css-class="ehomeTable"
+		gap="compact"
+	>
+		<visible-if
+			expr="$columnHeaders"
+			input="columnHeaders"
+		>
+			<stack
+				css-class="ehomeTable__row ehomeTable__row--head"
+				direction="row"
+			>
+				<visible-if
+					expr="$rowHeaders"
+					input="rowHeaders"
+				>
+					<stack css-class="ehomeTable__cell ehomeTable__corner"/>
+				</visible-if>
+				<object-list
+					css-class="ehomeTable__cells"
+					element-channel="column"
+					inputs="columns"
+					items="$columns"
+				>
+					<item>
+						<view-ref view="projects/device-table-header.view.xml">
+							<bind
+								channel="entry"
+								to="column"
+							/>
+						</view-ref>
+					</item>
+				</object-list>
+			</stack>
+		</visible-if>
+		<object-list
+			css-class="ehomeTable__rows"
+			element-channel="row"
+			inputs="rows"
+			items="$rows"
+		>
+			<item>
+				<view-ref view="projects/device-table-row.view.xml">
+					<bind
+						channel="device"
+						to="device"
+					/>
+					<bind
+						channel="row"
+						to="row"
+					/>
+					<bind
+						channel="rowHeaders"
+						to="rowHeaders"
+					/>
+					<bind
+						channel="headers"
+						to="headers"
+					/>
+				</view-ref>
+			</item>
+		</object-list>
+	</stack>
+</view>

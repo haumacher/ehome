@@ -254,7 +254,11 @@ final class ButtonCompletion {
 		if (_insertions.isEmpty()) {
 			return result;
 		}
-		Map<String, Map<Locale, String>> translations = translations(program);
+		Set<String> ids = new HashSet<>();
+		for (Insertion insertion : _insertions) {
+			ids.add(insertion.xml().getAttribute("Id"));
+		}
+		Map<String, Map<Locale, String>> translations = translations(program, ids);
 		String defaultLanguage = program.getAttribute("DefaultLanguage");
 		Locale locale = defaultLanguage.isEmpty() ? Locale.ENGLISH : I18NTexts.locale(defaultLanguage);
 		Map<TLObject, Integer> inserted = new HashMap<>();
@@ -284,15 +288,11 @@ final class ButtonCompletion {
 	}
 
 	/**
-	 * The texts of the buttons to add in further languages (ETS: <code>Languages/Language/
+	 * The texts of the elements with the given IDs in further languages (ETS: <code>Languages/Language/
 	 * TranslationUnit/TranslationElement/Translation</code> with the attribute <code>Text</code>), by the
-	 * IDs of the buttons.
+	 * IDs of the elements.
 	 */
-	private Map<String, Map<Locale, String>> translations(Element program) {
-		Set<String> ids = new HashSet<>();
-		for (Insertion insertion : _insertions) {
-			ids.add(insertion.xml().getAttribute("Id"));
-		}
+	static Map<String, Map<Locale, String>> translations(Element program, Set<String> ids) {
 		Map<String, Map<Locale, String>> result = new HashMap<>();
 		NodeList languages = program.getOwnerDocument().getElementsByTagNameNS("*", "Language");
 		for (int n = 0; n < languages.getLength(); n++) {

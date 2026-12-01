@@ -94,3 +94,61 @@
 .tl-table.ehomeScanTable {
 	min-height: 10rem;
 }
+
+/*
+ * A page of a device's configuration laid out as a table (projects/device-table.view.xml, haumacher/ehome
+ * #232): the rows and cells of nested lists, arranged as the rows and cells of one table, so that the cells
+ * of a column align across the rows. The boxes the lists and references put between them take no box of
+ * their own.
+ */
+.ehomeTable {
+	display: table;
+	border-collapse: collapse;
+}
+
+.ehomeTable__row {
+	display: table-row;
+}
+
+.ehomeTable__cell {
+	display: table-cell;
+	padding: 0.25em 0.75em 0.25em 0;
+	vertical-align: middle;
+	border-bottom: 1px solid var(--border-subtle);
+}
+
+.ehomeTable__header,
+.ehomeTable__header * {
+	white-space: nowrap;
+}
+
+.ehomeTable *:not(.ehomeTable__row, .ehomeTable__cell):has(.ehomeTable__row),
+.ehomeTable__row *:not(.ehomeTable__cell):has(.ehomeTable__cell) {
+	display: contents;
+}
+
+/* An entry in a cell keeps to the width of its input, without the column of the text beside it. */
+.ehomeTable__cell .ehomeDeviceItem__label,
+.ehomeTable__cell .ehomeDeviceItem__value {
+	flex: 0 1 auto;
+	min-width: 0;
+}
+
+/*
+ * The input of a cell is as wide as its value (a text field as wide as a few digits); the column takes the
+ * width of its widest input.
+ */
+.ehomeTable__cell .ehomeDeviceItem > * {
+	flex-shrink: 0;
+}
+
+.ehomeTable__cell .tl-form-field,
+.ehomeTable__cell .tl-form-field__input {
+	flex: none;
+	width: max-content;
+	min-width: 0;
+}
+
+.ehomeTable__cell input {
+	width: 7em;
+}

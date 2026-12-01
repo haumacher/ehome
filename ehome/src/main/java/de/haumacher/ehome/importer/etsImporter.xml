@@ -701,6 +701,8 @@
 											<mapping type="ehome.operational:Rename" xml-attribute="Text" attribute="text"/>
 											<mapping type="ehome.operational:Button" xml-attribute="Text" attribute="text"/>
 											<mapping type="ehome.operational:ProgramMessage" xml-attribute="Text" attribute="text"/>
+											<mapping type="ehome.operational:TableRow" xml-attribute="Text" attribute="text"/>
+											<mapping type="ehome.operational:TableColumn" xml-attribute="Text" attribute="text"/>
 										</mappings>
 									</translations>
 								</tag>
@@ -1923,6 +1925,16 @@
 																								<reference name="input" id-attribute="ParamRefId"/>
 																								<!-- The text parameter whose value fills {{0}} of the text (DeviceTexts). -->
 																								<reference name="textParameter" id-attribute="TextParameterRefId"/>
+																								<!--
+																									Laid out as a table of the rows and columns of its element Rows and Columns (haumacher/ehome #232);
+																									a block in a cell of the table of the block containing it.
+																								-->
+																								<property name="layout" xml-attribute="Layout">
+																									<format class="de.haumacher.ehome.etsImport.importer.format.TLEnumerationFormat"
+																										type="ehome.operational:BlockLayout"
+																									/>
+																								</property>
+																								<table-cell xml-attribute="Cell"/>
 
 																								<ref handler-id="channel-contents"/>
 																							</object>
@@ -1955,9 +1967,53 @@
 																							<!--
 																								Places the reference here: it becomes part of this structure element, or, if a structure element
 																								placed it before (ETS 6 places a reference in several cases of a switch), a shared placement here
-																								refers to it.
+																								refers to it. The place takes the cell of the table of its block (haumacher/ehome #232).
 																							-->
-																							<place-reference id-attribute="RefId"/>
+																							<place-reference id-attribute="RefId" cell-attribute="Cell"/>
+																						</tag>
+																						<!-- The rows and columns of a block laid out as a table (haumacher/ehome #232). -->
+																						<tag name="Rows">
+																							<dispatch>
+																								<tag name="Row">
+																									<object model-type="ehome.operational:TableRow" id-attribute="Id">
+																										<linking>
+																											<list-linking name="ehome.operational:ParameterGroup#rows"/>
+																										</linking>
+
+																										<property name="extId" xml-attribute="Id"/>
+																										<property name="name" xml-attribute="Name"/>
+																										<group id="table-row-texts">
+																											<set-translation name="text" xml-attribute="Text" language-var="language" default-language="en" fill-fallback="true"/>
+																										</group>
+																										<!-- The text parameter whose value fills {{0}} of the header (DeviceTexts). -->
+																										<reference name="textParameter" id-attribute="TextParameterRefId"/>
+																										<property name="collapseIfEmpty" xml-attribute="CollapseIfEmpty" format="de.haumacher.ehome.etsImport.importer.format.XmlBooleanFormat"/>
+
+																										<dispatch/>
+																									</object>
+																								</tag>
+																							</dispatch>
+																						</tag>
+																						<tag name="Columns">
+																							<dispatch>
+																								<tag name="Column">
+																									<object model-type="ehome.operational:TableColumn" id-attribute="Id">
+																										<linking>
+																											<list-linking name="ehome.operational:ParameterGroup#columns"/>
+																										</linking>
+
+																										<property name="extId" xml-attribute="Id"/>
+																										<property name="name" xml-attribute="Name"/>
+																										<group id="table-column-texts">
+																											<set-translation name="text" xml-attribute="Text" language-var="language" default-language="en" fill-fallback="true"/>
+																										</group>
+																										<property name="width" xml-attribute="Width"/>
+																										<property name="collapseIfEmpty" xml-attribute="CollapseIfEmpty" format="de.haumacher.ehome.etsImport.importer.format.XmlBooleanFormat"/>
+
+																										<dispatch/>
+																									</object>
+																								</tag>
+																							</dispatch>
 																						</tag>
 																						<tag name="ComObjectRefRef">
 																							<place-reference id-attribute="RefId"/>
@@ -2063,6 +2119,8 @@
 																<assign argument-var="this" property="assignsRead" value="p -> true"/>
 																<!-- Its buttons are read (also where it has none): an import of its file does not complete it (haumacher/ehome #158). -->
 																<assign argument-var="this" property="buttonsRead" value="p -> true"/>
+																<!-- Its table layouts are read (also where it has none): an import of its file does not complete it (haumacher/ehome #232). -->
+																<assign argument-var="this" property="layoutsRead" value="p -> true"/>
 																<!-- Its requirements of ETS are read (also where it has none): an import of its file does not complete it (haumacher/ehome #159). -->
 																<assign argument-var="this" property="requirementsRead" value="p -> true"/>
 																<!-- The program is read: the languages of its texts are recorded, the held-back warnings about the values of its parameters decided, its load procedures and messages marked as read in the current revision (Program#LOAD_PROCEDURES_REVISION: an import of its file does not complete them, haumacher/ehome #230, #231, #234). -->
@@ -2111,6 +2169,12 @@
 																			</tag>
 																			<tag name="Button" id-attribute="Id">
 																				<ref handler-id="button-texts"/>
+																			</tag>
+																			<tag name="Row" id-attribute="Id">
+																				<ref handler-id="table-row-texts"/>
+																			</tag>
+																			<tag name="Column" id-attribute="Id">
+																				<ref handler-id="table-column-texts"/>
 																			</tag>
 																			<tag name="Message" id-attribute="Id">
 																				<ref handler-id="message-texts"/>

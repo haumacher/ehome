@@ -17,6 +17,7 @@ import static de.haumacher.ehome.exporter.Values.objectSize;
 import static de.haumacher.ehome.exporter.Values.ref;
 import static de.haumacher.ehome.exporter.Values.sorted;
 import static de.haumacher.ehome.exporter.Values.string;
+import static de.haumacher.ehome.exporter.Values.trueOnly;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -474,7 +475,10 @@ final class ProgramExport {
 						.attr("Name", string(option, "name"))
 						.attr("Text", _texts.text(option, "description", "Text"))
 						.attr("Access", classifier(option, "access"))
-						.attr("ParamRefId", extId(ref(option, "input")));
+						.attr("ParamRefId", extId(ref(option, "input")))
+						.attr("Layout", classifier(option, "layout"))
+						.attr("Cell", cell(option));
+					writeLayout(out, option);
 					writeContents(out, list(option, "contents"));
 					out.close();
 				}
@@ -490,7 +494,7 @@ final class ProgramExport {
 					out.close();
 				}
 				case "ehome.operational:ParameterView" ->
-					out.open("ParameterRefRef").attr("RefId", extId(option)).close();
+					out.open("ParameterRefRef").attr("RefId", extId(option)).attr("Cell", cell(option)).close();
 				case "ehome.operational:Interface" ->
 					out.open("ComObjectRefRef").attr("RefId", extId(option)).close();
 				case "ehome.operational:SharedPlacement" -> {
@@ -499,6 +503,7 @@ final class ProgramExport {
 					if (placed != null) {
 						out.open(isA(placed, "ehome.operational:Interface") ? "ComObjectRefRef" : "ParameterRefRef")
 							.attr("RefId", extId(placed))
+							.attr("Cell", cell(option))
 							.close();
 					}
 				}
@@ -526,6 +531,52 @@ final class ProgramExport {
 				}
 			}
 		}
+	}
+
+	/**
+	 * The rows and columns of a block laid out as a table (haumacher/ehome #232), as ETS 5 and 6 write them: schema
+	 * 11 has no place for them, and left out, a program read back from the export would list the cells of its tables
+	 * one below the other without their headers.
+	 */
+	private void writeLayout(XmlOut out, TLObject block) throws XMLStreamException {
+		List<TLObject> rows = list(block, "rows");
+		if (!rows.isEmpty()) {
+			out.open("Rows");
+			for (TLObject row : rows) {
+				out.open("Row")
+					.attr("Id", extId(row))
+					.attr("Name", string(row, "name"))
+					.attr("Text", _texts.text(row, "text", "Text"))
+					.attr("TextParameterRefId", extId(ref(row, "textParameter")))
+					.attr("CollapseIfEmpty", trueOnly(row, "collapseIfEmpty", "true"))
+					.close();
+			}
+			out.close();
+		}
+		List<TLObject> columns = list(block, "columns");
+		if (!columns.isEmpty()) {
+			out.open("Columns");
+			for (TLObject column : columns) {
+				out.open("Column")
+					.attr("Id", extId(column))
+					.attr("Name", string(column, "name"))
+					.attr("Text", _texts.text(column, "text", "Text"))
+					.attr("Width", string(column, "width"))
+					.attr("CollapseIfEmpty", trueOnly(column, "collapseIfEmpty", "true"))
+					.close();
+			}
+			out.close();
+		}
+	}
+
+	/**
+	 * The cell of a place in the table of its block as ETS writes it (<code>row,column</code>), <code>null</code>
+	 * for none.
+	 */
+	private static String cell(TLObject place) {
+		String row = number(place, "cellRow");
+		String column = number(place, "cellColumn");
+		return row == null || column == null ? null : row + "," + column;
 	}
 
 	private static boolean isA(TLObject obj, String typeName) {

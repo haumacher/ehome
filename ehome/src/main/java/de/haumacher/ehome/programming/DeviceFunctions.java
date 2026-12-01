@@ -67,8 +67,16 @@ public class DeviceFunctions extends GenericMethod {
 		devicePages(2, true),
 		/** <code>deviceParentPage(device, page)</code>: {@link DeviceConfiguration#getParentPage(Object)}. */
 		deviceParentPage(2, true),
-		/** <code>deviceItems(device, page)</code>: {@link DeviceConfiguration#getItems(Object)}. */
+		/**
+		 * <code>deviceItems(device, page)</code>: {@link DeviceConfiguration#getItems(Object)}; of a page laid out as
+		 * a table, those outside the table ({@link DeviceConfiguration.PageTable#outside()}).
+		 */
 		deviceItems(2, true),
+		/**
+		 * <code>deviceTable(device, page)</code>: the table the page is laid out as, {@link DeviceTable#of(TLObject,
+		 * Object)}; nothing for a page without one.
+		 */
+		deviceTable(2, true),
 		/** <code>deviceText(device, part)</code>: {@link DeviceTexts#label(TLObject, Object)}. */
 		deviceText(2, true),
 		/**
@@ -202,8 +210,13 @@ public class DeviceFunctions extends GenericMethod {
 				return new DeviceConfiguration(device).getPages(arguments[1]);
 			case deviceParentPage:
 				return new DeviceConfiguration(device).getParentPage(arguments[1]);
-			case deviceItems:
-				return new DeviceConfiguration(device).getItems(arguments[1]);
+			case deviceItems: {
+				DeviceConfiguration configuration = new DeviceConfiguration(device);
+				DeviceConfiguration.PageTable table = configuration.getTable(arguments[1]);
+				return table != null ? table.outside() : configuration.getItems(arguments[1]);
+			}
+			case deviceTable:
+				return DeviceTable.of(device, arguments[1]);
 			case deviceText:
 				return arguments[1] == null ? null : DeviceTexts.label(device, arguments[1]);
 			case deviceCalculationHint:
