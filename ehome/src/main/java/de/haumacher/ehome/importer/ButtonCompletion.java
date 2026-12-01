@@ -45,9 +45,9 @@ import de.haumacher.ehome.model.operational.Switch;
  * repeat), as {@link AssignCompletion} does for the assignments: a case is the case of the same position
  * in the switch of the same position in its container, which the walk checks against the file by the
  * IDs of the blocks and channels and the placements of the parameters on the way. A button whose ID the
- * program has already is left as it is, so the completion adds each button once. Elements of the file
- * without a structure element (<code>ParameterSeparator</code>) do not count, a rename or an assignment
- * of the file counts where the database has it; <code>Module</code> and <code>Repeat</code> count only if
+ * program has already is left as it is, so the completion adds each button once. A rename, an assignment or a
+ * separator (haumacher/ehome #239) of the file counts where the database has it; <code>Module</code> and
+ * <code>Repeat</code> count only if
  * the program's modules were read. If the two do not fit, nothing is added
  * ({@link ModuleCompletion.Mismatch}).
  * </p>
@@ -69,6 +69,11 @@ final class ButtonCompletion {
 	private static final String BLOCK_RENAME = "ParameterBlockRename";
 
 	private static final String ASSIGN = "Assign";
+
+	/** The element of a separator of the parameter dialog (haumacher/ehome #239), a {@link #SEPARATOR} in the model. */
+	static final String PARAMETER_SEPARATOR = "ParameterSeparator";
+
+	private static final String SEPARATOR = "Separator";
 
 	private static final String TEXT = "Text";
 
@@ -156,14 +161,14 @@ final class ButtonCompletion {
 				}
 				continue;
 			}
-			if (RENAME.equals(name) || BLOCK_RENAME.equals(name) || ASSIGN.equals(name)) {
+			if (countsWherePresent(name)) {
 				// Counts where the database has it at this place.
-				if (index < contents.size() && is(contents.get(index), ASSIGN.equals(name) ? ASSIGN : RENAME)) {
+				if (index < contents.size() && isPresent(contents.get(index), name)) {
 					index++;
 				}
 				continue;
 			}
-			String type = typeOf(name);
+			String type = typeOf(name, _modules);
 			if (type == null) {
 				// Creates no structure element.
 				continue;
@@ -204,10 +209,35 @@ final class ButtonCompletion {
 	}
 
 	/**
+	 * Whether an element of the file of the given name counts in a walk of the structure only where the database
+	 * has its structure element at this place: a rename, an assignment, a separator.
+	 */
+	static boolean countsWherePresent(String name) {
+		return RENAME.equals(name) || BLOCK_RENAME.equals(name) || ASSIGN.equals(name) || PARAMETER_SEPARATOR.equals(name);
+	}
+
+	/**
+	 * Whether the given structure element of the database is the one the element of the file of the given name
+	 * (see {@link #countsWherePresent(String)}) creates.
+	 */
+	static boolean isPresent(TLObject option, String name) {
+		if (ASSIGN.equals(name)) {
+			return is(option, ASSIGN);
+		}
+		if (PARAMETER_SEPARATOR.equals(name)) {
+			return is(option, SEPARATOR);
+		}
+		return is(option, RENAME);
+	}
+
+	/**
 	 * The type of the structure element the element of the given name creates, <code>null</code> for
 	 * none (or one the walk does not count).
+	 *
+	 * @param modules
+	 *        Whether the modules of the program were read: <code>Module</code> and <code>Repeat</code> count.
 	 */
-	private String typeOf(String name) {
+	static String typeOf(String name, boolean modules) {
 		switch (name) {
 			case "ParameterBlock":
 				return "ParameterGroup";
@@ -221,19 +251,19 @@ final class ButtonCompletion {
 			case "ComObjectRefRef":
 				return "";
 			case "Module":
-				return _modules ? "ModulePlacement" : null;
+				return modules ? "ModulePlacement" : null;
 			case "Repeat":
-				return _modules ? "Repeat" : null;
+				return modules ? "Repeat" : null;
 			default:
 				return null;
 		}
 	}
 
 	/**
-	 * The first position from the given one whose element the walk counts (no rename, assignment or
-	 * button).
+	 * The first position from the given one whose element the walk counts (no rename, assignment,
+	 * button or separator).
 	 */
-	private static int skipUncounted(List<TLObject> contents, int index) {
+	static int skipUncounted(List<TLObject> contents, int index) {
 		int result = index;
 		while (result < contents.size() && isUncounted(contents.get(result))) {
 			result++;
@@ -242,10 +272,13 @@ final class ButtonCompletion {
 	}
 
 	private static boolean isUncounted(TLObject option) {
-		return is(option, RENAME) || is(option, ASSIGN) || is(option, BUTTON);
+		return is(option, RENAME) || is(option, ASSIGN) || is(option, BUTTON) || is(option, SEPARATOR);
 	}
 
-	private static boolean is(TLObject option, String type) {
+	/**
+	 * Whether the given structure element is of the type of the given local name in <code>ehome.operational</code>.
+	 */
+	static boolean is(TLObject option, String type) {
 		return (TYPE_PREFIX + type).equals(TLModelUtil.qualifiedName(option.tType()));
 	}
 
@@ -325,7 +358,10 @@ final class ButtonCompletion {
 		return result.isEmpty() ? null : result;
 	}
 
-	private static void expect(TLObject option, String type, String id) throws ModuleCompletion.Mismatch {
+	/**
+	 * Checks that the given structure element is of the given type and has the given ID (none: any).
+	 */
+	static void expect(TLObject option, String type, String id) throws ModuleCompletion.Mismatch {
 		if (!is(option, type)) {
 			throw new ModuleCompletion.Mismatch(
 				"Expected " + type + ", found " + TLModelUtil.qualifiedName(option.tType()) + ".");
@@ -335,7 +371,10 @@ final class ButtonCompletion {
 		}
 	}
 
-	private static void expectPlaced(TLObject option, String refId) throws ModuleCompletion.Mismatch {
+	/**
+	 * Checks that the given structure element places the reference with the given ID.
+	 */
+	static void expectPlaced(TLObject option, String refId) throws ModuleCompletion.Mismatch {
 		TLObject placed = option;
 		if (is(option, "SharedPlacement")) {
 			placed = ((SharedPlacement) option).getPlaced();

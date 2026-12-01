@@ -18,6 +18,7 @@ import com.top_logic.util.Resources;
 
 import de.haumacher.ehome.calculation.DeviceCalculations;
 import de.haumacher.ehome.model.operational.Interface;
+import de.haumacher.ehome.model.operational.ParameterGroup;
 import de.haumacher.ehome.model.operational.ParameterView;
 
 /**
@@ -79,6 +80,11 @@ public class DeviceFunctions extends GenericMethod {
 		deviceTable(2, true),
 		/** <code>deviceText(device, part)</code>: {@link DeviceTexts#label(TLObject, Object)}. */
 		deviceText(2, true),
+		/**
+		 * <code>deviceHeading(device, block)</code>: the heading of a block shown within its page,
+		 * {@link DeviceTexts#heading(TLObject, ParameterGroup)}.
+		 */
+		deviceHeading(2, true),
 		/**
 		 * <code>deviceCalculationHint(device, view)</code>:
 		 * {@link de.haumacher.ehome.calculation.DeviceCalculations#hint(TLObject, ParameterView)}.
@@ -219,6 +225,8 @@ public class DeviceFunctions extends GenericMethod {
 				return DeviceTable.of(device, arguments[1]);
 			case deviceText:
 				return arguments[1] == null ? null : DeviceTexts.label(device, arguments[1]);
+			case deviceHeading:
+				return arguments[1] instanceof ParameterGroup block ? DeviceTexts.heading(device, block) : null;
 			case deviceCalculationHint:
 				return arguments[1] instanceof ParameterView view ? DeviceCalculations.hint(device, view) : null;
 			case deviceSelectedCases:

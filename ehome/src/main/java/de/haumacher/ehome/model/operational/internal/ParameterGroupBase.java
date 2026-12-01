@@ -88,6 +88,15 @@ public interface ParameterGroupBase extends de.haumacher.ehome.model.operational
 	String ICON_ATTR = "icon";
 
 	/**
+	 * Part <code>inline</code> of <code>ParameterGroup</code>
+	 * 
+	 * <p>
+	 * Declared as <code>tl.core:Boolean</code> in configuration.
+	 * </p>
+	 */
+	String INLINE_ATTR = "inline";
+
+	/**
 	 * Part <code>input</code> of <code>ParameterGroup</code>
 	 * 
 	 * <p>
@@ -255,6 +264,20 @@ public interface ParameterGroupBase extends de.haumacher.ehome.model.operational
 	 */
 	default void setIcon(String newValue) {
 		tUpdateByName(ICON_ATTR, newValue);
+	}
+
+	/**
+	 * Getter for part {@link #INLINE_ATTR}.
+	 */
+	default boolean getInline() {
+		return (Boolean) tValueByName(INLINE_ATTR);
+	}
+
+	/**
+	 * Setter for part {@link #INLINE_ATTR}.
+	 */
+	default void setInline(boolean newValue) {
+		tUpdateByName(INLINE_ATTR, newValue);
 	}
 
 	/**

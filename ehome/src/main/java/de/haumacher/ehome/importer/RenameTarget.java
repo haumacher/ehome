@@ -18,12 +18,11 @@ import com.top_logic.xio.importer.handlers.AbstractReferenceImport;
 import de.haumacher.ehome.model.operational.Rename;
 
 /**
- * Imports the target of a rename of an application program (ETS: <code>Rename@RefId</code>, the block
- * or channel getting another title, haumacher/ehome #122).
+ * Imports the target of a rename of an application program (ETS: <code>Rename@RefId</code>, the block,
+ * channel or separator getting another title, haumacher/ehome #122; a separator, <code>…_PS-31</code> in
+ * Theben's database, since #239).
  *
  * <p>
- * ETS renames separators of the parameter dialog as well (<code>ParameterSeparator</code>, ID
- * <code>…_PS-31</code>), which E-Home does not import (<code>doc/knx/schema-coverage.md</code>, gap 7).
  * A rename whose target the program does not hold in E-Home is left out of the program with a
  * warning naming the rename and its target (haumacher/ehome #160); the program is imported
  * without it.

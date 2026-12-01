@@ -187,6 +187,15 @@ public interface ProgramBase extends de.haumacher.ehome.model.operational.Config
 	String LANGUAGES_ATTR = "languages";
 
 	/**
+	 * Part <code>layoutRevision</code> of <code>Program</code>
+	 * 
+	 * <p>
+	 * Declared as <code>tl.core:Integer</code> in configuration.
+	 * </p>
+	 */
+	String LAYOUT_REVISION_ATTR = "layoutRevision";
+
+	/**
 	 * Part <code>layoutsRead</code> of <code>Program</code>
 	 * 
 	 * <p>
@@ -879,6 +888,20 @@ public interface ProgramBase extends de.haumacher.ehome.model.operational.Config
 	 */
 	default void setLanguages(String newValue) {
 		tUpdateByName(LANGUAGES_ATTR, newValue);
+	}
+
+	/**
+	 * Getter for part {@link #LAYOUT_REVISION_ATTR}.
+	 */
+	default Integer getLayoutRevision() {
+		return (Integer) tValueByName(LAYOUT_REVISION_ATTR);
+	}
+
+	/**
+	 * Setter for part {@link #LAYOUT_REVISION_ATTR}.
+	 */
+	default void setLayoutRevision(Integer newValue) {
+		tUpdateByName(LAYOUT_REVISION_ATTR, newValue);
 	}
 
 	/**

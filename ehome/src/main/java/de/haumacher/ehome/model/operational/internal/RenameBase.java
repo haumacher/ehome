@@ -28,7 +28,7 @@ public interface RenameBase extends de.haumacher.ehome.model.operational.Option,
 	 * Part <code>target</code> of <code>Rename</code>
 	 * 
 	 * <p>
-	 * Declared as <code>ehome.operational:ConfigFragment</code> in configuration.
+	 * Declared as <code>ehome.operational:Renamable</code> in configuration.
 	 * </p>
 	 */
 	String TARGET_ATTR = "target";
@@ -57,14 +57,14 @@ public interface RenameBase extends de.haumacher.ehome.model.operational.Option,
 	/**
 	 * Getter for part {@link #TARGET_ATTR}.
 	 */
-	default de.haumacher.ehome.model.operational.ConfigFragment getTarget() {
-		return (de.haumacher.ehome.model.operational.ConfigFragment) tValueByName(TARGET_ATTR);
+	default de.haumacher.ehome.model.operational.Renamable getTarget() {
+		return (de.haumacher.ehome.model.operational.Renamable) tValueByName(TARGET_ATTR);
 	}
 
 	/**
 	 * Setter for part {@link #TARGET_ATTR}.
 	 */
-	default void setTarget(de.haumacher.ehome.model.operational.ConfigFragment newValue) {
+	default void setTarget(de.haumacher.ehome.model.operational.Renamable newValue) {
 		tUpdateByName(TARGET_ATTR, newValue);
 	}
 

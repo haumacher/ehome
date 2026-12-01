@@ -13,11 +13,12 @@ import com.top_logic.util.Resources;
 import de.haumacher.ehome.knx.FillTextParameter;
 import de.haumacher.ehome.model.operational.Button;
 import de.haumacher.ehome.model.operational.Channel;
-import de.haumacher.ehome.model.operational.ConfigFragment;
 import de.haumacher.ehome.model.operational.Interface;
 import de.haumacher.ehome.model.operational.ParameterGroup;
 import de.haumacher.ehome.model.operational.ParameterView;
 import de.haumacher.ehome.model.operational.Program;
+import de.haumacher.ehome.model.operational.Renamable;
+import de.haumacher.ehome.model.operational.Separator;
 import de.haumacher.ehome.model.operational.TableColumn;
 import de.haumacher.ehome.model.operational.TableRow;
 import de.haumacher.ehome.model.physical.ChannelInstance;
@@ -64,12 +65,39 @@ public final class DeviceTexts {
 		if (part instanceof ParameterView view) {
 			return fill(device, view.getTitle(), null);
 		}
+		if (part instanceof Separator separator) {
+			// The text of a separator of the parameter dialog (haumacher/ehome #239), renamed where a rename is in
+			// effect; nothing for an empty one.
+			String title = renamed(device, separator);
+			if (title != null) {
+				return title;
+			}
+			ResKey text = separator.getText();
+			return text == null ? "" : Resources.getInstance().getString(text);
+		}
 		if (part instanceof Button button) {
 			// The text on a button of the parameter dialog (haumacher/ehome #158).
 			ResKey text = button.getText();
 			return text == null ? button.getExtId() : Resources.getInstance().getString(text);
 		}
 		return MetaLabelProvider.INSTANCE.getLabel(part);
+	}
+
+	/**
+	 * The heading of a block shown within the page containing it (haumacher/ehome #239): the title a rename in effect
+	 * gives it, else its own text, with <code>{{0}}</code> filled; <code>null</code> for a block without a text (its
+	 * name is no heading, and its title parameter stands among its items).
+	 */
+	public static String heading(TLObject device, ParameterGroup block) {
+		String title = renamed(device, block);
+		if (title == null) {
+			ResKey text = block.getDescription();
+			title = text == null ? null : Resources.getInstance().getString(text);
+		}
+		if (title == null || title.isBlank()) {
+			return null;
+		}
+		return fill(device, title, block.getTextParameter());
 	}
 
 	/**
@@ -106,10 +134,10 @@ public final class DeviceTexts {
 	}
 
 	/**
-	 * The title a rename in effect gives the given block or channel in the device (haumacher/ehome
-	 * #122), <code>null</code> if none does.
+	 * The title a rename in effect gives the given block, channel or separator in the device (haumacher/ehome
+	 * #122, #239), <code>null</code> if none does.
 	 */
-	private static String renamed(TLObject device, ConfigFragment part) {
+	private static String renamed(TLObject device, Renamable part) {
 		if (device == null || ModuleParts.template(part).getRenames().isEmpty()) {
 			return null;
 		}

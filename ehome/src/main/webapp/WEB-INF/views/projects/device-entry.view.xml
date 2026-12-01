@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+	One item of a page of a device's configuration (projects/devices.view.xml), of a block shown within its page or
+	of a cell of a table (projects/device-table-cell.view.xml): a separator (projects/device-separator.view.xml), a
+	block shown within the page at its place (projects/device-block.view.xml, haumacher/ehome #239), else a
+	parameter, a communication object or a button (projects/device-item.view.xml).
+
+	"inCell" says whether the item stands in a cell of a table whose headers name it.
+-->
+<view>
+	<channels>
+		<channel name="device"/>
+		<channel name="item"/>
+		<channel name="inCell"/>
+	</channels>
+	<switch input="item">
+		<case test="$item.instanceOf(`ehome.operational:Separator`)">
+			<view-ref view="projects/device-separator.view.xml">
+				<bind
+					channel="device"
+					to="device"
+				/>
+				<bind
+					channel="separator"
+					to="item"
+				/>
+			</view-ref>
+		</case>
+		<case test="$item.instanceOf(`ehome.operational:ParameterGroup`)">
+			<view-ref view="projects/device-block.view.xml">
+				<bind
+					channel="device"
+					to="device"
+				/>
+				<bind
+					channel="block"
+					to="item"
+				/>
+			</view-ref>
+		</case>
+		<default>
+			<view-ref view="projects/device-item.view.xml">
+				<bind
+					channel="device"
+					to="device"
+				/>
+				<bind
+					channel="item"
+					to="item"
+				/>
+				<bind
+					channel="inCell"
+					to="inCell"
+				/>
+			</view-ref>
+		</default>
+	</switch>
+</view>

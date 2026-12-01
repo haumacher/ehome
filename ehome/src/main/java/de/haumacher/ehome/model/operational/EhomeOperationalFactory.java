@@ -1017,6 +1017,46 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	public static final String TABLE_BLOCK_LAYOUT_CLASSIFIER = BlockLayout.TABLE_CLASSIFIER;
 
 	/**
+	 * Name of the enumeration <code>SeparatorStyle</code> in module {@value #EHOME_OPERATIONAL_MODULE}.
+	 * 
+	 * @deprecated Use {@link SeparatorStyle#TYPE_NAME}.
+	 */
+	@Deprecated
+	public static final String SEPARATOR_STYLE_ENUM = SeparatorStyle.TYPE_NAME;
+
+	/**
+	 * Name of the classifier <code>Error</code> in enumeration <code>SeparatorStyle</code>.
+	 * 
+	 * @deprecated Use {@link SeparatorStyle#ERROR_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String ERROR_SEPARATOR_STYLE_CLASSIFIER = SeparatorStyle.ERROR_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>Headline</code> in enumeration <code>SeparatorStyle</code>.
+	 * 
+	 * @deprecated Use {@link SeparatorStyle#HEADLINE_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String HEADLINE_SEPARATOR_STYLE_CLASSIFIER = SeparatorStyle.HEADLINE_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>HorizontalRuler</code> in enumeration <code>SeparatorStyle</code>.
+	 * 
+	 * @deprecated Use {@link SeparatorStyle#HORIZONTAL_RULER_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String HORIZONTAL_RULER_SEPARATOR_STYLE_CLASSIFIER = SeparatorStyle.HORIZONTAL_RULER_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>Information</code> in enumeration <code>SeparatorStyle</code>.
+	 * 
+	 * @deprecated Use {@link SeparatorStyle#INFORMATION_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String INFORMATION_SEPARATOR_STYLE_CLASSIFIER = SeparatorStyle.INFORMATION_CLASSIFIER;
+
+	/**
 	 * Name of the enumeration <code>LoadStepKind</code> in module {@value #EHOME_OPERATIONAL_MODULE}.
 	 * 
 	 * @deprecated Use {@link LoadStepKind#TYPE_NAME}.
@@ -1388,6 +1428,20 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup {@link Renamable} type.
+	 */
+	public static com.top_logic.model.TLClass getRenamableType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_OPERATIONAL_MODULE).getType(Renamable.RENAMABLE_TYPE);
+	}
+
+	/**
+	 * Lookup {@link Renamable#RENAMES_ATTR} of {@link Renamable}.
+	 */
+	public static com.top_logic.model.TLReference getRenamesRenamableAttr() {
+		return (com.top_logic.model.TLReference) getRenamableType().getPart(Renamable.RENAMES_ATTR);
+	}
+
+	/**
 	 * Lookup {@link ConfigFragment} type.
 	 */
 	public static com.top_logic.model.TLClass getConfigFragmentType() {
@@ -1399,13 +1453,6 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	public static com.top_logic.model.TLReference getContentsConfigFragmentAttr() {
 		return (com.top_logic.model.TLReference) getConfigFragmentType().getPart(ConfigFragment.CONTENTS_ATTR);
-	}
-
-	/**
-	 * Lookup {@link ConfigFragment#RENAMES_ATTR} of {@link ConfigFragment}.
-	 */
-	public static com.top_logic.model.TLReference getRenamesConfigFragmentAttr() {
-		return (com.top_logic.model.TLReference) getConfigFragmentType().getPart(ConfigFragment.RENAMES_ATTR);
 	}
 
 	/**
@@ -1560,6 +1607,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	public static com.top_logic.model.TLProperty getIconParameterGroupAttr() {
 		return (com.top_logic.model.TLProperty) getParameterGroupType().getPart(ParameterGroup.ICON_ATTR);
+	}
+
+	/**
+	 * Lookup {@link ParameterGroup#INLINE_ATTR} of {@link ParameterGroup}.
+	 */
+	public static com.top_logic.model.TLProperty getInlineParameterGroupAttr() {
+		return (com.top_logic.model.TLProperty) getParameterGroupType().getPart(ParameterGroup.INLINE_ATTR);
 	}
 
 	/**
@@ -2753,6 +2807,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup {@link Program#LAYOUT_REVISION_ATTR} of {@link Program}.
+	 */
+	public static com.top_logic.model.TLProperty getLayoutRevisionProgramAttr() {
+		return (com.top_logic.model.TLProperty) getProgramType().getPart(Program.LAYOUT_REVISION_ATTR);
+	}
+
+	/**
 	 * Lookup {@link Program#LAYOUTS_READ_ATTR} of {@link Program}.
 	 */
 	public static com.top_logic.model.TLProperty getLayoutsReadProgramAttr() {
@@ -3317,6 +3378,48 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	public static com.top_logic.model.TLProperty getTextRenameAttr() {
 		return (com.top_logic.model.TLProperty) getRenameType().getPart(Rename.TEXT_ATTR);
+	}
+
+	/**
+	 * Lookup {@link Separator} type.
+	 */
+	public static com.top_logic.model.TLClass getSeparatorType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_OPERATIONAL_MODULE).getType(Separator.SEPARATOR_TYPE);
+	}
+
+	/**
+	 * Lookup {@link Separator#ACCESS_ATTR} of {@link Separator}.
+	 */
+	public static com.top_logic.model.TLReference getAccessSeparatorAttr() {
+		return (com.top_logic.model.TLReference) getSeparatorType().getPart(Separator.ACCESS_ATTR);
+	}
+
+	/**
+	 * Lookup {@link Separator#DISPLAY_NAME_ATTR} of {@link Separator}.
+	 */
+	public static com.top_logic.model.TLProperty getDisplayNameSeparatorAttr() {
+		return (com.top_logic.model.TLProperty) getSeparatorType().getPart(Separator.DISPLAY_NAME_ATTR);
+	}
+
+	/**
+	 * Lookup {@link Separator#NAME_ATTR} of {@link Separator}.
+	 */
+	public static com.top_logic.model.TLProperty getNameSeparatorAttr() {
+		return (com.top_logic.model.TLProperty) getSeparatorType().getPart(Separator.NAME_ATTR);
+	}
+
+	/**
+	 * Lookup {@link Separator#STYLE_ATTR} of {@link Separator}.
+	 */
+	public static com.top_logic.model.TLReference getStyleSeparatorAttr() {
+		return (com.top_logic.model.TLReference) getSeparatorType().getPart(Separator.STYLE_ATTR);
+	}
+
+	/**
+	 * Lookup {@link Separator#TEXT_ATTR} of {@link Separator}.
+	 */
+	public static com.top_logic.model.TLProperty getTextSeparatorAttr() {
+		return (com.top_logic.model.TLProperty) getSeparatorType().getPart(Separator.TEXT_ATTR);
 	}
 
 	/**
@@ -5586,6 +5689,56 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup the enumeration <code>SeparatorStyle</code>.
+	 * 
+	 * @deprecated Use {@link SeparatorStyle#type()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLEnumeration getSeparatorStyleEnum() {
+		return SeparatorStyle.type();
+	}
+
+	/**
+	 * Lookup classifier <code>Error</code> of enumeration <code>SeparatorStyle</code>.
+	 * 
+	 * @deprecated Use {@link SeparatorStyle#errorClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getErrorSeparatorStyleClassifier() {
+		return SeparatorStyle.errorClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>Headline</code> of enumeration <code>SeparatorStyle</code>.
+	 * 
+	 * @deprecated Use {@link SeparatorStyle#headlineClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getHeadlineSeparatorStyleClassifier() {
+		return SeparatorStyle.headlineClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>HorizontalRuler</code> of enumeration <code>SeparatorStyle</code>.
+	 * 
+	 * @deprecated Use {@link SeparatorStyle#horizontalRulerClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getHorizontalRulerSeparatorStyleClassifier() {
+		return SeparatorStyle.horizontalRulerClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>Information</code> of enumeration <code>SeparatorStyle</code>.
+	 * 
+	 * @deprecated Use {@link SeparatorStyle#informationClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getInformationSeparatorStyleClassifier() {
+		return SeparatorStyle.informationClassifier();
+	}
+
+	/**
 	 * Lookup the enumeration <code>LoadStepKind</code>.
 	 * 
 	 * @deprecated Use {@link LoadStepKind#type()}.
@@ -5974,6 +6127,14 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	@Deprecated
 	public static final String KO_NAME_RELATIVE_SEGMENT = de.haumacher.ehome.model.operational.internal.RelativeSegmentBase.TABLE_NAME;
+
+	/**
+	 * Name of type <code>Renamable</code> in module {@link #EHOME_OPERATIONAL_MODULE}.
+	 * 
+	 * @deprecated Use {@link Renamable#RENAMABLE_TYPE}.
+	 */
+	@Deprecated
+	public static final String RENAMABLE_NODE = Renamable.RENAMABLE_TYPE;
 
 	/**
 	 * Name of type <code>ConfigFragment</code> in module {@link #EHOME_OPERATIONAL_MODULE}.
@@ -6566,6 +6727,22 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	@Deprecated
 	public static final String KO_NAME_RENAME = de.haumacher.ehome.model.operational.internal.RenameBase.TABLE_NAME;
+
+	/**
+	 * Name of type <code>Separator</code> in module {@link #EHOME_OPERATIONAL_MODULE}.
+	 * 
+	 * @deprecated Use {@link Separator#SEPARATOR_TYPE}.
+	 */
+	@Deprecated
+	public static final String SEPARATOR_NODE = Separator.SEPARATOR_TYPE;
+
+	/**
+	 * Storage table name of {@link #SEPARATOR_NODE} objects.
+	 * 
+	 * @deprecated Use {@link de.haumacher.ehome.model.operational.internal.SeparatorBase#TABLE_NAME}.
+	 */
+	@Deprecated
+	public static final String KO_NAME_SEPARATOR = de.haumacher.ehome.model.operational.internal.SeparatorBase.TABLE_NAME;
 
 	/**
 	 * Name of type <code>Button</code> in module {@link #EHOME_OPERATIONAL_MODULE}.
@@ -7395,6 +7572,20 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	public final Rename createRename() {
 		return createRename(null);
+	}
+
+	/**
+	 * Create an instance of {@link Separator} type.
+	 */
+	public final Separator createSeparator(com.top_logic.model.TLObject context) {
+		return (Separator) createObject(getSeparatorType(), context);
+	}
+
+	/**
+	 * Create an instance of {@link Separator} type.
+	 */
+	public final Separator createSeparator() {
+		return createSeparator(null);
 	}
 
 	/**

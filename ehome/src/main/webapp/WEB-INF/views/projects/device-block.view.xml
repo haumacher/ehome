@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+	A parameter block shown within the page containing it, at its place (ETS: Inline, or a block in a cell of a
+	table, haumacher/ehome #239; projects/device-entry.view.xml): its text as a heading where it has one, then its
+	items (projects/device-entry.view.xml), laid out as a table where the block is one
+	(projects/device-table.view.xml), its items without a cell above the table. A block within it is shown the same
+	way, a table in a cell of a table as a table in the cell.
+
+	"block" is the block, "device" the device.
+-->
+<view>
+	<channels>
+		<channel name="device"/>
+		<channel name="block"/>
+		<!-- The text of the block with {{0}} filled and renames applied (DeviceTexts#heading); nothing for a block without one. -->
+		<derived-channel name="heading"
+			expr="deviceHeading($device, $block)"
+			inputs="device, block"
+			observed-types="ehome.physical:ParameterSetting"
+		/>
+		<!-- The table the block is laid out as (DeviceTable), nothing for a block without one. -->
+		<derived-channel name="blockTable"
+			expr="deviceTable($device, $block)"
+			inputs="device, block"
+			observed-types="ehome.physical:ParameterSetting"
+		/>
+	</channels>
+	<stack
+		css-class="ehomeDeviceBlock"
+		gap="compact"
+	>
+		<visible-if
+			expr="$heading != null"
+			input="heading"
+		>
+			<text
+				input="heading"
+				variant="body-strong"
+			/>
+		</visible-if>
+		<!-- The items of the block; of a block laid out as a table those outside the table. -->
+		<object-list
+			element-channel="entry"
+			gap="compact"
+			inputs="device, block"
+			items="deviceItems($device, $block)"
+			observed-types="ehome.physical:ParameterSetting"
+		>
+			<item>
+				<view-ref view="projects/device-entry.view.xml">
+					<bind
+						channel="device"
+						to="device"
+					/>
+					<bind
+						channel="item"
+						to="entry"
+					/>
+				</view-ref>
+			</item>
+		</object-list>
+		<switch input="blockTable">
+			<case test="$blockTable != null">
+				<view-ref view="projects/device-table.view.xml">
+					<bind
+						channel="device"
+						to="device"
+					/>
+					<bind
+						channel="table"
+						to="blockTable"
+					/>
+				</view-ref>
+			</case>
+		</switch>
+	</stack>
+</view>

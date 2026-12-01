@@ -42,7 +42,7 @@ final class ModuleCompletion {
 
 	/** The structure elements the plan does not count. */
 	private static final Set<String> SKIPPED =
-		Set.of(TYPE_PREFIX + "Rename", TYPE_PREFIX + "Assign", TYPE_PREFIX + "Button");
+		Set.of(TYPE_PREFIX + "Rename", TYPE_PREFIX + "Assign", TYPE_PREFIX + "Button", TYPE_PREFIX + "Separator");
 
 	/** The elements creating a structure element in the program or a case of a switch in it. */
 	private static final Set<String> TOP_LEVEL = Set.of("ParameterBlock", "ChannelIndependentBlock", "Channel", "choose");
@@ -120,10 +120,9 @@ final class ModuleCompletion {
 	}
 
 	private void walk(Element xml, TLObject fragment, boolean topLevel) throws Mismatch {
-		// A rename (haumacher/ehome #122), an assignment (#142) or a button (#158) is no structure element the
-		// plan places anything relative to.
-		List<TLObject> contents = list(((ConfigFragment) fragment).getContents()).stream()
-			.filter(option -> !SKIPPED.contains(TLModelUtil.qualifiedName(option.tType()))).toList();
+		// A rename (haumacher/ehome #122), an assignment (#142), a button (#158) or a separator (#239) is no
+		// structure element the plan checks; it counts for the position of a placement where the database has it.
+		List<TLObject> contents = list(((ConfigFragment) fragment).getContents());
 		Set<String> options = topLevel ? TOP_LEVEL : CHANNEL_LEVEL;
 		int index = 0;
 		for (Element child : ModuleScan.childElements(xml)) {
@@ -132,10 +131,18 @@ final class ModuleCompletion {
 				_targets.add(new Target(fragment, index, topLevel));
 				continue;
 			}
+			if (ButtonCompletion.countsWherePresent(name) || "Button".equals(name)) {
+				if (index < contents.size() && ("Button".equals(name) ? ButtonCompletion.is(contents.get(index), name)
+					: ButtonCompletion.isPresent(contents.get(index), name))) {
+					index++;
+				}
+				continue;
+			}
 			if (!options.contains(name)) {
 				// Creates no structure element.
 				continue;
 			}
+			index = skipped(contents, index);
 			if (index >= contents.size()) {
 				throw new Mismatch("Missing structure element for " + name + ".");
 			}
@@ -169,9 +176,20 @@ final class ModuleCompletion {
 					break;
 			}
 		}
-		if (index != contents.size()) {
+		if (skipped(contents, index) != contents.size()) {
 			throw new Mismatch("Further structure elements in the database.");
 		}
+	}
+
+	/**
+	 * The first position from the given one whose element the plan checks (see {@link #SKIPPED}).
+	 */
+	private static int skipped(List<TLObject> contents, int index) {
+		int result = index;
+		while (result < contents.size() && SKIPPED.contains(TLModelUtil.qualifiedName(contents.get(result).tType()))) {
+			result++;
+		}
+		return result;
 	}
 
 	private static void expect(TLObject option, String type, String id) throws Mismatch {

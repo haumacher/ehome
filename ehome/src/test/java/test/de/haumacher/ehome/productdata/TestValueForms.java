@@ -46,7 +46,7 @@ import de.haumacher.ehome.programming.ParameterEncoding;
  * the artificial product file <code>TestValueForms.knxprod</code> (made by
  * <code>src/test/fixtures/make-fixtures.py</code>): an enumeration entry whose value ETS writes as an
  * unsigned 32-bit number standing for a negative one (<code>4294967236</code> for -60 in 8 bits), and a
- * rename of a separator of the parameter dialog, which E-Home does not import.
+ * rename of a separator of the parameter dialog (imported since haumacher/ehome #239).
  *
  * <p>
  * The file holds its two programs before their hardware, so its import resolves the references of the
@@ -131,19 +131,19 @@ public class TestValueForms extends BasicTestCase {
 	}
 
 	/**
-	 * A rename of a separator of the parameter dialog (which E-Home does not import) is left out with
-	 * a warning naming it and its target; the rename of the block in the same case is imported.
+	 * A rename of a separator of the parameter dialog gives the separator another text (haumacher/ehome #239); the
+	 * rename of the block in the same case is imported as well, and the import warns of nothing. A rename of an
+	 * element the program does not hold would be left out with a warning naming it and its target.
 	 */
 	public void testRenameOfSeparator() throws Exception {
-		assertTrue(withExtId("ehome.operational:Rename", PROGRAM + "_PR-1").isEmpty());
+		TLObject separatorRename = byExtId("ehome.operational:Rename", PROGRAM + "_PR-1");
+		assertSame(byExtId("ehome.operational:Separator", PROGRAM + "_PS-1"), ((Rename) separatorRename).getTarget());
 		TLObject rename = byExtId("ehome.operational:Rename", PROGRAM + "_PR-2");
 		assertSame(byExtId("ehome.operational:ParameterGroup", PROGRAM + "_PB-1"), ((Rename) rename).getTarget());
 
-		assertEquals(List.of(Resources.getInstance().getString(
-			I18NConstants.WARN_RENAME_TARGET_NOT_IMPORTED__RENAME_TARGET.fill(PROGRAM + "_PR-1", PROGRAM + "_PS-1"))),
-			messages(_report));
-		assertEquals("The rename " + PROGRAM + "_PR-1 is left out: it names " + PROGRAM + "_PS-1, which E-Home does "
-			+ "not import (a separator of the parameter dialog, or an element the program does not hold).",
+		assertEquals(List.of(), messages(_report));
+		assertEquals("The rename " + PROGRAM + "_PR-1 is left out: it names " + PROGRAM + "_PS-1, an element the "
+			+ "program does not hold.",
 			Resources.getInstance(Locale.ENGLISH).getString(
 				I18NConstants.WARN_RENAME_TARGET_NOT_IMPORTED__RENAME_TARGET.fill(PROGRAM + "_PR-1", PROGRAM + "_PS-1")));
 	}

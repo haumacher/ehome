@@ -2,8 +2,9 @@
 
 <!--
 	A cell of a table of a device's configuration (projects/device-table.view.xml, haumacher/ehome #232): the
-	entries placed there by the cases taken, each with its input and hints (projects/device-item.view.xml);
-	empty where the device's values place nothing there.
+	entries placed there by the cases taken, each with its input and hints, separators and blocks with their own
+	tables (projects/device-entry.view.xml, haumacher/ehome #239); empty where the device's values place nothing
+	there.
 
 	"cell" is the dictionary of the cell with its "items". In a table (not a grid) the headers name the entries:
 	a parameter with an input shows no text of its own there.
@@ -30,7 +31,7 @@
 			items="$items"
 		>
 			<item>
-				<view-ref view="projects/device-item.view.xml">
+				<view-ref view="projects/device-entry.view.xml">
 					<bind
 						channel="device"
 						to="device"

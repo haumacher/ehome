@@ -80,7 +80,8 @@ public final class ProgramStructure {
 	 * A case belongs to a switch; a channel to the program or a case (a channel that depends on a
 	 * parameter); the channel independent part to the program; a parameter block to every element
 	 * but the program; a switch everywhere; a placed parameter or communication object to a block,
-	 * a channel, a case or the channel independent part.
+	 * a channel, a case or the channel independent part; a separator of the parameter dialog to a block or a case
+	 * (haumacher/ehome #239).
 	 * </p>
 	 */
 	public static boolean canContain(TLObject container, TLStructuredType type) {
@@ -105,6 +106,9 @@ public final class ProgramStructure {
 					|| isA(container, "ehome.operational:Channel")
 					|| isA(container, "ehome.operational:Case")
 					|| isA(container, "ehome.operational:ChannelIndependent");
+			case "ehome.operational:Separator":
+				return isA(container, "ehome.operational:ParameterGroup")
+					|| isA(container, "ehome.operational:Case");
 			default:
 				return false;
 		}

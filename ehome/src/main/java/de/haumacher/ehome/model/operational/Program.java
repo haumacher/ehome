@@ -30,6 +30,34 @@ public interface Program extends de.haumacher.ehome.model.operational.internal.P
 	int LOAD_PROCEDURES_REVISION = 4;
 
 	/**
+	 * The revision of the reading of the layout of the parameter dialog the import performs
+	 * ({@link #getLayoutRevision()}): 1 reads the table layouts of the blocks (ETS: <code>ParameterBlock@Layout</code>,
+	 * <code>Rows</code>, <code>Columns</code> and the <code>Cell</code> of a placement, haumacher/ehome #232), 2 the
+	 * separators with their cells and the blocks shown within their page (<code>ParameterSeparator</code>,
+	 * <code>ParameterBlock@Inline</code>, #239).
+	 *
+	 * <p>
+	 * A program read with an older revision is completed by the next import of its file, if the file has something a
+	 * newer revision reads (<code>de.haumacher.ehome.importer.LayoutCompletion</code>), otherwise it is marked as read
+	 * in the current revision.
+	 * </p>
+	 */
+	int LAYOUT_REVISION = 2;
+
+	/**
+	 * The {@link #getLayoutRevision() revision} the layout of the parameter dialog of the program was read with: the
+	 * revision recorded, else 1 for a program whose table layouts were read before revisions were recorded
+	 * ({@link #getLayoutsReadOrNull()}), else 0.
+	 */
+	default int layoutRevision() {
+		Integer revision = getLayoutRevision();
+		if (revision != null) {
+			return revision.intValue();
+		}
+		return Boolean.TRUE.equals(getLayoutsReadOrNull()) ? 1 : 0;
+	}
+
+	/**
 	 * The {@link #getLoadProceduresRead() revision} the load procedures and messages of the program were read
 	 * with, 0 if none (read before revisions were recorded).
 	 */

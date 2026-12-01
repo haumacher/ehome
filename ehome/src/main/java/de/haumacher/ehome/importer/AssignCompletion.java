@@ -37,8 +37,8 @@ import de.haumacher.ehome.model.operational.Switch;
  * The structure of the program in the database is the structure of the file without its
  * <code>Assign</code> elements: the completion walks both in parallel (the dynamic part of the program
  * and those of its module definitions) and inserts an assignment for each <code>Assign</code> at its
- * position among the structure elements of its container. Elements of the file without a structure
- * element (<code>ParameterSeparator</code>) and the renames (haumacher/ehome #122) on both sides do not
+ * position among the structure elements of its container. The separators (<code>ParameterSeparator</code>,
+ * haumacher/ehome #239), the renames (#122) and the buttons (#158) on both sides do not
  * count; <code>Module</code> and <code>Repeat</code> count only if the program's modules were read. The
  * parts with an ID are checked against the file; if the two do not fit, nothing is added
  * ({@link ModuleCompletion.Mismatch}).
@@ -197,7 +197,7 @@ final class AssignCompletion {
 
 	/**
 	 * The first position from the given one whose element the walk counts (no rename, no assignment, no
-	 * button).
+	 * button, no separator).
 	 */
 	private static int skipUncounted(List<TLObject> contents, int index) {
 		int result = index;
@@ -210,7 +210,7 @@ final class AssignCompletion {
 	private static boolean isUncounted(TLObject option) {
 		String type = TLModelUtil.qualifiedName(option.tType());
 		return (TYPE_PREFIX + "Rename").equals(type) || (TYPE_PREFIX + ASSIGN).equals(type)
-			|| (TYPE_PREFIX + "Button").equals(type);
+			|| (TYPE_PREFIX + "Button").equals(type) || (TYPE_PREFIX + "Separator").equals(type);
 	}
 
 	private int apply() throws ModuleCompletion.Mismatch {

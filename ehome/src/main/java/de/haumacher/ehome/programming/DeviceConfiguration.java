@@ -45,6 +45,7 @@ import de.haumacher.ehome.model.operational.PlacementArgument;
 import de.haumacher.ehome.model.operational.Program;
 import de.haumacher.ehome.model.operational.Rename;
 import de.haumacher.ehome.model.operational.Repeat;
+import de.haumacher.ehome.model.operational.Separator;
 import de.haumacher.ehome.model.operational.SharedPlacement;
 import de.haumacher.ehome.model.operational.Switch;
 import de.haumacher.ehome.model.operational.TableColumn;
@@ -85,6 +86,13 @@ import de.haumacher.ehome.modules.ModuleParts;
  * A block laid out as a table (haumacher/ehome #232) shows the items of its page in the cells of its rows and
  * columns ({@link #getTable(Object)}): an item is in the cell of its place on the page (the first place counts, as
  * for its position), so a cell whose places are in cases not taken is empty.
+ * </p>
+ *
+ * <p>
+ * Separators and embedded blocks (haumacher/ehome #239): a separator ({@link Separator}) is an item of its page at
+ * its place (in its cell); a block shown within its page ({@link ParameterGroup#isEmbedded()}: ETS'
+ * <code>Inline</code>, or a block in a cell of a table) is an item of the page containing it, at its place, with
+ * items (and a table) of its own, and no page of the tree: the pages in it belong to the page around it.
  * </p>
  *
  * <p>
@@ -360,7 +368,11 @@ public class DeviceConfiguration {
 	/** The inputs of the switches the walk is in, outermost first. */
 	private final List<ParameterView> _inputs = new ArrayList<>();
 
+	/** The page or embedded block containing a page or an embedded block in effect. */
 	private final Map<ConfigFragment, Object> _parents = new HashMap<>();
+
+	/** The blocks in effect shown within the page containing them (haumacher/ehome #239). */
+	private final Set<ConfigFragment> _embedded = new java.util.HashSet<>();
 
 	/** The titles of the renames in effect, by the block or channel they rename. */
 	private final Map<Object, ResKey> _renames = new HashMap<>();
@@ -478,6 +490,7 @@ public class DeviceConfiguration {
 		_cells.clear();
 		_inputs.clear();
 		_parents.clear();
+		_embedded.clear();
 		_renames.clear();
 	}
 
@@ -710,6 +723,10 @@ public class DeviceConfiguration {
 		} else if (option instanceof Button button) {
 			// A button of the parameter dialog at its place (haumacher/ehome #158).
 			items(page).addButton(button);
+		} else if (option instanceof Separator separator) {
+			// A separator of the parameter dialog at its place, in its cell (haumacher/ehome #239).
+			items(page).addElement(separator);
+			cell(page, separator, separator);
 		} else if (option instanceof ModulePlacement placement) {
 			place(placement, page);
 		} else if (option instanceof Repeat repeat) {
@@ -731,8 +748,15 @@ public class DeviceConfiguration {
 		} else if (option instanceof ConfigFragment fragment) {
 			Object inner = page;
 			if (isPage(fragment)) {
-				_pages.computeIfAbsent(page, x -> new LinkedHashSet<>()).add(fragment);
 				_parents.put(fragment, page);
+				if (fragment instanceof ParameterGroup group && ModuleParts.template(group).isEmbedded()) {
+					// Shown within the page containing it, at its place, in its cell (haumacher/ehome #239).
+					_embedded.add(fragment);
+					items(page).addElement(group);
+					cell(page, group, group);
+				} else {
+					_pages.computeIfAbsent(treePage(page), x -> new LinkedHashSet<>()).add(fragment);
+				}
 				inner = fragment;
 			}
 			if (option instanceof ParameterGroup && _structure.ref(option) instanceof ParameterView input) {
@@ -1053,10 +1077,30 @@ public class DeviceConfiguration {
 
 	/**
 	 * The page the given page is shown in: the device for a page at the top, <code>null</code> for
-	 * anything that is no page in effect.
+	 * anything that is no page in effect. For a block shown within its page, that page.
 	 */
 	public Object getParentPage(Object page) {
-		return _parents.get(page);
+		return treePage(_parents.get(page));
+	}
+
+	/**
+	 * The page of the tree the given page or embedded block is part of: the page itself, for an embedded block the
+	 * page containing it (haumacher/ehome #239).
+	 */
+	private Object treePage(Object page) {
+		Object result = page;
+		while (result != null && _embedded.contains(result)) {
+			result = _parents.get(result);
+		}
+		return result;
+	}
+
+	/**
+	 * Whether the given block is shown within the page containing it in this configuration (haumacher/ehome #239,
+	 * {@link ParameterGroup#isEmbedded()}), not as a page of its own.
+	 */
+	public boolean isEmbedded(Object block) {
+		return _embedded.contains(block);
 	}
 
 	/**
@@ -1067,15 +1111,17 @@ public class DeviceConfiguration {
 	}
 
 	/**
-	 * The parameters and communication objects shown on the given page, in the order ETS shows them
-	 * ({@link PageOrder}: the parameters by their display order, a communication object after the
-	 * parameter that brought it in), with the cases of its switches resolved (pages nested in it not
-	 * included). Parameters ETS does not show (access <code>None</code>) are left out.
+	 * The items shown on the given page, in the order ETS shows them ({@link PageOrder}: the parameters by
+	 * their display order, a communication object after the parameter that brought it in), with the cases of
+	 * its switches resolved (pages nested in it not included): parameters, communication objects, buttons,
+	 * separators and the blocks shown within the page (haumacher/ehome #239), each with its own items. Items ETS
+	 * does not show (access <code>None</code>) are left out.
 	 *
 	 * @param page
-	 *        The device for the top of the structure, otherwise a page of this configuration.
-	 * @return The {@link ParameterView}s, {@link Interface}s and {@link Button}s; empty for anything that
-	 *         is no page in effect.
+	 *        The device for the top of the structure, otherwise a page or an embedded block of this
+	 *        configuration.
+	 * @return The {@link ParameterView}s, {@link Interface}s, {@link Button}s, {@link Separator}s and embedded
+	 *         {@link ParameterGroup}s; empty for anything that is no page in effect.
 	 */
 	public List<Option> getItems(Object page) {
 		PageOrder items = _items.get(page);
@@ -1084,11 +1130,52 @@ public class DeviceConfiguration {
 		}
 		List<Option> result = new ArrayList<>();
 		for (Option item : items.getItems()) {
-			if (!(item instanceof ParameterView view) || !"None".equals(accessName(view))) {
+			if (isShownItem(item)) {
 				result.add(item);
 			}
 		}
 		return result;
+	}
+
+	private static boolean isShownItem(Option item) {
+		if (item instanceof ParameterView view) {
+			return !"None".equals(accessName(view));
+		}
+		if (item instanceof Separator separator) {
+			TLClassifier access = separator.getAccess();
+			return access == null || !"None".equals(access.getName());
+		}
+		if (item instanceof ParameterGroup block) {
+			return !"None".equals(accessName(block));
+		}
+		return true;
+	}
+
+	/**
+	 * The entries a person sets or reads on the given page: the parameters, communication objects and buttons of
+	 * {@link #getItems(Object)}, with those of the blocks shown within the page at the place of the block, without
+	 * the separators (haumacher/ehome #239).
+	 *
+	 * @param page
+	 *        The device for the top of the structure, otherwise a page of this configuration.
+	 */
+	public List<Option> getEntries(Object page) {
+		List<Option> result = new ArrayList<>();
+		entries(page, result);
+		return result;
+	}
+
+	private void entries(Object page, List<Option> result) {
+		for (Option item : getItems(page)) {
+			if (item instanceof Separator) {
+				continue;
+			}
+			if (item instanceof ParameterGroup block && _embedded.contains(block)) {
+				entries(block, result);
+				continue;
+			}
+			result.add(item);
+		}
 	}
 
 	/**
@@ -1151,8 +1238,8 @@ public class DeviceConfiguration {
 	}
 
 	/**
-	 * Whether the given placement is shown in this configuration: on a page in effect and not
-	 * hidden by its access.
+	 * Whether the given placement is shown in this configuration: on a page (or a block shown within one) in
+	 * effect and not hidden by its access.
 	 */
 	public boolean isShown(ParameterView view) {
 		for (Map.Entry<Object, PageOrder> entry : _items.entrySet()) {
@@ -1166,9 +1253,10 @@ public class DeviceConfiguration {
 	}
 
 	/**
-	 * The parameters and communication objects shown in this configuration with the page each is
-	 * shown on (the device for the top of the structure): the entries of a page in the order of
-	 * {@link #getItems(Object)}, then those of the pages below it in the order of the structure.
+	 * The parameters, communication objects and buttons shown in this configuration with the page each is
+	 * shown on (the device for the top of the structure; for an entry of a block shown within its page, that
+	 * page): the entries of a page in the order of {@link #getEntries(Object)}, then those of the pages below it
+	 * in the order of the structure.
 	 */
 	public Map<Option, Object> getShownItems() {
 		Map<Option, Object> result = new LinkedHashMap<>();
@@ -1177,7 +1265,7 @@ public class DeviceConfiguration {
 	}
 
 	private void collectShown(Object page, Map<Option, Object> result) {
-		for (Option item : getItems(page)) {
+		for (Option item : getEntries(page)) {
 			result.putIfAbsent(item, page);
 		}
 		for (ConfigFragment inner : getPages(page)) {

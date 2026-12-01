@@ -615,21 +615,52 @@ public class Importer {
 	}
 
 	/**
-	 * Adds the table layouts of the parameter blocks (<code>Layout</code>, <code>Rows</code>, <code>Columns</code>
-	 * and the <code>Cell</code> of a placement, haumacher/ehome #232) of the given program file to the known
-	 * programs an earlier import left without them (<code>layoutsRead</code> not set), see
-	 * {@link LayoutCompletion}; the programs this import created read them themselves. The buttons are completed
-	 * before, the layouts depend on the IDs of the blocks and the places of the references only.
+	 * Adds the parts of the layout of the parameter dialog of the given program file to the known programs an
+	 * earlier import read with an older {@link Program#LAYOUT_REVISION revision}: the table layouts of the
+	 * parameter blocks (<code>Layout</code>, <code>Rows</code>, <code>Columns</code> and the <code>Cell</code> of a
+	 * placement, haumacher/ehome #232), the separators and the blocks shown within their page
+	 * (<code>ParameterSeparator</code>, <code>ParameterBlock@Inline</code>, #239), see {@link LayoutCompletion}. A
+	 * program whose file has nothing a newer revision reads than its own ({@link ProgramFileScan#layoutRevision()})
+	 * is marked as read in the current revision without reading the file; the programs this import created read
+	 * everything themselves. The buttons are completed before, the layouts depend on the IDs of the blocks and the
+	 * places of the references and count the buttons where the database has them.
 	 */
 	private void completeLayouts(ProgramFacts facts) throws IOException {
-		byte[] content = facts.content();
-		if (!facts.scan().mentionsTableLayouts() || facts.complete(Program::getLayoutsReadOrNull)) {
-			return;
+		int needed = facts.scan().layoutRevision();
+		List<String> scanned = facts.scan().getProgramIds();
+		if (scanned != null) {
+			boolean incomplete = false;
+			for (String id : scanned) {
+				Program existing = existingProgram(id);
+				if (existing == null) {
+					continue;
+				}
+				int read = existing.layoutRevision();
+				if (read < Program.LAYOUT_REVISION) {
+					if (needed <= read) {
+						existing.setLayoutRevision(Integer.valueOf(Program.LAYOUT_REVISION));
+					} else {
+						incomplete = true;
+					}
+				}
+			}
+			if (!incomplete) {
+				return;
+			}
 		}
+		byte[] content = facts.content();
 		Document document = null;
 		for (String id : facts.programIds()) {
 			Program program = existingProgram(id);
-			if (program == null || Boolean.TRUE.equals(program.getLayoutsReadOrNull())) {
+			if (program == null) {
+				continue;
+			}
+			int read = program.layoutRevision();
+			if (read >= Program.LAYOUT_REVISION) {
+				continue;
+			}
+			if (needed <= read) {
+				program.setLayoutRevision(Integer.valueOf(Program.LAYOUT_REVISION));
 				continue;
 			}
 			if (document == null) {
@@ -640,10 +671,14 @@ public class Importer {
 				continue;
 			}
 			try {
-				int count = LayoutCompletion.complete(xml, program);
-				program.setLayoutsRead(true);
-				if (count > 0) {
-					_messages.log(Level.INFO, I18NConstants.INFO_LAYOUTS_COMPLETED__PROGRAM_COUNT.fill(id, count));
+				LayoutCompletion.Result result = LayoutCompletion.complete(xml, program, read);
+				program.setLayoutRevision(Integer.valueOf(Program.LAYOUT_REVISION));
+				if (result.tables() > 0) {
+					_messages.log(Level.INFO, I18NConstants.INFO_LAYOUTS_COMPLETED__PROGRAM_COUNT.fill(id, result.tables()));
+				}
+				if (result.separators() > 0 || result.inline() > 0) {
+					_messages.log(Level.INFO, I18NConstants.INFO_DIALOG_COMPLETED__PROGRAM_SEPARATORS_BLOCKS.fill(id,
+						result.separators(), result.inline()));
 				}
 			} catch (ModuleCompletion.Mismatch ex) {
 				Logger.warn("Program '" + id + "' cannot be completed: " + ex.getMessage(), Importer.class);

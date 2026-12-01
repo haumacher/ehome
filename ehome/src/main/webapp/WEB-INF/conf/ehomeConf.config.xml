@@ -74,6 +74,7 @@
 					<method name="deviceItems" class="de.haumacher.ehome.programming.DeviceFunctions$Builder"/>
 					<method name="deviceTable" class="de.haumacher.ehome.programming.DeviceFunctions$Builder"/>
 					<method name="deviceText" class="de.haumacher.ehome.programming.DeviceFunctions$Builder"/>
+					<method name="deviceHeading" class="de.haumacher.ehome.programming.DeviceFunctions$Builder"/>
 					<method name="deviceCalculationHint" class="de.haumacher.ehome.programming.DeviceFunctions$Builder"/>
 					<method name="deviceSelectedCases" class="de.haumacher.ehome.programming.DeviceFunctions$Builder"/>
 					<method name="deviceInterfaces" class="de.haumacher.ehome.programming.DeviceFunctions$Builder"/>

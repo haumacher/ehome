@@ -25,6 +25,7 @@ import de.haumacher.ehome.model.operational.Pointer;
 import de.haumacher.ehome.model.operational.Port;
 import de.haumacher.ehome.model.operational.PropertyLocation;
 import de.haumacher.ehome.model.operational.Repeat;
+import de.haumacher.ehome.model.operational.Separator;
 import de.haumacher.ehome.model.operational.SharedPlacement;
 import de.haumacher.ehome.model.operational.Switch;
 
@@ -248,6 +249,15 @@ public abstract class InstancePart extends TransientObject {
 	 */
 	public static final class ButtonPart extends InstancePart implements Button {
 		ButtonPart(TLObject template, InstanceInfo instance) {
+			super(template, instance);
+		}
+	}
+
+	/**
+	 * A separator of the parameter dialog in an instance (haumacher/ehome #239).
+	 */
+	public static final class SeparatorPart extends InstancePart implements Separator {
+		SeparatorPart(TLObject template, InstanceInfo instance) {
 			super(template, instance);
 		}
 	}

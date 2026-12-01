@@ -66,6 +66,15 @@
 				<field attribute="description"/>
 				<field attribute="access"/>
 			</visible-if>
+			<!-- A separator of the parameter dialog (haumacher/ehome #239). -->
+			<visible-if
+				expr="$model.instanceOf(`ehome.operational:Separator`)"
+				input="model"
+			>
+				<field attribute="text"/>
+				<field attribute="style"/>
+				<field attribute="access"/>
+			</visible-if>
 			<visible-if
 				expr="$model.instanceOf(`ehome.operational:Interface`)"
 				input="model"

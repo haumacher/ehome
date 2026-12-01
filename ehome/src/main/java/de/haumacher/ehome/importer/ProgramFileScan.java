@@ -15,8 +15,8 @@ import de.haumacher.ehome.model.operational.Program;
  * over its bytes (haumacher/ehome #213): which of the elements they complete it mentions, the IDs of
  * its application programs, whether a channel may have a number that is not an integer, and the newest
  * revision of the reading of load procedures whose parts the file may have ({@link #loadProceduresRevision()}).
- * An element <code>Rows</code> or <code>Columns</code> counts with or without attributes (ETS writes them
- * without).
+ * and of the reading of the layout of the parameter dialog ({@link #layoutRevision()}). An element
+ * <code>Rows</code> or <code>Columns</code> counts with or without attributes (ETS writes them without).
  *
  * <p>
  * A program file has megabytes. The completions read it (as XML, see <code>Importer.ProgramFacts</code>)
@@ -49,6 +49,12 @@ final class ProgramFileScan {
 	private static final byte[] ROWS = name("Rows");
 
 	private static final byte[] COLUMNS = name("Columns");
+
+	private static final byte[] PARAMETER_SEPARATOR = name("ParameterSeparator");
+
+	private static final byte[] PARAMETER_BLOCK = name("ParameterBlock");
+
+	private static final byte[] INLINE = name("Inline");
 
 	private static final byte[] CHANNEL = name("Channel");
 
@@ -88,7 +94,7 @@ final class ProgramFileScan {
 
 	private boolean _buttons;
 
-	private boolean _layouts;
+	private int _layoutRevision;
 
 	private boolean _channels;
 
@@ -132,11 +138,19 @@ final class ProgramFileScan {
 	}
 
 	/**
-	 * Whether the file mentions an element <code>Rows</code> or <code>Columns</code> (of a block laid out as a
-	 * table, haumacher/ehome #232).
+	 * The newest {@link Program#LAYOUT_REVISION revision} of the reading of the layout of the parameter dialog whose
+	 * parts the file may have, 0 if none: 1 if it mentions an element <code>Rows</code> or <code>Columns</code> (of a
+	 * block laid out as a table, haumacher/ehome #232), 2 if it mentions an element <code>ParameterSeparator</code>
+	 * or a start tag <code>ParameterBlock</code> with an attribute <code>Inline</code> as by {@link #isSet(String)}
+	 * (#239); the current revision also if the IDs of the file are not known (see {@link #getProgramIds()}). A
+	 * program of the file read with this revision or a newer one has nothing to complete.
 	 */
-	boolean mentionsTableLayouts() {
-		return _layouts;
+	int layoutRevision() {
+		return _programIds == null ? Program.LAYOUT_REVISION : _layoutRevision;
+	}
+
+	private void needsLayout(int revision) {
+		_layoutRevision = Math.max(_layoutRevision, revision);
 	}
 
 	/**
@@ -260,7 +274,15 @@ final class ProgramFileScan {
 			} else if (is(content, nameStart, nameEnd, BUTTON)) {
 				_buttons |= spaced;
 			} else if (is(content, nameStart, nameEnd, ROWS) || is(content, nameStart, nameEnd, COLUMNS)) {
-				_layouts = true;
+				needsLayout(1);
+			} else if (is(content, nameStart, nameEnd, PARAMETER_SEPARATOR)) {
+				if (spaced) {
+					needsLayout(2);
+				}
+			} else if (is(content, nameStart, nameEnd, PARAMETER_BLOCK)) {
+				if (isSet(attribute(content, nameEnd, INLINE))) {
+					needsLayout(2);
+				}
 			} else if (is(content, nameStart, nameEnd, EXTENSION)) {
 				_extensions |= spaced;
 			} else if (is(content, nameStart, nameEnd, CHANNEL)) {

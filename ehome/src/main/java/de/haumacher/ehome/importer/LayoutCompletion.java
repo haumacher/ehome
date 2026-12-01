@@ -15,24 +15,32 @@ import org.w3c.dom.Element;
 
 import com.top_logic.model.TLObject;
 
+import de.haumacher.ehome.model.operational.AccessKind;
 import de.haumacher.ehome.model.operational.BlockLayout;
 import de.haumacher.ehome.model.operational.CellPlacement;
 import de.haumacher.ehome.model.operational.ConfigFragment;
 import de.haumacher.ehome.model.operational.EhomeOperationalFactory;
 import de.haumacher.ehome.model.operational.ModuleDefinition;
+import de.haumacher.ehome.model.operational.Option;
 import de.haumacher.ehome.model.operational.ParameterGroup;
 import de.haumacher.ehome.model.operational.ParameterView;
 import de.haumacher.ehome.model.operational.Program;
+import de.haumacher.ehome.model.operational.Rename;
 import de.haumacher.ehome.model.operational.Repeat;
+import de.haumacher.ehome.model.operational.Separator;
+import de.haumacher.ehome.model.operational.SeparatorStyle;
 import de.haumacher.ehome.model.operational.SharedPlacement;
 import de.haumacher.ehome.model.operational.Switch;
 import de.haumacher.ehome.model.operational.TableColumn;
 import de.haumacher.ehome.model.operational.TableRow;
 
 /**
- * Adds the table layouts of the parameter blocks (ETS: <code>ParameterBlock@Layout</code>, <code>Rows</code>,
- * <code>Columns</code> and the <code>Cell</code> of a placement, haumacher/ehome #232) to an application program
- * an earlier import read without them (<code>layoutsRead</code> not set), from the program's file.
+ * Adds the parts of the layout of the parameter dialog an earlier import did not read to an application program,
+ * from the program's file: those of the revisions newer than the one the program was read with
+ * ({@link Program#layoutRevision()}, {@link Program#LAYOUT_REVISION}). Revision 1 is the table layouts of the
+ * parameter blocks (ETS: <code>ParameterBlock@Layout</code>, <code>Rows</code>, <code>Columns</code> and the
+ * <code>Cell</code> of a placement, haumacher/ehome #232), revision 2 the separators (<code>ParameterSeparator</code>
+ * with its cell) and the blocks shown within their page (<code>ParameterBlock@Inline</code>, #239).
  *
  * <p>
  * Everything of a layout but the cells of the placements has an ID: a block of the file is the block of the
@@ -47,6 +55,17 @@ import de.haumacher.ehome.model.operational.TableRow;
  * <code>Repeat</code> counts only if the program's modules were read. If the two do not fit, nothing is added
  * ({@link ModuleCompletion.Mismatch}). A block that has rows or columns already keeps them, so the completion adds
  * each layout once.
+ * </p>
+ *
+ * <p>
+ * Revision 2: a block of the file shown inline is marked so in the program (by its ID). The separators are inserted
+ * as {@link ButtonCompletion} inserts the buttons: the completion walks the structure of the file and of the program
+ * in parallel (the dynamic part, and those of the module definitions if the program's modules were read) and
+ * inserts a separator for each <code>ParameterSeparator</code> of the file at its position among the elements of its
+ * container, with its text in the default language of the program and in the languages the file translates it
+ * into, its style, its access and its cell, and the renames of the separators (<code>Rename</code> with the ID of a
+ * separator of the file as its <code>RefId</code>), which the earlier import left out with them, likewise. A separator
+ * or a rename whose ID the program has already is left as it is, so the completion adds each once. If the two structures do not fit, nothing of the program is completed.
  * </p>
  */
 final class LayoutCompletion {
@@ -63,8 +82,23 @@ final class LayoutCompletion {
 
 	private static final String ID = "Id";
 
+	/** The attribute of the text of a separator. */
+	private static final String TEXT_ATTRIBUTE = "text";
+
 	/** A cell to set: the place and the cell as the file writes it. */
 	private record CellChange(CellPlacement place, int[] cell) {
+		// Plain data.
+	}
+
+	/** A separator to add: its element and where it goes. */
+	private record Insertion(Element xml, TLObject fragment, int index) {
+		// Plain data.
+	}
+
+	/**
+	 * What a completion added: the blocks laid out as tables, the separators, the blocks shown within their page.
+	 */
+	record Result(int tables, int separators, int inline) {
 		// Plain data.
 	}
 
@@ -72,6 +106,12 @@ final class LayoutCompletion {
 	private record LayoutChange(ParameterGroup block, Element xml) {
 		// Plain data.
 	}
+
+	private static final String BUTTON = "Button";
+
+	private static final String RENAME = "Rename";
+
+	private final Program _program;
 
 	private final boolean _modules;
 
@@ -81,10 +121,30 @@ final class LayoutCompletion {
 
 	private final List<CellChange> _cells = new ArrayList<>();
 
+	/** The IDs of the separators the program has. */
+	private final Set<String> _separators = new HashSet<>();
+
+	/** The separators the program has, by their IDs. */
+	private final Map<String, Separator> _separatorsById = new HashMap<>();
+
+	/** The IDs of the renames the program has. */
+	private final Set<String> _renames = new HashSet<>();
+
+	/** The IDs of the separators of the file. */
+	private final Set<String> _fileSeparators = new HashSet<>();
+
+	private final Map<String, TLObject> _definitions = new HashMap<>();
+
+	private final List<Insertion> _insertions = new ArrayList<>();
+
+	private final List<ParameterGroup> _inline = new ArrayList<>();
+
 	private LayoutCompletion(Program program) {
+		_program = program;
 		_modules = !Boolean.TRUE.equals(program.getUsesModulesOrNull());
 		collectBlocks(program);
 		for (ModuleDefinition definition : definitions(program.getModules(), new ArrayList<>())) {
+			_definitions.put(definition.getExtId(), definition);
 			collectBlocks(definition);
 		}
 	}
@@ -102,6 +162,13 @@ final class LayoutCompletion {
 		for (TLObject element : elements(fragment)) {
 			if (element instanceof ParameterGroup block && block.getExtId() != null) {
 				_blocks.putIfAbsent(block.getExtId(), block);
+			}
+			if (element instanceof Separator separator) {
+				_separators.add(separator.getExtId());
+				_separatorsById.put(separator.getExtId(), separator);
+			}
+			if (element instanceof Rename rename) {
+				_renames.add(rename.getExtId());
 			}
 			collectBlocks(element);
 		}
@@ -122,19 +189,147 @@ final class LayoutCompletion {
 	}
 
 	/**
-	 * Adds the table layouts of the given element of the file (<code>ApplicationProgram</code>) the given program
-	 * lacks.
+	 * Adds the parts of the layout of the parameter dialog of the given element of the file
+	 * (<code>ApplicationProgram</code>) the given program lacks: those of the revisions newer than the given one.
 	 *
-	 * @return The number of blocks laid out as tables by the completion.
+	 * @param read
+	 *        The revision the program was read with ({@link Program#layoutRevision()}).
+	 * @return What the completion added.
 	 * @throws ModuleCompletion.Mismatch
 	 *         If the structure of the program does not fit the file; nothing is added then.
 	 */
-	static int complete(Element xml, Program program) throws ModuleCompletion.Mismatch {
+	static Result complete(Element xml, Program program, int read) throws ModuleCompletion.Mismatch {
 		LayoutCompletion completion = new LayoutCompletion(program);
-		for (Element block : descendants(xml, PARAMETER_BLOCK)) {
-			completion.plan(block);
+		if (read < 1) {
+			for (Element block : descendants(xml, PARAMETER_BLOCK)) {
+				completion.plan(block);
+			}
+		}
+		if (read < 2) {
+			completion.planDialog(xml);
 		}
 		return completion.apply(xml);
+	}
+
+	/**
+	 * Plans revision 2: the blocks shown inline and the separators.
+	 */
+	private void planDialog(Element xml) throws ModuleCompletion.Mismatch {
+		for (Element block : descendants(xml, PARAMETER_BLOCK)) {
+			if (ProgramFileScan.isSet(value(block, "Inline"))) {
+				ParameterGroup stored = _blocks.get(block.getAttribute(ID));
+				if (stored != null && !stored.getInline()) {
+					_inline.add(stored);
+				}
+			}
+		}
+		for (Element separator : descendants(xml, ButtonCompletion.PARAMETER_SEPARATOR)) {
+			_fileSeparators.add(separator.getAttribute(ID));
+		}
+		Element dynamic = ModuleScan.child(xml, "Dynamic");
+		if (dynamic != null) {
+			walk(dynamic, null);
+		}
+		if (_modules) {
+			walkDefinitions(ModuleScan.child(xml, "ModuleDefs"));
+		}
+	}
+
+	private void walkDefinitions(Element definitions) throws ModuleCompletion.Mismatch {
+		if (definitions == null) {
+			return;
+		}
+		for (Element definition : ModuleScan.children(definitions, "ModuleDef")) {
+			TLObject stored = _definitions.get(definition.getAttribute(ID));
+			if (stored == null) {
+				throw new ModuleCompletion.Mismatch("Missing module definition " + definition.getAttribute(ID) + ".");
+			}
+			Element dynamic = ModuleScan.child(definition, "Dynamic");
+			if (dynamic != null) {
+				walk(dynamic, stored);
+			}
+			walkDefinitions(ModuleScan.child(definition, "SubModuleDefs"));
+		}
+	}
+
+	/**
+	 * Walks the given element of the file and the given structure element of the program (<code>null</code> for the
+	 * program itself, see {@link #_program}) in parallel, planning the separators the program lacks.
+	 */
+	private void walk(Element xml, TLObject fragment) throws ModuleCompletion.Mismatch {
+		TLObject container = fragment == null ? _program : fragment;
+		List<TLObject> contents = container instanceof ConfigFragment configured
+			? new ArrayList<>(configured.getContents()) : new ArrayList<>();
+		int index = 0;
+		for (Element child : ModuleScan.childElements(xml)) {
+			String name = child.getLocalName();
+			if (ButtonCompletion.PARAMETER_SEPARATOR.equals(name)) {
+				String id = child.getAttribute(ID);
+				if (_separators.contains(id)) {
+					// Read already: it stays at its place.
+					if (index < contents.size() && contents.get(index) instanceof Separator present
+						&& id.equals(present.getExtId())) {
+						index++;
+					}
+				} else {
+					_separators.add(id);
+					_insertions.add(new Insertion(child, container, index));
+				}
+				continue;
+			}
+			if (RENAME.equals(name) && _fileSeparators.contains(child.getAttribute("RefId"))
+				&& !_renames.contains(child.getAttribute(ID))) {
+				// The rename of a separator, which an earlier import left out with the separator (haumacher/ehome #160).
+				_renames.add(child.getAttribute(ID));
+				_insertions.add(new Insertion(child, container, index));
+				continue;
+			}
+			if (ButtonCompletion.countsWherePresent(name) || BUTTON.equals(name)) {
+				// Counts where the database has it at this place.
+				if (index < contents.size() && (BUTTON.equals(name) ? ButtonCompletion.is(contents.get(index), BUTTON)
+					: ButtonCompletion.isPresent(contents.get(index), name))) {
+					index++;
+				}
+				continue;
+			}
+			String type = ButtonCompletion.typeOf(name, _modules);
+			if (type == null) {
+				// Creates no structure element.
+				continue;
+			}
+			index = ButtonCompletion.skipUncounted(contents, index);
+			if (index >= contents.size()) {
+				throw new ModuleCompletion.Mismatch("Missing structure element for " + name + ".");
+			}
+			TLObject option = contents.get(index++);
+			switch (name) {
+				case PARAMETER_REF_REF:
+				case "ComObjectRefRef":
+					ButtonCompletion.expectPlaced(option, child.getAttribute("RefId"));
+					break;
+				case "choose":
+					ButtonCompletion.expect(option, type, null);
+					List<Element> cases = ModuleScan.children(child, "when");
+					List<? extends TLObject> alternatives = ((Switch) option).getAlternatives();
+					if (cases.size() != alternatives.size()) {
+						throw new ModuleCompletion.Mismatch("Cases of a switch differ.");
+					}
+					for (int n = 0; n < cases.size(); n++) {
+						walk(cases.get(n), alternatives.get(n));
+					}
+					break;
+				case "Module":
+					ButtonCompletion.expect(option, type, child.getAttribute(ID));
+					break;
+				default:
+					ButtonCompletion.expect(option, type, child.getAttribute(ID));
+					walk(child, option);
+					break;
+			}
+		}
+		if (ButtonCompletion.skipUncounted(contents, index) != contents.size()) {
+			throw new ModuleCompletion.Mismatch("Further structure elements in the database.");
+		}
 	}
 
 	private void plan(Element xml) throws ModuleCompletion.Mismatch {
@@ -232,7 +427,7 @@ final class LayoutCompletion {
 		result.computeIfAbsent(id, x -> new ArrayList<>()).add(place);
 	}
 
-	private int apply(Element program) {
+	private Result apply(Element program) {
 		if (!_layouts.isEmpty()) {
 			Set<String> ids = new HashSet<>();
 			for (LayoutChange change : _layouts) {
@@ -280,7 +475,83 @@ final class LayoutCompletion {
 			change.place().setCellRow(Integer.valueOf(change.cell()[0]));
 			change.place().setCellColumn(Integer.valueOf(change.cell()[1]));
 		}
-		return _layouts.size();
+		for (ParameterGroup block : _inline) {
+			block.setInline(true);
+		}
+		insertSeparators(program);
+		return new Result(_layouts.size(),
+			(int) _insertions.stream().filter(i -> !RENAME.equals(i.xml().getLocalName())).count(), _inline.size());
+	}
+
+	private void insertSeparators(Element program) {
+		if (_insertions.isEmpty()) {
+			return;
+		}
+		Set<String> ids = new HashSet<>();
+		for (Insertion insertion : _insertions) {
+			ids.add(insertion.xml().getAttribute(ID));
+		}
+		Map<String, Map<Locale, String>> translations = ButtonCompletion.translations(program, ids);
+		String defaultLanguage = program.getAttribute("DefaultLanguage");
+		Locale locale = defaultLanguage.isEmpty() ? Locale.ENGLISH : I18NTexts.locale(defaultLanguage);
+		EhomeOperationalFactory factory = EhomeOperationalFactory.getInstance();
+		Map<Insertion, Option> created = new HashMap<>();
+		for (Insertion insertion : _insertions) {
+			Element xml = insertion.xml();
+			if (!RENAME.equals(xml.getLocalName())) {
+				Separator separator = separator(factory, xml);
+				_separatorsById.put(separator.getExtId(), separator);
+				created.put(insertion, separator);
+			}
+		}
+		for (Insertion insertion : _insertions) {
+			Element xml = insertion.xml();
+			if (RENAME.equals(xml.getLocalName())) {
+				Rename rename = factory.createRename();
+				rename.setExtId(xml.getAttribute(ID));
+				rename.setTarget(_separatorsById.get(xml.getAttribute("RefId")));
+				created.put(insertion, rename);
+			}
+		}
+		Map<TLObject, Integer> inserted = new HashMap<>();
+		for (Insertion insertion : _insertions) {
+			Element xml = insertion.xml();
+			String id = xml.getAttribute(ID);
+			Option element = created.get(insertion);
+			I18NTexts.set(element, TEXT_ATTRIBUTE, locale, value(xml, TEXT), true);
+			for (Map.Entry<Locale, String> translation : translations.getOrDefault(id, Map.of()).entrySet()) {
+				I18NTexts.set(element, TEXT_ATTRIBUTE, translation.getKey(), translation.getValue(), false);
+			}
+			ConfigFragment container = (ConfigFragment) insertion.fragment();
+			int offset = inserted.getOrDefault(container, Integer.valueOf(0)).intValue();
+			List<Option> contents = new ArrayList<>(container.getContents());
+			contents.add(Math.min(insertion.index() + offset, contents.size()), element);
+			container.setContents(contents);
+			inserted.put(container, Integer.valueOf(offset + 1));
+		}
+	}
+
+	/**
+	 * A new separator as the given element of the file describes it (its texts are set by the caller).
+	 */
+	private static Separator separator(EhomeOperationalFactory factory, Element xml) {
+		Separator separator = factory.createSeparator();
+		separator.setExtId(xml.getAttribute(ID));
+		separator.setName(value(xml, "Name"));
+		String style = value(xml, "UIHint");
+		if (style != null) {
+			separator.setStyle(SeparatorStyle.type().getClassifier(style));
+		}
+		String access = value(xml, "Access");
+		if (access != null) {
+			separator.setAccess(AccessKind.type().getClassifier(access));
+		}
+		int[] cell = TableCell.parse(value(xml, CELL));
+		if (cell != null) {
+			separator.setCellRow(Integer.valueOf(cell[0]));
+			separator.setCellColumn(Integer.valueOf(cell[1]));
+		}
+		return separator;
 	}
 
 	/**

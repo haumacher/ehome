@@ -35,8 +35,8 @@ import de.haumacher.ehome.model.operational.ParameterView;
  * (unless that input itself stands after the object, an input without display order following the
  * object in document order).</li>
  * <li>Any other item (a parameter without a display order, a communication object outside such a
- * switch, a button of the parameter dialog) stands after the item that precedes it in document
- * order (at the top if there is none).</li>
+ * switch, a button, a separator or a block shown within the page) stands after the item that precedes
+ * it in document order (at the top if there is none).</li>
  * </ol>
  *
  * <p>
@@ -112,6 +112,14 @@ public final class PageOrder {
 	 */
 	public void addButton(Button button) {
 		add(new Entry(button, null, false, _last, null));
+	}
+
+	/**
+	 * Adds another element of the parameter dialog placed on the page: a separator, or a block shown within the
+	 * page (haumacher/ehome #239). It has no display order and stands after the item preceding it.
+	 */
+	public void addElement(Option element) {
+		add(new Entry(element, null, false, _last, null));
 	}
 
 	/**

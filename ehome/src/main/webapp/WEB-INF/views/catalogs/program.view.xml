@@ -240,6 +240,47 @@
 											</with-result>
 										</create-transient>
 									</generic-command>
+									<!-- A separator of the parameter dialog in a block or a case (haumacher/ehome #239). -->
+									<generic-command
+										clique="new"
+										image="css:bi bi-dash-lg"
+										inputs="anchor"
+										placement="TOOLBAR"
+									>
+										<label>
+											<en>Separator</en>
+											<de>Trennlinie</de>
+										</label>
+										<access>
+											<operation name="Write"
+												object="$anchor"
+												type="ehome.core:Externalized"
+											/>
+										</access>
+										<executability>
+											<null-input-disabled/>
+											<disabled-if expr="structureInsertVeto($anchor, `ehome.operational:Separator`)"/>
+										</executability>
+										<create-transient
+											container="anchor"
+											type="ehome.operational:Separator">
+											<with-result>
+												<open-dialog
+													bind-input-to="model"
+													dialog-view="catalogs/create-structure.view.xml"
+												>
+													<bind
+														channel="anchor"
+														to="anchor"
+													/>
+													<bind
+														channel="selection"
+														to="selected"
+													/>
+												</open-dialog>
+											</with-result>
+										</create-transient>
+									</generic-command>
 									<generic-command
 										clique="new"
 										image="css:bi bi-signpost-split"
@@ -526,6 +567,8 @@
 												its own cell in the table of the block containing it.
 											-->
 											<field attribute="layout"/>
+											<!-- Shown within the page containing it (haumacher/ehome #239). -->
+											<field attribute="inline"/>
 											<field attribute="rows"/>
 											<field attribute="columns"/>
 											<field attribute="cellRow"/>
@@ -576,6 +619,21 @@
 												attribute="target"
 												readonly="true"
 											/>
+											<field attribute="extId"/>
+										</form>
+									</case>
+									<!-- A separator of the parameter dialog (haumacher/ehome #239): its text, its style, its access and its cell. -->
+									<case test="$selected.instanceOf(`ehome.operational:Separator`)">
+										<form
+											input="selected"
+											with-inset="true"
+										>
+											<field attribute="text"/>
+											<field attribute="style"/>
+											<field attribute="access"/>
+											<field attribute="cellRow"/>
+											<field attribute="cellColumn"/>
+											<field attribute="name"/>
 											<field attribute="extId"/>
 										</form>
 									</case>

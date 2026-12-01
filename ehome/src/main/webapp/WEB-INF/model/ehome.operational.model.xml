@@ -208,6 +208,17 @@
 			<classifier name="Table"/>
 			<classifier name="Grid"/>
 		</enum>
+		<!--
+			How the parameter dialog shows a separator (ETS: ParameterSeparator@UIHint, haumacher/ehome #239): a line
+			(HorizontalRuler), a heading (Headline), a note (Information) or a warning (Error); without one its text as
+			it stands, an empty text as space between the entries.
+		-->
+		<enum name="SeparatorStyle">
+			<classifier name="HorizontalRuler"/>
+			<classifier name="Headline"/>
+			<classifier name="Information"/>
+			<classifier name="Error"/>
+		</enum>
 		<enum name="LoadStepKind">
 			<classifier name="Connect"/>
 			<classifier name="Disconnect"/>
@@ -328,9 +339,27 @@
 				/>
 			</attributes>
 		</class>
-		<interface name="ConfigFragment">
+		<!--
+			An element of the structure a rename gives another title while it is in effect (haumacher/ehome #122): a
+			block, a channel, a separator (#239).
+		-->
+		<interface name="Renamable">
 			<generalizations>
 				<generalization type="tl.model:TLObject"/>
+			</generalizations>
+			<attributes>
+				<!-- The renames giving this element another title (haumacher/ehome #122). -->
+				<reference name="renames"
+					inverse-reference="target"
+					kind="backwards"
+					multiple="true"
+					type="Rename"
+				/>
+			</attributes>
+		</interface>
+		<interface name="ConfigFragment">
+			<generalizations>
+				<generalization type="Renamable"/>
 			</generalizations>
 			<attributes>
 				<!-- The elements of the container, in the order of the configuration; owned by it. -->
@@ -340,13 +369,6 @@
 					multiple="true"
 					ordered="true"
 					type="Option"
-				/>
-				<!-- The renames giving this block or channel another title (haumacher/ehome #122). -->
-				<reference name="renames"
-					inverse-reference="target"
-					kind="backwards"
-					multiple="true"
-					type="Rename"
 				/>
 			</attributes>
 		</interface>
@@ -551,6 +573,13 @@
 				<reference name="layout"
 					kind="forwards"
 					type="BlockLayout"
+				/>
+				<!--
+					Whether the parameter dialog shows the content of the block within the page containing it, at its place
+					and under its text as a heading, not as a page of its own (ETS: Inline, haumacher/ehome #239).
+				-->
+				<property name="inline"
+					type="tl.core:Boolean"
 				/>
 				<!-- The rows of the table the block is laid out as, top to bottom (ETS: Rows/Row). -->
 				<reference name="rows"
@@ -2389,6 +2418,17 @@
 					type="tl.core:Boolean"
 				/>
 				<!--
+					The revision of the reading of the layout of the parameter dialog the import read the program with
+					(de.haumacher.ehome.model.operational.Program#LAYOUT_REVISION): 1 the table layouts (as layoutsRead,
+					haumacher/ehome #232), 2 the separators with their cells and the blocks shown within their page (ETS:
+					ParameterSeparator, ParameterBlock@Inline, #239); none for a program read before revisions were
+					recorded (then layoutsRead tells revision 1). A program read with an older revision is completed by the
+					next import of its file (de.haumacher.ehome.importer.LayoutCompletion).
+				-->
+				<property name="layoutRevision"
+					type="tl.core:Integer"
+				/>
+				<!--
 					The revision of the reading of the load procedures and the messages of the program the import read
 					it with (de.haumacher.ehome.model.operational.Program#LOAD_PROCEDURES_REVISION): 1 the switches among
 					the steps (ETS: choose in a LoadProcedure, haumacher/ehome #230), 2 the messages and the handlings of
@@ -2779,10 +2819,10 @@
 				<id-column value="displayName"/>
 			</annotations>
 			<attributes>
-				<!-- The block or channel getting the title (ETS: RefId). -->
+				<!-- The block, channel or separator getting the title (ETS: RefId). -->
 				<reference name="target"
 					kind="forwards"
-					type="ConfigFragment"
+					type="Renamable"
 				/>
 				<!-- The title while the rename is in effect (ETS: Text, translated like the other texts of the program). -->
 				<property name="text"
@@ -2796,6 +2836,56 @@
 						<storage-algorithm>
 							<query>
 								<expr><![CDATA[r -> #("Title: {0}"@en, "Titel: {0}"@de).fill($r.get(`ehome.operational:Rename#text`).localize()).localize()]]></expr>
+							</query>
+						</storage-algorithm>
+					</annotations>
+				</property>
+			</attributes>
+		</class>
+		<!--
+			A separator of the parameter dialog (ETS: ParameterSeparator in a block or a case, haumacher/ehome #239), shown
+			at its place in the structure while the case containing it is taken: its text in the style it names (a line,
+			a heading, a note, a warning; without one the text as it stands, an empty text as space between the
+			entries), in the cell it names in a block laid out as a table. A rename in effect gives it another text.
+		-->
+		<class name="Separator">
+			<generalizations>
+				<generalization type="Option"/>
+				<generalization type="CellPlacement"/>
+				<generalization type="Renamable"/>
+				<generalization type="ehome.core:Externalized"/>
+			</generalizations>
+			<annotations>
+				<instance-presentation icon="css:bi bi-dash-lg"/>
+				<id-column value="displayName"/>
+			</annotations>
+			<attributes>
+				<!-- The name of the separator (ETS: Name). -->
+				<property name="name"
+					type="tl.core:String"
+				/>
+				<!-- The text of the separator (ETS: Text, translated like the other texts of the program); none for an empty one. -->
+				<property name="text"
+					type="tl.model.i18n:I18NString"
+				/>
+				<!-- How the separator is shown (ETS: UIHint); none for its text as it stands. -->
+				<reference name="style"
+					kind="forwards"
+					type="SeparatorStyle"
+				/>
+				<!-- Whether the separator is shown (ETS: Access; None hides it). -->
+				<reference name="access"
+					kind="forwards"
+					type="AccessKind"
+				/>
+				<!-- The label in the structure tree. -->
+				<property name="displayName"
+					type="tl.core:String"
+				>
+					<annotations>
+						<storage-algorithm>
+							<query>
+								<expr><![CDATA[s -> #("Separator: {0}"@en, "Trennlinie: {0}"@de).fill($s.get(`ehome.operational:Separator#text`).localize() || "–").localize()]]></expr>
 							</query>
 						</storage-algorithm>
 					</annotations>

@@ -368,8 +368,8 @@ artificial programs of the BCU 1 kind, read before their hardware in the file. "
 Produktdaten (künstliche Testdaten)" (M-0008_A-FFB3-01-0000, hardware "TEST Wertformen") has an
 enumeration "Versatz" of 8 bits whose entry "-60%" has the value 4294967236 (the 32-bit form of -60, as
 Theben writes it), "0%" 0 and "5%" 5, a parameter "Versatz" (P-9, at offset 0x54 of its segment) of it with
-the default 4294967236, and, in its block, a separator (ParameterSeparator PS-1, which E-Home does not
-import) that a case of "Betriebsart" (Treppenlicht) renames together with the block (PR-1, PR-2). "TEST:
+the default 4294967236, and, in its block, a separator (ParameterSeparator PS-1, imported since
+haumacher/ehome #239) that a case of "Betriebsart" (Treppenlicht) renames together with the block (PR-1, PR-2). "TEST:
 Zweites Programm der Produktdaten (künstliche Testdaten)" (M-0008_A-FFB4-01-0000, hardware "TEST
 Schritte") is a plain BCU 1 program, imported in a step of its own.
 
@@ -438,6 +438,23 @@ stays empty; "Stunde 2" (P-6, 0..23, default 18) stands in the cell 2,3 in the c
 a second switch on Modus, in the same cell. The block "Raster" (PB-2) with Layout="Grid" has the row R-1 and
 the columns C-1, C-2 (Width 50% each) without texts, and the parameters "Links" (P-7, 1,1) and "Rechts" (P-8,
 1,2). Devices: "TEST Tabelle" (1.0.1, Modus Ein, Stunde 1 = 7) and "TEST Tabelle ohne" (1.0.2, defaults).
+Both blocks are Inline, shown within the page of the channel (haumacher/ehome #239). A second program on the same
+hardware, M-0008_A-FFA8-01-0000 "TEST: Trennlinien, Raster und Blöcke in der Seite (künstliche Testdaten)" (separators
+of the parameter dialog, blocks in the cells of a grid and blocks shown within their page, haumacher/ehome #239; the
+Zennio DALI BOX nests tables in a grid, MDT writes separators into the cells of its time switches): its channel 1
+"Leuchten" holds the block "Gruppen" (PB-1, English "Groups") with the separator PS-1 "Allgemein" (Headline, English
+"General"), the parameter "Modus" (P-1, Aus 0 / Ein 1), the separator PS-2 (HorizontalRuler, empty), the inline grid
+"Raster" (PB-2, no text, rows R-1 "Titel" and R-2 "Daten" collapsing when empty, columns C-1 and C-2 of 50%) with the
+separators PS-3 "Gruppen" ("Groups", cell 1,1) and PS-4 "Geräte" ("Devices", 1,2) and two inline tables in its cells:
+"Gruppe" (PB-3, "Group", cell 2,1: rows "Gruppe 1", "Gruppe 2", column "Aktiv" 15%, the parameters "Gruppe 1 aktiv"
+P-2 in 1,1 and "Gruppe 2 aktiv" P-3 in 2,1) and "Gerät" (PB-4, "Device", cell 2,2: row "Gerät 1", columns "Aktiv" and
+"Wert", "Gerät 1 aktiv" P-4 in 1,1 and in the cell 1,2 the separator PS-5 "-" while Modus is Aus, the parameter
+"Gerät 1 Wert" P-5 while it is Ein); then the inline block "Hinweise" (PB-5, "Notes") with "Helligkeit" (P-6), the
+separator PS-6 "Nur bei Modus Ein wirksam" (Information), the hidden separator PS-7 (Access None) and the block
+"Unterseite" (PB-8, not inline) holding "Unten" (P-9); then, in the case Ein of a switch on Modus, the rename PR-1 of
+PS-1 to "Allgemein (Ein)" and the inline block PB-6 without text holding "Zusatz" (P-7); last "Ende" (P-8). The block
+"Weitere" (PB-7) of the channel holds the separator PS-8 "Achtung" (Error, "Caution"). Device: "TEST Raster" (1.0.3,
+defaults).
 
 TestTextPatterns.knxproj: the samples contain no text parameter with a pattern or a validation message (ETS 5 and
 6: TypeText@Pattern, ParameterType@ValidationErrorRef referring to a message of the program, haumacher/ehome #235;
@@ -2887,6 +2904,75 @@ def table_program():
         '', dynamic, languages)
 
 
+GRID_PROGRAM = 'M-0008_A-FFA8-01-0000'
+GRID_ASSIGNMENT = TABLE_HARDWARE + '_HP-FFA8-01-0000'
+
+
+def grid_program():
+    params = [('P-1', 'Modus', 'Funktion', 0, 88), ('P-2', 'Gruppe 1 aktiv', 'Funktion', 0, 89),
+        ('P-3', 'Gruppe 2 aktiv', 'Funktion', 0, 90), ('P-4', 'Gerät 1 aktiv', 'Funktion', 0, 91),
+        ('P-5', 'Gerät 1 Wert', 'Stunde', 6, 92), ('P-6', 'Helligkeit', 'Stunde', 18, 93),
+        ('P-7', 'Zusatz', 'Funktion', 0, 94), ('P-8', 'Ende', 'Funktion', 0, 95), ('P-9', 'Unten', 'Funktion', 0, 96)]
+    static = ('<ParameterTypes>\n' + SWITCH_TYPE + number_type('Stunde', 8, 0, 23) + '</ParameterTypes>\n<Parameters>\n'
+        + ''.join('<Parameter Id="{p}_%s" Name="%s" Text="%s" ParameterType="{p}_PT-%s" Access="ReadWrite" Value="%d">'
+            '<Memory CodeSegment="{s}" Offset="%d" BitOffset="0" /></Parameter>\n' % (i, n, n, t, v, o)
+            for i, n, t, v, o in params)
+        + '</Parameters>\n<ParameterRefs>\n'
+        + ''.join('<ParameterRef Id="{p}_%s_R-1" RefId="{p}_%s" />\n' % (i, i) for i, _, _, _, _ in params)
+        + '</ParameterRefs>\n')
+    grid = ('<ParameterBlock Id="{p}_PB-2" Name="Raster" Text="" Inline="true" Layout="Grid">'
+        '<Rows><Row Id="{p}_PB-2_R-1" Name="Titel" CollapseIfEmpty="true" />'
+        '<Row Id="{p}_PB-2_R-2" Name="Daten" CollapseIfEmpty="true" /></Rows>'
+        '<Columns><Column Id="{p}_PB-2_C-1" Name="Gruppen" Width="50%" />'
+        '<Column Id="{p}_PB-2_C-2" Name="Geräte" Width="50%" /></Columns>'
+        '<ParameterSeparator Id="{p}_PS-3" Text="Gruppen" Cell="1,1" />'
+        '<ParameterSeparator Id="{p}_PS-4" Text="Geräte" Cell="1,2" />'
+        '<ParameterBlock Id="{p}_PB-3" Name="Gruppentabelle" Text="Gruppe" Inline="true" Layout="Table" Cell="2,1">'
+        '<Rows><Row Id="{p}_PB-3_R-1" Name="G1" Text="Gruppe 1" /><Row Id="{p}_PB-3_R-2" Name="G2" Text="Gruppe 2" /></Rows>'
+        '<Columns><Column Id="{p}_PB-3_C-1" Name="Aktiv" Text="Aktiv" Width="15%" /></Columns>'
+        '<ParameterRefRef RefId="{p}_P-2_R-1" Cell="1,1" /><ParameterRefRef RefId="{p}_P-3_R-1" Cell="2,1" />'
+        '</ParameterBlock>'
+        '<ParameterBlock Id="{p}_PB-4" Name="Gerätetabelle" Text="Gerät" Inline="true" Layout="Table" Cell="2,2">'
+        '<Rows><Row Id="{p}_PB-4_R-1" Name="D1" Text="Gerät 1" /></Rows>'
+        '<Columns><Column Id="{p}_PB-4_C-1" Name="Aktiv" Text="Aktiv" /><Column Id="{p}_PB-4_C-2" Name="Wert" Text="Wert" />'
+        '</Columns><ParameterRefRef RefId="{p}_P-4_R-1" Cell="1,1" />'
+        '<choose ParamRefId="{p}_P-1_R-1"><when test="0"><ParameterSeparator Id="{p}_PS-5" Text="-" Cell="1,2" /></when>'
+        '<when test="1"><ParameterRefRef RefId="{p}_P-5_R-1" Cell="1,2" /></when></choose>'
+        '</ParameterBlock></ParameterBlock>')
+    notes = ('<ParameterBlock Id="{p}_PB-5" Name="Hinweise" Text="Hinweise" Inline="true">'
+        '<ParameterRefRef RefId="{p}_P-6_R-1" />'
+        '<ParameterSeparator Id="{p}_PS-6" Text="Nur bei Modus Ein wirksam" UIHint="Information" />'
+        '<ParameterSeparator Id="{p}_PS-7" Text="Verborgen" Access="None" />'
+        '<ParameterBlock Id="{p}_PB-8" Name="Unterseite" Text="Unterseite"><ParameterRefRef RefId="{p}_P-9_R-1" />'
+        '</ParameterBlock></ParameterBlock>')
+    dynamic = ('<Dynamic><Channel Id="{p}_CH-1" Name="Leuchten" Text="Leuchten" Number="1">'
+        '<ParameterBlock Id="{p}_PB-1" Name="Gruppen" Text="Gruppen">'
+        '<ParameterSeparator Id="{p}_PS-1" Text="Allgemein" UIHint="Headline" />'
+        '<ParameterRefRef RefId="{p}_P-1_R-1" />'
+        '<ParameterSeparator Id="{p}_PS-2" Text="" UIHint="HorizontalRuler" />'
+        + grid + notes
+        + '<choose ParamRefId="{p}_P-1_R-1"><when test="1">'
+        '<Rename Id="{p}_PR-1" RefId="{p}_PS-1" Text="Allgemein (Ein)" />'
+        '<ParameterBlock Id="{p}_PB-6" Name="Zusatz" Text="" Inline="true"><ParameterRefRef RefId="{p}_P-7_R-1" />'
+        '</ParameterBlock></when></choose>'
+        '<ParameterRefRef RefId="{p}_P-8_R-1" />'
+        '</ParameterBlock>'
+        '<ParameterBlock Id="{p}_PB-7" Name="Weitere" Text="Weitere">'
+        '<ParameterSeparator Id="{p}_PS-8" Text="Achtung" UIHint="Error" /></ParameterBlock>'
+        '</Channel>\n</Dynamic>\n')
+    english = [('{p}_PB-1', 'Groups'), ('{p}_PS-1', 'General'), ('{p}_PS-3', 'Groups'), ('{p}_PS-4', 'Devices'),
+        ('{p}_PB-3', 'Group'), ('{p}_PB-3_R-1', 'Group 1'), ('{p}_PB-3_R-2', 'Group 2'), ('{p}_PB-3_C-1', 'Active'),
+        ('{p}_PB-4', 'Device'), ('{p}_PB-4_R-1', 'Device 1'), ('{p}_PB-4_C-1', 'Active'), ('{p}_PB-4_C-2', 'Value'),
+        ('{p}_PB-5', 'Notes'), ('{p}_PS-6', 'Only effective in mode Ein'), ('{p}_PR-1', 'General (on)'),
+        ('{p}_PB-7', 'More'), ('{p}_PS-8', 'Caution'), ('{p}_PB-8', 'Subpage')]
+    languages = ('<Languages><Language Identifier="en-US"><TranslationUnit RefId="{p}" Version="0">'
+        + ''.join('<TranslationElement RefId="%s"><Translation AttributeName="Text" Text="%s" /></TranslationElement>'
+            % entry for entry in english)
+        + '</TranslationUnit></Language></Languages>')
+    return bcu1_program_file(GRID_PROGRAM, 65448,
+        'TEST: Trennlinien, Raster und Blöcke in der Seite (künstliche Testdaten)', static, '', dynamic, languages)
+
+
 def table_devices(xml):
     start = xml.index('<DeviceInstance Id="P-01A0-0_DI-1" ')
     end = xml.index('</DeviceInstance>', start) + len('</DeviceInstance>')
@@ -2898,6 +2984,9 @@ def table_devices(xml):
         '</DeviceInstance>\n'
         '<DeviceInstance Id="P-01A0-0_DI-2" Name="TEST Tabelle ohne" ProductRefId="' + TABLE_PRODUCT
         + '" Hardware2ProgramRefId="' + TABLE_ASSIGNMENT + '" Address="2" LastModified="2026-12-01T12:00:00">'
+        '</DeviceInstance>\n'
+        '<DeviceInstance Id="P-01A0-0_DI-3" Name="TEST Raster" ProductRefId="' + TABLE_PRODUCT
+        + '" Hardware2ProgramRefId="' + GRID_ASSIGNMENT + '" Address="3" LastModified="2026-12-01T12:00:00">'
         '</DeviceInstance>')
     return xml[:start] + devices + xml[end:]
 
@@ -3105,7 +3194,8 @@ write('src/test/fixtures/TestButtons.knxproj', buttons_fixture,
     keep=lambda name: name == 'knx_master.xml' or name.startswith('P-01A0/'))
 write('src/test/fixtures/TestTableLayout.knxproj', table_fixture,
     [('M-0008/Hardware.xml', test_hardware(TABLE_HARDWARE, TABLE_PRODUCT, 'TEST Tabelle',
-        [(TABLE_ASSIGNMENT, TABLE_PROGRAM)])), ('M-0008/' + TABLE_PROGRAM + '.xml', table_program())],
+        [(TABLE_ASSIGNMENT, TABLE_PROGRAM), (GRID_ASSIGNMENT, GRID_PROGRAM)])),
+     ('M-0008/' + TABLE_PROGRAM + '.xml', table_program()), ('M-0008/' + GRID_PROGRAM + '.xml', grid_program())],
     keep=lambda name: name == 'knx_master.xml' or name.startswith('P-01A0/'))
 write('src/test/fixtures/TestTextPatterns.knxproj', pattern_fixture,
     [('M-0008/Hardware.xml', test_hardware(PATTERN_HARDWARE, PATTERN_PRODUCT, 'TEST Textmuster',

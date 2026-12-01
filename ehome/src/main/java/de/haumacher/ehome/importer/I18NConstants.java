@@ -372,7 +372,7 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey1 ERROR_COMMIT_FAILED__DETAIL;
 
 	/**
-	 * @en The rename {0} is left out: it names {1}, which E-Home does not import (a separator of the parameter dialog, or an element the program does not hold).
+	 * @en The rename {0} is left out: it names {1}, an element the program does not hold.
 	 */
 	public static ResKey2 WARN_RENAME_TARGET_NOT_IMPORTED__RENAME_TARGET;
 
@@ -442,7 +442,12 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey2 INFO_LAYOUTS_COMPLETED__PROGRAM_COUNT;
 
 	/**
-	 * @en The application program "{0}" was imported earlier without the table layouts of its parameter blocks, and its structure in the database does not fit the file: the table layouts are not added.
+	 * @en The application program "{0}", imported earlier without the separators of its parameter dialog and its blocks shown within their pages, is completed: {1} separators are added, {2} blocks are shown within their pages.
+	 */
+	public static ResKey3 INFO_DIALOG_COMPLETED__PROGRAM_SEPARATORS_BLOCKS;
+
+	/**
+	 * @en The application program "{0}" was imported earlier without parts of the layout of its parameter dialog (tables, separators, blocks shown within their pages), and its structure in the database does not fit the file: the missing parts are not added.
 	 */
 	public static ResKey1 WARN_LAYOUTS_NOT_COMPLETED__PROGRAM;
 

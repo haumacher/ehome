@@ -387,7 +387,7 @@ public class DeviceTools {
 			Map<String, Object> entry = new LinkedHashMap<>();
 			entry.put("id", ModuleParts.partId(inner));
 			entry.put("title", DeviceTexts.label(device, inner));
-			entry.put("items", configuration.getItems(inner).size());
+			entry.put("items", configuration.getEntries(inner).size());
 			List<Object> below = pages(device, configuration, inner);
 			if (!below.isEmpty()) {
 				entry.put("pages", below);
@@ -413,7 +413,7 @@ public class DeviceTools {
 	private static List<Object> items(TLObject device, DeviceConfiguration configuration, Object page) {
 		Resources resources = Resources.getInstance();
 		List<Object> result = new ArrayList<>();
-		for (Option item : configuration.getItems(page)) {
+		for (Option item : configuration.getEntries(page)) {
 			Map<String, Object> entry = new LinkedHashMap<>();
 			if (item instanceof Interface placed) {
 				entry.put("object", Integer.valueOf(placed.getPort().getIndex()));

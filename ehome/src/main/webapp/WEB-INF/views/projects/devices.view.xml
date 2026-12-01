@@ -4,8 +4,8 @@
 	The topology of a project: areas, their lines and the devices on a line, each in the order of its address; devices not placed in a
 	line yet follow the areas. A device changed since its last download is marked (DeviceChangeFunctions,
 	haumacher/ehome #15). The selected node is shown beside the tree; a device in its tabs: its data,
-	its configuration by the structure of its program (projects/device-item.view.xml for each entry of a
-	page; a page holding a change since the last download is marked), its communication objects with the
+	its configuration by the structure of its program (projects/device-entry.view.xml for each entry of a
+	page: a parameter, an object, a button, a separator, a block shown within the page; a page holding a change since the last download is marked), its communication objects with the
 	group addresses they are connected to, its changes against the state of the last download or the
 	defaults (projects/device-change-group.view.xml per page), the presets of its channels
 	(projects/device-presets.view.xml, haumacher/ehome #146), and its programming
@@ -1082,7 +1082,9 @@
 											page, each parameter with the input of its type. A change that selects another
 											case of a switch changes the pages and the entries at once. A page laid out as a
 											table shows its entries in the cells of the table (projects/device-table.view.xml),
-											those without a cell above it.
+											those without a cell above it. Separators stand at their places, and a block shown
+											within its page (Inline, or a block in a cell) is no node of the tree but stands in
+											the page at its place (projects/device-block.view.xml, haumacher/ehome #239).
 										-->
 										<split-panel
 											orientation="horizontal"
@@ -1157,7 +1159,7 @@
 																	observed-types="ehome.physical:ParameterSetting"
 																>
 																	<item>
-																		<view-ref view="projects/device-item.view.xml">
+																		<view-ref view="projects/device-entry.view.xml">
 																			<bind
 																				channel="device"
 																				to="device"
@@ -1185,7 +1187,7 @@
 																		observed-types="ehome.physical:ParameterSetting"
 																	>
 																		<item>
-																			<view-ref view="projects/device-item.view.xml">
+																			<view-ref view="projects/device-entry.view.xml">
 																				<bind
 																					channel="device"
 																					to="device"

@@ -122,9 +122,26 @@
 	white-space: nowrap;
 }
 
-.ehomeTable *:not(.ehomeTable__row, .ehomeTable__cell):has(.ehomeTable__row),
-.ehomeTable__row *:not(.ehomeTable__cell):has(.ehomeTable__cell) {
-	display: contents;
+/*
+ * The boxes between a table and its rows, and between a row and its cells, take no box of their own; the scopes
+ * end at the cells, so that a table in a cell (a block in a cell of a grid, haumacher/ehome #239) keeps its own
+ * boxes and is laid out as a table of its own.
+ */
+@scope (.ehomeTable) to (.ehomeTable__cell) {
+	:scope *:not(.ehomeTable__row, .ehomeTable__cell):has(.ehomeTable__row) {
+		display: contents;
+	}
+}
+
+@scope (.ehomeTable__row) to (.ehomeTable__cell) {
+	:scope *:not(.ehomeTable__cell):has(.ehomeTable__cell) {
+		display: contents;
+	}
+}
+
+/* A cell holding a table of its own aligns at its top. */
+.ehomeTable__cell:has(.ehomeTable) {
+	vertical-align: top;
 }
 
 /* An entry in a cell keeps to the width of its input, without the column of the text beside it. */
@@ -151,4 +168,17 @@
 
 .ehomeTable__cell input {
 	width: 7em;
+}
+
+/*
+ * A separator of the parameter dialog (projects/device-separator.view.xml, haumacher/ehome #239): an empty one
+ * without a style keeps the space of a line between the entries.
+ */
+.ehomeSeparator--text {
+	min-height: 1em;
+}
+
+/* A block shown within its page (projects/device-block.view.xml, haumacher/ehome #239) takes the whole width. */
+.ehomeDeviceBlock {
+	width: 100%;
 }

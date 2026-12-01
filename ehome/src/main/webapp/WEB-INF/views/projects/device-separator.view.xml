@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+	A separator of the parameter dialog at its place on a page of a device's configuration or in a cell of a table
+	(ETS: ParameterSeparator, haumacher/ehome #239; projects/device-entry.view.xml): a line with its text below it, a
+	heading, a note, a warning, or without a style its text as it stands (an empty one as space between the entries).
+	A rename in effect gives it another text (DeviceTexts).
+
+	"separator" is the separator, "device" the device.
+-->
+<view>
+	<channels>
+		<channel name="device"/>
+		<channel name="separator"/>
+		<derived-channel name="text"
+			expr="deviceText($device, $separator)"
+			inputs="device, separator"
+			observed-types="ehome.physical:ParameterSetting"
+		/>
+		<derived-channel name="style"
+			expr="$separator.get(`ehome.operational:Separator#style`)"
+			inputs="separator"
+		/>
+	</channels>
+	<switch input="style">
+		<case test="$style == `ehome.operational:SeparatorStyle#HorizontalRuler`">
+			<stack
+				css-class="ehomeSeparator"
+				gap="compact"
+			>
+				<divider/>
+				<text
+					input="text"
+					variant="label-strong"
+				/>
+			</stack>
+		</case>
+		<case test="$style == `ehome.operational:SeparatorStyle#Headline`">
+			<stack css-class="ehomeSeparator">
+				<text
+					input="text"
+					variant="heading-sm"
+				/>
+			</stack>
+		</case>
+		<case test="$style == `ehome.operational:SeparatorStyle#Information`">
+			<stack css-class="ehomeSeparator">
+				<text
+					input="text"
+					tone="helper"
+				/>
+			</stack>
+		</case>
+		<case test="$style == `ehome.operational:SeparatorStyle#Error`">
+			<stack css-class="ehomeSeparator">
+				<text
+					input="text"
+					tone="error"
+				/>
+			</stack>
+		</case>
+		<default>
+			<stack css-class="ehomeSeparator ehomeSeparator--text">
+				<text input="text"/>
+			</stack>
+		</default>
+	</switch>
+</view>

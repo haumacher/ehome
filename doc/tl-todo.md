@@ -319,8 +319,10 @@ A parameter block laid out as a table (haumacher/ehome #232) shows a computed gr
 with headers from the program, each cell the editing view of a placement (`device-item.view.xml`).
 The view layer has no such element: `<table>` cells take only a display, `<columns>`/`<grid>` cannot
 follow data. Workaround: nested `object-list`s in `projects/device-table*.view.xml`, styled as a CSS
-table by `.ehomeTable` in `ehome.css` (wrappers `display: contents`). The column widths of the
-program (`TableColumn#width`) are stored and exported but not applied.
+table by `.ehomeTable` in `ehome.css` (wrappers `display: contents`, scoped with `@scope … to
+(.ehomeTable__cell)` so that a table in a cell, a block in a cell of a grid, haumacher/ehome #239,
+keeps its own boxes). The column widths of the program (`TableColumn#width`) are stored and exported
+but not applied.
 
 **When fixed:** replace the four `device-table*.view.xml` by the engine's grid element (headers from
 `deviceTable`, widths from `TableColumn#width`) and remove the `.ehomeTable` rules from `ehome.css`.

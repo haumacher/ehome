@@ -21,7 +21,8 @@ import de.haumacher.ehome.model.operational.Program;
  * the language of its texts (see {@link ProgramLanguages}), reports the warnings about values of
  * the program held back until the access of their parameters is known (see
  * {@link HiddenProgramValues}), and marks its load procedures and messages as read in the current
- * revision ({@link Program#LOAD_PROCEDURES_REVISION}): an import of its file does not complete them.
+ * revision ({@link Program#LOAD_PROCEDURES_REVISION}), and the layout of its parameter dialog as well
+ * ({@link Program#LAYOUT_REVISION}): an import of its file does not complete them.
  *
  * <p>
  * It reads nothing of the element.
@@ -56,6 +57,7 @@ public class ProgramImported<C extends ProgramImported.Config<?>> extends Config
 		}
 		if (context.getVarOrNull(ImportContext.THIS_VAR) instanceof Program program) {
 			program.setLoadProceduresRead(Integer.valueOf(Program.LOAD_PROCEDURES_REVISION));
+			program.setLayoutRevision(Integer.valueOf(Program.LAYOUT_REVISION));
 		}
 		return null;
 	}

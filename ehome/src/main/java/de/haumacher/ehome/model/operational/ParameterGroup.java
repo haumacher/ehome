@@ -12,4 +12,13 @@ public interface ParameterGroup extends de.haumacher.ehome.model.operational.int
 
 	// Wrapper functionality.
 
+	/**
+	 * Whether the parameter dialog shows the block within the page containing it, not as a page of its own
+	 * (haumacher/ehome #239): a block shown inline (ETS: <code>Inline</code>) or placed in a cell of the table of the
+	 * block containing it (ETS: <code>Cell</code>, Zennio's DALI BOX nests tables in the cells of a grid).
+	 */
+	default boolean isEmbedded() {
+		return getInline() || getCellRow() != null;
+	}
+
 }

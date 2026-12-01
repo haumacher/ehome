@@ -390,9 +390,14 @@ public class ProgramPages {
 		return _pages.computeIfAbsent(MetaLabelProvider.INSTANCE.getLabel(_program), Page::new);
 	}
 
+	/**
+	 * Whether the given element is a page: a channel, the channel independent part, a block not shown within the
+	 * page containing it (haumacher/ehome #239, {@link ParameterGroup#isEmbedded()}), whose placements belong to
+	 * that page.
+	 */
 	private static boolean isPage(ConfigFragment fragment) {
 		return fragment instanceof Channel || fragment instanceof ChannelIndependent
-			|| fragment instanceof ParameterGroup;
+			|| fragment instanceof ParameterGroup group && !group.isEmbedded();
 	}
 
 	private void addParameter(Page page, ParameterView view, boolean title) {

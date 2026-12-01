@@ -36,6 +36,7 @@ import de.haumacher.ehome.model.operational.Port;
 import de.haumacher.ehome.model.operational.Program;
 import de.haumacher.ehome.model.operational.PropertyLocation;
 import de.haumacher.ehome.model.operational.Repeat;
+import de.haumacher.ehome.model.operational.Separator;
 import de.haumacher.ehome.model.operational.SharedPlacement;
 import de.haumacher.ehome.model.operational.Switch;
 import de.haumacher.ehome.model.physical.EhomePhysicalFactory;
@@ -150,6 +151,9 @@ public final class ModuleParts {
 		if (obj instanceof Button) {
 			return new InstancePart.ButtonPart(obj, instance);
 		}
+		if (obj instanceof Separator) {
+			return new InstancePart.SeparatorPart(obj, instance);
+		}
 		return new InstancePart.ModuleDefinitionPart(obj, instance);
 	}
 
@@ -159,7 +163,7 @@ public final class ModuleParts {
 			|| obj instanceof ParameterGroup || obj instanceof Channel || obj instanceof ChannelIndependent
 			|| obj instanceof Switch || obj instanceof Case || obj instanceof SharedPlacement
 			|| obj instanceof ModulePlacement || obj instanceof Repeat || obj instanceof Button
-			|| obj instanceof ModuleDefinition;
+			|| obj instanceof Separator || obj instanceof ModuleDefinition;
 	}
 
 	/**
