@@ -13,6 +13,30 @@ public interface Program extends de.haumacher.ehome.model.operational.internal.P
 	// Wrapper functionality.
 
 	/**
+	 * The revision of the reading of the load procedures and the messages of a program the import performs
+	 * ({@link #getLoadProceduresRead()}): 1 reads the switches among the steps (ETS: <code>choose</code> in a
+	 * <code>LoadProcedure</code>, haumacher/ehome #230), 2 the messages and the handlings of the failures of the
+	 * steps (<code>Static/Messages</code>, <code>OnError</code>, #231), 3 the mask and the inversion of a
+	 * comparison (<code>Mask</code>, <code>Invert</code> of an <code>LdCtrlCompare*</code> step, #234).
+	 *
+	 * <p>
+	 * A program read with an older revision is completed by the next import of its file, if the file has
+	 * something a newer revision reads (<code>de.haumacher.ehome.importer.CompleteModules</code>). Reading more of
+	 * the load procedures raises the revision.
+	 * </p>
+	 */
+	int LOAD_PROCEDURES_REVISION = 3;
+
+	/**
+	 * The {@link #getLoadProceduresRead() revision} the load procedures and messages of the program were read
+	 * with, 0 if none (read before revisions were recorded).
+	 */
+	default int loadProceduresRevision() {
+		Integer revision = getLoadProceduresRead();
+		return revision == null ? 0 : revision.intValue();
+	}
+
+	/**
 	 * The configuration of the program's {@link #getMask() mask version} in effect for it (see
 	 * {@link MaskVersion#getConfiguration(Program)}), <code>null</code> without a mask version or
 	 * configuration.

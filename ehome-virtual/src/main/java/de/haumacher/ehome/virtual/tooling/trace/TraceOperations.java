@@ -263,7 +263,10 @@ public class TraceOperations {
 	/**
 	 * Whether a recorded operation performs the planned one: the same signature; a mask check
 	 * answered with one of the planned masks; a property comparison whose answer starts with the
-	 * expected value (the rest of the longer one zero, as the executor compares).
+	 * expected value (the rest of the longer one zero, as the executor compares); a comparison of memory
+	 * at the planned address whose answer the planned comparison accepts. A comparison with a mask or
+	 * inverted judges the answer as the executor does ({@link Operation.CompareProperty#comparison()},
+	 * haumacher/ehome #234).
 	 */
 	public static boolean matches(Operation planned, Operation recorded) {
 		if (planned instanceof Operation.CheckMask check && recorded instanceof Operation.CheckMask read) {
@@ -284,7 +287,10 @@ public class TraceOperations {
 		if (planned instanceof Operation.CompareProperty compare && recorded instanceof Operation.CompareProperty read) {
 			return compare.objectIndex() == read.objectIndex() && compare.propertyId() == read.propertyId()
 				&& compare.start() == read.start() && compare.count() == read.count()
-				&& startsWith(read.expected(), compare.expected());
+				&& compare.comparison().succeeds(read.expected(), true);
+		}
+		if (planned instanceof Operation.CompareMemory compare && recorded instanceof Operation.CompareMemory read) {
+			return compare.address() == read.address() && compare.comparison().succeeds(read.expected(), false);
 		}
 		return signature(planned).equals(signature(recorded));
 	}
@@ -418,17 +424,6 @@ public class TraceOperations {
 	private static boolean isMemoryRead(TraceEntry request, int address, int length) {
 		return TraceEntry.MEMORY_READ.equals(request.service()) && request.number(TraceEntry.ADDRESS) == address
 			&& request.number(TraceEntry.COUNT) == length;
-	}
-
-	private static boolean startsWith(byte[] value, byte[] expected) {
-		for (int n = 0; n < Math.max(value.length, expected.length); n++) {
-			int actual = n < value.length ? value[n] : 0;
-			int wanted = n < expected.length ? expected[n] : 0;
-			if (actual != wanted) {
-				return false;
-			}
-		}
-		return true;
 	}
 
 }

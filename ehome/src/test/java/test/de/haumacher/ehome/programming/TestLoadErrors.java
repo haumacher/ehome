@@ -104,7 +104,7 @@ public class TestLoadErrors extends BasicTestCase {
 
 	private static final String MISSING_DE = "Das Gerät hat keine Statusmeldungen.";
 
-	private static final String COMPLETED = "INFO_LOAD_ERRORS_COMPLETED__PROGRAM";
+	private static final String COMPLETED = "INFO_LOAD_PROCEDURES_COMPLETED__PROGRAM";
 
 	public void testLoadErrors() throws Exception {
 		byte[] original = Files.readAllBytes(Path.of(FIXTURE));
@@ -115,7 +115,7 @@ public class TestLoadErrors extends BasicTestCase {
 			assertEquals(List.of(), unknownElements(importer));
 
 			Program program = program();
-			assertTrue(program.getLoadErrorsRead());
+			assertEquals(Integer.valueOf(Program.LOAD_PROCEDURES_REVISION), program.getLoadProceduresRead());
 			List<String> messages = messages(program);
 			assertEquals(List.of(
 				PROGRAM + "_M-1 Hardware_mismatch en=" + HARDWARE_EN + " de=" + HARDWARE_DE,
@@ -266,8 +266,8 @@ public class TestLoadErrors extends BasicTestCase {
 	}
 
 	/**
-	 * A program an earlier import left without its messages and handlings (and without the mark that they are
-	 * read) is completed by the next import of its file, once.
+	 * A program an earlier import left without its messages and handlings (read with the revision of the load
+	 * procedures before them) is completed by the next import of its file, once.
 	 */
 	private static void checkCompletion(byte[] original, List<TLObject> projects, Program program,
 			List<String> messages, List<String> handlings) throws Exception {
@@ -283,7 +283,8 @@ public class TestLoadErrors extends BasicTestCase {
 			for (ProgramMessage message : new ArrayList<>(program.getMessages())) {
 				message.tDelete();
 			}
-			program.setLoadErrorsRead(false);
+			// Read with the revision before the messages (haumacher/ehome #230).
+			program.setLoadProceduresRead(Integer.valueOf(1));
 			tx.commit();
 		}
 		assertEquals(List.of(), messages(program));
@@ -291,7 +292,7 @@ public class TestLoadErrors extends BasicTestCase {
 
 		Importer importer = TestRoundTrip.importArchive(original, projects);
 		assertEquals(List.of(), problems(importer));
-		assertTrue(program.getLoadErrorsRead());
+		assertEquals(Integer.valueOf(Program.LOAD_PROCEDURES_REVISION), program.getLoadProceduresRead());
 		assertEquals(1, completions(importer));
 		assertEquals(messages, messages(program));
 		assertEquals(handlings, handlings(program));
@@ -299,10 +300,17 @@ public class TestLoadErrors extends BasicTestCase {
 		assertEquals(handlingCount, instances("ehome.operational:LoadErrorHandling").size());
 		assertEquals(stepCount, instances("ehome.operational:LoadStep").size());
 
-		// Completed: the next import reads nothing again.
+		// Completed: the next import reads nothing again. Also not for a program read with the revision of the
+		// messages, since the file has nothing a newer revision reads (no mask, no inversion, haumacher/ehome
+		// #234): the import marks it as read in the current revision.
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			program.setLoadProceduresRead(Integer.valueOf(2));
+			tx.commit();
+		}
 		Importer again = TestRoundTrip.importArchive(original, projects);
 		assertEquals(List.of(), problems(again));
 		assertEquals(0, completions(again));
+		assertEquals(Integer.valueOf(Program.LOAD_PROCEDURES_REVISION), program.getLoadProceduresRead());
 		assertEquals(messageCount, instances("ehome.operational:ProgramMessage").size());
 		assertEquals(handlingCount, instances("ehome.operational:LoadErrorHandling").size());
 		assertEquals(stepCount, instances("ehome.operational:LoadStep").size());

@@ -70,6 +70,15 @@ public interface LoadStepBase extends com.top_logic.model.TLObject {
 	String CHANNEL_NUMBER_ATTR = "channelNumber";
 
 	/**
+	 * Part <code>compareMask</code> of <code>LoadStep</code>
+	 * 
+	 * <p>
+	 * Declared as <code>tl.core:Binary</code> in configuration.
+	 * </p>
+	 */
+	String COMPARE_MASK_ATTR = "compareMask";
+
+	/**
 	 * Part <code>controlValue</code> of <code>LoadStep</code>
 	 * 
 	 * <p>
@@ -158,6 +167,15 @@ public interface LoadStepBase extends com.top_logic.model.TLObject {
 	 * </p>
 	 */
 	String INPUT_ATTR = "input";
+
+	/**
+	 * Part <code>inverted</code> of <code>LoadStep</code>
+	 * 
+	 * <p>
+	 * Declared as <code>tl.core:Boolean</code> in configuration.
+	 * </p>
+	 */
+	String INVERTED_ATTR = "inverted";
 
 	/**
 	 * Part <code>kind</code> of <code>LoadStep</code>
@@ -548,6 +566,20 @@ public interface LoadStepBase extends com.top_logic.model.TLObject {
 	}
 
 	/**
+	 * Getter for part {@link #COMPARE_MASK_ATTR}.
+	 */
+	default com.top_logic.basic.io.binary.BinaryDataSource getCompareMask() {
+		return (com.top_logic.basic.io.binary.BinaryDataSource) tValueByName(COMPARE_MASK_ATTR);
+	}
+
+	/**
+	 * Setter for part {@link #COMPARE_MASK_ATTR}.
+	 */
+	default void setCompareMask(com.top_logic.basic.io.binary.BinaryDataSource newValue) {
+		tUpdateByName(COMPARE_MASK_ATTR, newValue);
+	}
+
+	/**
 	 * Getter for part {@link #CONTROL_VALUE_ATTR}.
 	 */
 	default boolean getControlValue() {
@@ -714,6 +746,20 @@ public interface LoadStepBase extends com.top_logic.model.TLObject {
 	 */
 	default void setInput(de.haumacher.ehome.model.operational.ParameterView newValue) {
 		tUpdateByName(INPUT_ATTR, newValue);
+	}
+
+	/**
+	 * Getter for part {@link #INVERTED_ATTR}.
+	 */
+	default boolean getInverted() {
+		return (Boolean) tValueByName(INVERTED_ATTR);
+	}
+
+	/**
+	 * Setter for part {@link #INVERTED_ATTR}.
+	 */
+	default void setInverted(boolean newValue) {
+		tUpdateByName(INVERTED_ATTR, newValue);
 	}
 
 	/**

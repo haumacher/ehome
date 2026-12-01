@@ -18,9 +18,10 @@ import de.haumacher.ehome.model.operational.Program;
 /**
  * Concludes the import of a new application program (the <code>this</code> of its
  * <code>&lt;object&gt;</code>, as its last handler, after the handlers reading its element): records
- * the language of its texts (see {@link ProgramLanguages}), and reports the warnings about values of
+ * the language of its texts (see {@link ProgramLanguages}), reports the warnings about values of
  * the program held back until the access of their parameters is known (see
- * {@link HiddenProgramValues}).
+ * {@link HiddenProgramValues}), and marks its load procedures and messages as read in the current
+ * revision ({@link Program#LOAD_PROCEDURES_REVISION}): an import of its file does not complete them.
  *
  * <p>
  * It reads nothing of the element.
@@ -52,6 +53,9 @@ public class ProgramImported<C extends ProgramImported.Config<?>> extends Config
 		ProgramLanguages programs = ProgramLanguages.get(context);
 		if (programs != null && context.getVarOrNull(ImportContext.THIS_VAR) instanceof TLObject program) {
 			programs.created(id(program), program, I18NTexts.language(context));
+		}
+		if (context.getVarOrNull(ImportContext.THIS_VAR) instanceof Program program) {
+			program.setLoadProceduresRead(Integer.valueOf(Program.LOAD_PROCEDURES_REVISION));
 		}
 		return null;
 	}

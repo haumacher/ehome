@@ -108,7 +108,7 @@ public class TestLoadSwitches extends BasicTestCase {
 			assertEquals(List.of(), problems(importer));
 
 			Program program = program();
-			assertTrue(program.getLoadSwitchesRead());
+			assertEquals(Integer.valueOf(Program.LOAD_PROCEDURES_REVISION), program.getLoadProceduresRead());
 			List<String> structure = structure(program);
 			assertEquals(List.of(
 				"Connect",
@@ -223,7 +223,7 @@ public class TestLoadSwitches extends BasicTestCase {
 	}
 
 	/**
-	 * A program an earlier import left without its switches (and without the mark that they are read) is
+	 * A program an earlier import left without its switches (and without a revision of its load procedures) is
 	 * completed by the next import of its file: its load procedures are read again, once. Importing the
 	 * complete program again adds no step and no case.
 	 */
@@ -237,17 +237,17 @@ public class TestLoadSwitches extends BasicTestCase {
 					}
 				}
 			}
-			program.setLoadSwitchesRead(false);
+			program.setLoadProceduresRead(null);
 			tx.commit();
 		}
 		assertFalse(structure(program).stream().anyMatch(s -> s.startsWith("Switch")));
 		int steps = instances("ehome.operational:LoadStep").size();
 		Importer importer = TestRoundTrip.importArchive(original, projects);
 		assertEquals(List.of(), problems(importer));
-		assertTrue(program.getLoadSwitchesRead());
+		assertEquals(Integer.valueOf(Program.LOAD_PROCEDURES_REVISION), program.getLoadProceduresRead());
 		assertEquals(structure, structure(program));
 		assertEquals(1, importer.getMessages().stream().filter(m -> m.getMessage().toString()
-			.contains("INFO_LOAD_SWITCHES_COMPLETED__PROGRAM")).count());
+			.contains("INFO_LOAD_PROCEDURES_COMPLETED__PROGRAM")).count());
 		assertEquals(steps + 9, instances("ehome.operational:LoadStep").size());
 
 		assertEquals(allSteps, instances("ehome.operational:LoadStep").size());
@@ -257,7 +257,7 @@ public class TestLoadSwitches extends BasicTestCase {
 		Importer again = TestRoundTrip.importArchive(original, projects);
 		assertEquals(List.of(), problems(again));
 		assertEquals(0, again.getMessages().stream().filter(m -> m.getMessage().toString()
-			.contains("INFO_LOAD_SWITCHES_COMPLETED__PROGRAM")).count());
+			.contains("INFO_LOAD_PROCEDURES_COMPLETED__PROGRAM")).count());
 		assertEquals(allSteps, instances("ehome.operational:LoadStep").size());
 		assertEquals(allCases, instances("ehome.operational:LoadCase").size());
 		assertEquals(structure, structure(program));

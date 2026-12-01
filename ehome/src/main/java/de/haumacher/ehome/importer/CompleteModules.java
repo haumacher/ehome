@@ -28,16 +28,17 @@ import de.haumacher.ehome.model.operational.ConfigFragment;
 import de.haumacher.ehome.model.operational.LoadProcedure;
 import de.haumacher.ehome.model.operational.Option;
 import de.haumacher.ehome.model.operational.Program;
+import de.haumacher.ehome.model.operational.ProgramMessage;
 
 /**
  * Completes a known application program (the <code>this</code> of an <code>&lt;update&gt;</code> of
  * <code>&lt;unless-known&gt;</code>) that an earlier import left without its dynamic modules
  * (haumacher/ehome #119), if the scan of the file planned it (see {@link ModuleCompletion}), or without
  * its parameter calculations (haumacher/ehome #123, <code>calculationsRead</code> not set) or without its
- * parameter validations (haumacher/ehome #124, <code>validationsRead</code> not set) or without the switches
- * among the steps of its load procedures (haumacher/ehome #230, <code>loadSwitchesRead</code> not set) or without its
- * messages and the handlings of the failures of its load steps (haumacher/ehome #231, <code>loadErrorsRead</code> not
- * set); otherwise applies its content handlers (the update of a known program).
+ * parameter validations (haumacher/ehome #124, <code>validationsRead</code> not set) or with its load procedures
+ * and messages read in an older revision than the current one ({@link Program#LOAD_PROCEDURES_REVISION}: the
+ * switches among the steps, #230, the messages and the handlings of the failures of the steps, #231, the mask and
+ * inversion of comparisons, #234); otherwise applies its content handlers (the update of a known program).
  *
  * <p>
  * The completion reads what the earlier import skipped; the rest of the program exists: the
@@ -50,13 +51,11 @@ import de.haumacher.ehome.model.operational.Program;
  * into the program and its module definitions (those the module completion creates read their
  * calculations themselves), and <code>calculationsRead</code> is set. Likewise the validations
  * ({@link Config#getValidations()}), and <code>validationsRead</code> is set. The load procedures
- * ({@link Config#getLoadProcedures()}) replace those of the program, which an earlier import read without
- * their switches, and <code>loadSwitchesRead</code> is set; the import marks it beforehand for the known
- * programs of a file without any such switch (<code>Importer</code>), so that only a program with one is read
- * again. Likewise the messages ({@link Config#getMessages()}) and the load procedures, read again for the
- * handlings of the failures of their steps (<code>OnError</code>), which refer to the messages; then
- * <code>loadErrorsRead</code> is set (marked beforehand for the known programs of a file without messages and
- * without such a handling). Both completions read the load procedures once.
+ * ({@link Config#getLoadProcedures()}) and the messages ({@link Config#getMessages()}), to which the handlings of
+ * the failures of the steps refer, replace those of the program, both deleted before anything is read; then the
+ * revision of the program (<code>loadProceduresRead</code>) is set to the current one. The import marks it
+ * beforehand for the known programs of a file without anything a newer revision than theirs reads
+ * (<code>Importer</code>), so that only a program with something new is read again.
  * </p>
  */
 public class CompleteModules<C extends CompleteModules.Config<?>> extends NestedImportHandler<C> {
@@ -148,8 +147,6 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 
 	private static final String VALIDATIONS_READ = "validationsRead";
 
-	private static final String LOAD_SWITCHES_READ = "loadSwitchesRead";
-
 	private static final String MODULE_DEF = "ModuleDef";
 
 	/**
@@ -178,18 +175,17 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 		boolean modules = completion != null && completion.getProgram() == known;
 		boolean calculations = known instanceof Program program && !Boolean.TRUE.equals(program.getCalculationsReadOrNull());
 		boolean validations = known instanceof Program program && !Boolean.TRUE.equals(program.getValidationsReadOrNull());
-		boolean loadSwitches = known instanceof Program program && !program.getLoadSwitchesRead();
-		boolean loadErrors = known instanceof Program program && !program.getLoadErrorsRead();
-		if (!modules && !calculations && !validations && !loadSwitches && !loadErrors) {
+		boolean loadProcedures = known instanceof Program program
+			&& program.loadProceduresRevision() < Program.LOAD_PROCEDURES_REVISION;
+		if (!modules && !calculations && !validations && !loadProcedures) {
 			return importXmlInScope(context, in);
 		}
-		complete(context, in, (TLObject) known, modules ? completion : null, calculations, validations, loadSwitches,
-			loadErrors);
+		complete(context, in, (TLObject) known, modules ? completion : null, calculations, validations, loadProcedures);
 		return null;
 	}
 
 	private void complete(ImportContext context, XMLStreamReader in, TLObject program, ModuleCompletion completion,
-			boolean calculations, boolean validations, boolean loadSwitches, boolean loadErrors)
+			boolean calculations, boolean validations, boolean loadProcedures)
 			throws XMLStreamException {
 		String id = ProgramImported.id(program);
 		ProgramLanguages languages = ProgramLanguages.get(context);
@@ -198,6 +194,16 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 			languages.known(id, program);
 		}
 		boolean modules = completion != null;
+		if (loadProcedures) {
+			// Read again: the procedures and messages an earlier import read lack what the newer revisions read.
+			// The handlings of the failures of the steps, deleted with the procedures, refer to the messages.
+			for (LoadProcedure procedure : new ArrayList<>(((Program) program).getLoadProcedures())) {
+				procedure.tDelete();
+			}
+			for (ProgramMessage message : new ArrayList<>(((Program) program).getMessages())) {
+				message.tDelete();
+			}
+		}
 		Map<TLObject, Integer> inserted = new HashMap<>();
 		String section = null;
 		int depth = 0;
@@ -220,16 +226,9 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 					handler = _moduleDefs;
 				} else if (depth == 2 && STATIC.equals(section) && "Allocators".equals(name) && modules) {
 					handler = _allocators;
-				} else if ((loadSwitches || loadErrors) && depth == 2 && STATIC.equals(section)
-					&& "LoadProcedures".equals(name)) {
-					// Read again: the procedures an earlier import read lack the steps of their switches or the
-					// handlings of the failures of their steps.
-					for (LoadProcedure procedure : new ArrayList<>(((Program) program).getLoadProcedures())) {
-						procedure.tDelete();
-					}
+				} else if (loadProcedures && depth == 2 && STATIC.equals(section) && "LoadProcedures".equals(name)) {
 					handler = _loadProcedures;
-				} else if (loadErrors && depth == 2 && STATIC.equals(section) && "Messages".equals(name)) {
-					// An earlier import read none: the program has no messages yet.
+				} else if (loadProcedures && depth == 2 && STATIC.equals(section) && "Messages".equals(name)) {
 					handler = _messages;
 				} else if (calculations && depth == 2 && STATIC.equals(section) && "Script".equals(name)) {
 					context.setProperty(this, program, "script", in.getElementText());
@@ -311,13 +310,9 @@ public class CompleteModules<C extends CompleteModules.Config<?>> extends Nested
 			context.setProperty(this, program, VALIDATIONS_READ, Boolean.TRUE);
 			context.log(Level.INFO, in.getLocation(), I18NConstants.INFO_VALIDATIONS_COMPLETED__PROGRAM.fill(id));
 		}
-		if (loadSwitches) {
-			context.setProperty(this, program, LOAD_SWITCHES_READ, Boolean.TRUE);
-			context.log(Level.INFO, in.getLocation(), I18NConstants.INFO_LOAD_SWITCHES_COMPLETED__PROGRAM.fill(id));
-		}
-		if (loadErrors) {
-			((Program) program).setLoadErrorsRead(true);
-			context.log(Level.INFO, in.getLocation(), I18NConstants.INFO_LOAD_ERRORS_COMPLETED__PROGRAM.fill(id));
+		if (loadProcedures) {
+			((Program) program).setLoadProceduresRead(Integer.valueOf(Program.LOAD_PROCEDURES_REVISION));
+			context.log(Level.INFO, in.getLocation(), I18NConstants.INFO_LOAD_PROCEDURES_COMPLETED__PROGRAM.fill(id));
 		}
 	}
 

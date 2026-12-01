@@ -690,7 +690,7 @@ by type are not read (reported). KNX Secure devices are not supported.
   `LoadControl_M112` in memory), and step kinds other than
   Connect, Disconnect, Unload, Load, AbsSegment (types 0 and 1), TaskSegment, TaskPtr, TaskCtrl1,
   TaskCtrl2, LoadCompleted, LoadImageProp (download stamps), LoadImageMem (nothing sent, see BCU 1),
-  CompareProp, WriteProp, WriteMem / CompareMem (standard memory), Restart, Delay,
+  CompareProp, WriteProp, WriteMem / CompareMem (standard memory; comparisons with their mask and inversion), Restart, Delay,
   SetControlVariable (verify, optimistic write, segment write), ProgressText.
 - A step naming its load state machine or interface object by object type instead of index
   (`ObjType`): resolving it needs the device's list of interface objects from

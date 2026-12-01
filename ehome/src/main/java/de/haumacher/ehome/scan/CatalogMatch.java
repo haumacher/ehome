@@ -305,7 +305,8 @@ public class CatalogMatch {
 
 	/**
 	 * The hardware type the load procedure of a program compares (a <code>CompareProp</code> of
-	 * property 78), <code>null</code> if it compares none.
+	 * property 78 comparing every bit, not inverted: {@link LoadStep#comparesValue()}), <code>null</code> if it
+	 * compares none.
 	 *
 	 * <p>
 	 * A property of the program, read without a device (a device found by a scan is identified by it): of
@@ -318,7 +319,7 @@ public class CatalogMatch {
 			for (LoadStep step : LoadProcedures.all(procedure.getSteps())) {
 				if (step.getKind() != null && "CompareProp".equals(step.getKind().getName())
 					&& step.getPropertyId() != null && step.getPropertyId().intValue() == BusScanner.PID_HARDWARE_TYPE
-					&& (step.getObjectIndex() == null || step.getObjectIndex().intValue() == 0)) {
+					&& (step.getObjectIndex() == null || step.getObjectIndex().intValue() == 0) && step.comparesValue()) {
 					return ParameterEncoding.toBytes(step.getInlineData());
 				}
 			}

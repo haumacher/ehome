@@ -511,17 +511,18 @@ public class Importer {
 	}
 
 	/**
-	 * Marks the parts of the load procedures the given program file has none of as read for the known programs
-	 * of the file an earlier import left without that mark: there is nothing to complete. The parts are the
-	 * switches among the steps (<code>choose</code>, haumacher/ehome #230) and the messages with the handlings of
-	 * the failures of steps (<code>Messages</code>, <code>OnError</code>, haumacher/ehome #231). A program whose
-	 * file may have one of them stays unmarked for it and has its load procedures read again by the import of
+	 * Marks the known programs of the given program file whose load procedures and messages an earlier import read
+	 * with an older {@link Program#LOAD_PROCEDURES_REVISION revision} as read in the current one, if the file has
+	 * nothing a newer revision reads than theirs ({@link ProgramFileScan#loadProceduresRevision()}): there is
+	 * nothing to complete. The parts are the switches among the steps (<code>choose</code>, haumacher/ehome #230),
+	 * the messages with the handlings of the failures of steps (<code>Messages</code>, <code>OnError</code>, #231)
+	 * and the mask and inversion of comparisons (<code>Mask</code>, <code>Invert</code>, #234). A program whose file
+	 * may have a newer part stays unmarked and has its load procedures and messages read again by the import of
 	 * the file ({@link CompleteModules}).
 	 */
 	private void markLoadProcedures(ProgramFacts facts) {
-		boolean switches = !facts.scan().mayHaveLoadSwitches();
-		boolean errors = !facts.scan().mayHaveLoadErrors();
-		if (!switches && !errors) {
+		int needed = facts.scan().loadProceduresRevision();
+		if (needed >= Program.LOAD_PROCEDURES_REVISION) {
 			return;
 		}
 		for (String id : facts.scan().getProgramIds()) {
@@ -529,11 +530,9 @@ public class Importer {
 			if (existing == null) {
 				continue;
 			}
-			if (switches && !existing.getLoadSwitchesRead()) {
-				existing.setLoadSwitchesRead(true);
-			}
-			if (errors && !existing.getLoadErrorsRead()) {
-				existing.setLoadErrorsRead(true);
+			int read = existing.loadProceduresRevision();
+			if (read < Program.LOAD_PROCEDURES_REVISION && needed <= read) {
+				existing.setLoadProceduresRead(Integer.valueOf(Program.LOAD_PROCEDURES_REVISION));
 			}
 		}
 	}

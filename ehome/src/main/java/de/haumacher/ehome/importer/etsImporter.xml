@@ -325,6 +325,9 @@
 																										<property name="size" xml-attribute="Size" format="com.top_logic.basic.config.format.LongWrapperFormat"/>
 																										<property name="offset" xml-attribute="Offset" format="com.top_logic.basic.config.format.LongWrapperFormat"/>
 																										<property name="inlineData" xml-attribute="InlineData" format="de.haumacher.ehome.etsImport.importer.format.HexBinaryFormat"/>
+																										<!-- Of a comparison (ETS 5 and 6, haumacher/ehome #234): the bits compared, and whether it succeeds when the values differ. -->
+																										<property name="compareMask" xml-attribute="Mask" format="de.haumacher.ehome.etsImport.importer.format.HexBinaryFormat"/>
+																										<property name="inverted" xml-attribute="Invert" format="de.haumacher.ehome.etsImport.importer.format.XmlBooleanFormat"/>
 																										<property name="verify" xml-attribute="Verify" format="de.haumacher.ehome.etsImport.importer.format.XmlBooleanFormat"/>
 																										<property name="segmentType" xml-attribute="SegType" format="com.top_logic.basic.config.format.IntegerWrapperFormat"/>
 																										<property name="segmentAccess" xml-attribute="Access" format="com.top_logic.basic.config.format.IntegerWrapperFormat"/>
@@ -2060,13 +2063,9 @@
 																<assign argument-var="this" property="assignsRead" value="p -> true"/>
 																<!-- Its buttons are read (also where it has none): an import of its file does not complete it (haumacher/ehome #158). -->
 																<assign argument-var="this" property="buttonsRead" value="p -> true"/>
-																<!-- The switches among the steps of its load procedures are read (also where it has none): an import of its file does not complete it (haumacher/ehome #230). -->
-																<assign argument-var="this" property="loadSwitchesRead" value="p -> true"/>
-																<!-- Its messages and the handlings of the failures of its load steps are read (also where it has none): an import of its file does not complete it (haumacher/ehome #231). -->
-																<assign argument-var="this" property="loadErrorsRead" value="p -> true"/>
 																<!-- Its requirements of ETS are read (also where it has none): an import of its file does not complete it (haumacher/ehome #159). -->
 																<assign argument-var="this" property="requirementsRead" value="p -> true"/>
-																<!-- The program is read: the languages of its texts are recorded, the held-back warnings about the values of its parameters decided. -->
+																<!-- The program is read: the languages of its texts are recorded, the held-back warnings about the values of its parameters decided, its load procedures and messages marked as read in the current revision (Program#LOAD_PROCEDURES_REVISION: an import of its file does not complete them, haumacher/ehome #230, #231, #234). -->
 																<program-imported/>
 															</object>
 															<!-- A known program: completed with its dynamic modules (module definitions, allocators, placements), if an earlier import left it without them (#119), and with its parameter calculations (#123); otherwise the texts of the file's language, if the program lacks it, set by the text handlers of its elements. -->

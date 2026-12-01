@@ -1239,7 +1239,7 @@ public class DownloadPlanner {
 					_problems.add(I18NConstants.ERROR_NO_INLINE_DATA__STEP.fill(label));
 				} else if (object(step) != null) {
 					_operations.add(new Operation.CompareProperty(label, object(step), value(load.getPropertyId()),
-						start(load), count(load), data));
+						start(load), count(load), data, ParameterEncoding.toBytes(load.getCompareMask()), load.getInverted()));
 				}
 				break;
 			}
@@ -1260,7 +1260,8 @@ public class DownloadPlanner {
 				if (data == null || data.length == 0) {
 					_problems.add(I18NConstants.ERROR_NO_INLINE_DATA__STEP.fill(label));
 				} else {
-					_operations.add(new Operation.CompareMemory(label, (int) value(load.getAddress()), data));
+					_operations.add(new Operation.CompareMemory(label, (int) value(load.getAddress()), data,
+						ParameterEncoding.toBytes(load.getCompareMask()), load.getInverted()));
 				}
 				break;
 			}
@@ -1608,13 +1609,14 @@ public class DownloadPlanner {
 	 * Compares the properties the mask requires to be identical to the program's (resources of the
 	 * flavour {@value #IDENTICAL_FLAVOUR}, the hardware type) with the image's values, right after
 	 * the mask check and before anything is written; a property the procedure compares itself
-	 * (<code>CompareProp</code>) is not compared twice.
+	 * (<code>CompareProp</code>, every bit, not inverted: {@link LoadStep#comparesValue()}) is not compared twice.
 	 */
 	private void compareIdentical(List<Step> steps) {
 		Set<List<Integer>> compared = new HashSet<>();
 		for (Step step : steps) {
 			LoadStep load = step.step();
-			if ("CompareProp".equals(step.kind()) && load.getObjectIndex() != null && load.getPropertyId() != null) {
+			if ("CompareProp".equals(step.kind()) && load.getObjectIndex() != null && load.getPropertyId() != null
+				&& load.comparesValue()) {
 				compared.add(List.of(load.getObjectIndex(), load.getPropertyId()));
 			}
 		}

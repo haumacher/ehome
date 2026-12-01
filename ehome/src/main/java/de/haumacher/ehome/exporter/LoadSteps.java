@@ -33,7 +33,8 @@ import de.haumacher.ehome.model.operational.ProgramMessage;
  * holding their steps, as ETS 5 and 6 write it: schema 11 has no counterpart, and leaving it out would
  * give a download of the program read back from the export steps that do not depend on the configuration
  * (doc/knx/export.md). Likewise the handlings of the failures of a step (haumacher/ehome #231) as its
- * <code>OnError</code> children, referring to the program's messages (<code>ProgramExport</code>).
+ * <code>OnError</code> children, referring to the program's messages (<code>ProgramExport</code>), and the mask
+ * and inversion of a comparison (haumacher/ehome #234) as its attributes <code>Mask</code> and <code>Invert</code>.
  */
 final class LoadSteps {
 
@@ -91,6 +92,8 @@ final class LoadSteps {
 				.attr("Size", number(step, "size"))
 				.attr("Offset", number(step, "offset"))
 				.attr("InlineData", hex(step, "inlineData"))
+				.attr("Mask", hex(step, "compareMask"))
+				.attr("Invert", Values.trueOnly(step, "inverted", "true"))
 				.attr("Verify", VERIFIED.contains(kind) ? bool(step, "verify") : null)
 				.attr("SegType", number(step, "segmentType"))
 				.attr("Access", number(step, "segmentAccess"))

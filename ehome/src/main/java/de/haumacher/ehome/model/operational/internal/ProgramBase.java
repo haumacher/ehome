@@ -196,15 +196,6 @@ public interface ProgramBase extends de.haumacher.ehome.model.operational.Config
 	String LINE_COUPLER_NEW_PROGRAMMING_STYLE_ATTR = "lineCouplerNewProgrammingStyle";
 
 	/**
-	 * Part <code>loadErrorsRead</code> of <code>Program</code>
-	 * 
-	 * <p>
-	 * Declared as <code>tl.core:Boolean</code> in configuration.
-	 * </p>
-	 */
-	String LOAD_ERRORS_READ_ATTR = "loadErrorsRead";
-
-	/**
 	 * Part <code>loadProcedureStyle</code> of <code>Program</code>
 	 * 
 	 * <p>
@@ -223,13 +214,13 @@ public interface ProgramBase extends de.haumacher.ehome.model.operational.Config
 	String LOAD_PROCEDURES_ATTR = "loadProcedures";
 
 	/**
-	 * Part <code>loadSwitchesRead</code> of <code>Program</code>
+	 * Part <code>loadProceduresRead</code> of <code>Program</code>
 	 * 
 	 * <p>
-	 * Declared as <code>tl.core:Boolean</code> in configuration.
+	 * Declared as <code>tl.core:Integer</code> in configuration.
 	 * </p>
 	 */
-	String LOAD_SWITCHES_READ_ATTR = "loadSwitchesRead";
+	String LOAD_PROCEDURES_READ_ATTR = "loadProceduresRead";
 
 	/**
 	 * Part <code>locations</code> of <code>Program</code>
@@ -896,20 +887,6 @@ public interface ProgramBase extends de.haumacher.ehome.model.operational.Config
 	}
 
 	/**
-	 * Getter for part {@link #LOAD_ERRORS_READ_ATTR}.
-	 */
-	default boolean getLoadErrorsRead() {
-		return (Boolean) tValueByName(LOAD_ERRORS_READ_ATTR);
-	}
-
-	/**
-	 * Setter for part {@link #LOAD_ERRORS_READ_ATTR}.
-	 */
-	default void setLoadErrorsRead(boolean newValue) {
-		tUpdateByName(LOAD_ERRORS_READ_ATTR, newValue);
-	}
-
-	/**
 	 * Getter for part {@link #LOAD_PROCEDURE_STYLE_ATTR}.
 	 */
 	default com.top_logic.model.TLClassifier getLoadProcedureStyle() {
@@ -967,17 +944,17 @@ public interface ProgramBase extends de.haumacher.ehome.model.operational.Config
 	}
 
 	/**
-	 * Getter for part {@link #LOAD_SWITCHES_READ_ATTR}.
+	 * Getter for part {@link #LOAD_PROCEDURES_READ_ATTR}.
 	 */
-	default boolean getLoadSwitchesRead() {
-		return (Boolean) tValueByName(LOAD_SWITCHES_READ_ATTR);
+	default Integer getLoadProceduresRead() {
+		return (Integer) tValueByName(LOAD_PROCEDURES_READ_ATTR);
 	}
 
 	/**
-	 * Setter for part {@link #LOAD_SWITCHES_READ_ATTR}.
+	 * Setter for part {@link #LOAD_PROCEDURES_READ_ATTR}.
 	 */
-	default void setLoadSwitchesRead(boolean newValue) {
-		tUpdateByName(LOAD_SWITCHES_READ_ATTR, newValue);
+	default void setLoadProceduresRead(Integer newValue) {
+		tUpdateByName(LOAD_PROCEDURES_READ_ATTR, newValue);
 	}
 
 	/**

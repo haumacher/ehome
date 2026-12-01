@@ -8,12 +8,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import de.haumacher.ehome.model.operational.Program;
+
 /**
  * What the completions of known programs ask of a program file before they read it, found in one pass
  * over its bytes (haumacher/ehome #213): which of the elements they complete it mentions, the IDs of
- * its application programs, whether a channel may have a number that is not an integer, whether a load
- * procedure may have a switch among its steps, and whether the file may have messages of a program or handlings
- * of the failures of load steps.
+ * its application programs, whether a channel may have a number that is not an integer, and the newest
+ * revision of the reading of load procedures whose parts the file may have ({@link #loadProceduresRevision()}).
  *
  * <p>
  * A program file has megabytes. The completions read it (as XML, see <code>Importer.ProgramFacts</code>)
@@ -31,7 +32,9 @@ import java.util.List;
  * ({@link #getProgramIds()} is <code>null</code>). A channel number with a character reference counts
  * as one that may not be an integer. A <code>choose</code> between a start tag <code>LoadProcedures</code> and
  * its end tag counts as a switch of a load procedure. A start tag <code>Messages</code> or <code>OnError</code>
- * anywhere counts as messages or a handling of a failure.
+ * anywhere counts as messages or a handling of a failure. A start tag whose name starts with
+ * <code>LdCtrlCompare</code> with an attribute <code>Mask</code>, or with an attribute <code>Invert</code> as by
+ * {@link #isSet(String)}, counts as a masked or inverted comparison.
  * </p>
  */
 final class ProgramFileScan {
@@ -53,6 +56,12 @@ final class ProgramFileScan {
 	private static final byte[] MESSAGES = name("Messages");
 
 	private static final byte[] ON_ERROR = name("OnError");
+
+	private static final byte[] COMPARE_STEP = name("LdCtrlCompare");
+
+	private static final byte[] MASK = name("Mask");
+
+	private static final byte[] INVERT = name("Invert");
 
 	private static final byte[] ID = name("Id");
 
@@ -78,9 +87,7 @@ final class ProgramFileScan {
 
 	private boolean _newCouplerStyle;
 
-	private boolean _loadSwitches;
-
-	private boolean _loadErrors;
+	private int _loadProceduresRevision;
 
 	private List<String> _programIds = new ArrayList<>();
 
@@ -144,21 +151,20 @@ final class ProgramFileScan {
 	}
 
 	/**
-	 * Whether a load procedure of the file may have a switch among its steps (<code>choose</code>,
-	 * haumacher/ehome #230); <code>true</code> also if the IDs of the file are not known (see
-	 * {@link #getProgramIds()}).
+	 * The newest {@link Program#LOAD_PROCEDURES_REVISION revision} of the reading of load procedures whose parts
+	 * the file may have, 0 if none: 1 if a load procedure may have a switch among its steps (<code>choose</code>,
+	 * haumacher/ehome #230), 2 if the file may have messages of a program (<code>Messages</code>) or handlings of
+	 * the failures of load steps (<code>OnError</code>, #231), 3 if a comparison may have a mask or be inverted
+	 * (<code>Mask</code>, <code>Invert</code>, #234); the current revision also if the IDs of the file are not
+	 * known (see {@link #getProgramIds()}). A program of the file read with this revision or a newer one has
+	 * nothing to complete.
 	 */
-	boolean mayHaveLoadSwitches() {
-		return _loadSwitches || _programIds == null;
+	int loadProceduresRevision() {
+		return _programIds == null ? Program.LOAD_PROCEDURES_REVISION : _loadProceduresRevision;
 	}
 
-	/**
-	 * Whether the file may have messages of a program (<code>Messages</code>) or handlings of the failures of
-	 * load steps (<code>OnError</code>, haumacher/ehome #231); <code>true</code> also if the IDs of the file are
-	 * not known (see {@link #getProgramIds()}).
-	 */
-	boolean mayHaveLoadErrors() {
-		return _loadErrors || _programIds == null;
+	private void needs(int revision) {
+		_loadProceduresRevision = Math.max(_loadProceduresRevision, revision);
 	}
 
 	/**
@@ -214,9 +220,15 @@ final class ProgramFileScan {
 			if (is(content, nameStart, nameEnd, LOAD_PROCEDURES)) {
 				inLoadProcedures = true;
 			} else if (is(content, nameStart, nameEnd, CHOOSE)) {
-				_loadSwitches |= inLoadProcedures;
+				if (inLoadProcedures) {
+					needs(1);
+				}
 			} else if (is(content, nameStart, nameEnd, MESSAGES) || is(content, nameStart, nameEnd, ON_ERROR)) {
-				_loadErrors = true;
+				needs(2);
+			} else if (startsWith(content, nameStart, nameEnd, COMPARE_STEP)) {
+				if (attribute(content, nameEnd, MASK) != null || isSet(attribute(content, nameEnd, INVERT))) {
+					needs(3);
+				}
 			} else if (is(content, nameStart, nameEnd, ASSIGN)) {
 				_assigns |= spaced;
 			} else if (is(content, nameStart, nameEnd, BUTTON)) {
@@ -314,6 +326,10 @@ final class ProgramFileScan {
 			}
 		}
 		return true;
+	}
+
+	private static boolean startsWith(byte[] content, int start, int end, byte[] prefix) {
+		return end - start >= prefix.length && is(content, start, start + prefix.length, prefix);
 	}
 
 	private static boolean isNameEnd(byte b) {

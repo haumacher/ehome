@@ -117,7 +117,8 @@ public sealed interface Operation {
 	 * <p>
 	 * The value read is compared with the expected bytes as far as both reach; expected bytes beyond
 	 * the value read must be zero (ETS gives the hardware type of 6 bytes as 10 bytes of inline data,
-	 * 4 of them zero).
+	 * 4 of them zero). A mask limits the bits compared, an inverted comparison aborts when the values are
+	 * equal instead ({@link Comparison}, haumacher/ehome #234).
 	 * </p>
 	 *
 	 * @param objectIndex
@@ -130,12 +131,31 @@ public sealed interface Operation {
 	 *        The number of elements.
 	 * @param expected
 	 *        The expected value.
+	 * @param mask
+	 *        The bits compared, <code>null</code> for every bit.
+	 * @param inverted
+	 *        Whether the comparison succeeds when the values differ.
 	 */
-	record CompareProperty(String step, int objectIndex, int propertyId, int start, int count, byte[] expected)
-			implements Operation {
+	record CompareProperty(String step, int objectIndex, int propertyId, int start, int count, byte[] expected,
+			byte[] mask, boolean inverted) implements Operation {
+
+		/**
+		 * A comparison of every bit, succeeding on equal values.
+		 */
+		public CompareProperty(String step, int objectIndex, int propertyId, int start, int count, byte[] expected) {
+			this(step, objectIndex, propertyId, start, count, expected, null, false);
+		}
+
+		/**
+		 * How the value read is judged.
+		 */
+		public Comparison comparison() {
+			return new Comparison(expected, mask, inverted);
+		}
+
 		@Override
 		public ResKey description() {
-			return I18NConstants.OP_COMPARE_PROPERTY__OBJECT_PROPERTY_VALUE.fill(objectIndex, propertyId, hex(expected));
+			return comparison().describeProperty(objectIndex, propertyId);
 		}
 	}
 
@@ -342,13 +362,34 @@ public sealed interface Operation {
 	}
 
 	/**
-	 * Reads memory and aborts unless it equals the expected bytes (ETS: <code>LdCtrlCompareMem</code>).
+	 * Reads memory and aborts unless it equals the expected bytes (ETS: <code>LdCtrlCompareMem</code>); a mask
+	 * limits the bits compared, an inverted comparison aborts when the bytes are equal instead
+	 * ({@link Comparison}, haumacher/ehome #234).
+	 *
+	 * @param mask
+	 *        The bits compared, <code>null</code> for every bit.
+	 * @param inverted
+	 *        Whether the comparison succeeds when the bytes differ.
 	 */
-	record CompareMemory(String step, int address, byte[] expected) implements Operation {
+	record CompareMemory(String step, int address, byte[] expected, byte[] mask, boolean inverted) implements Operation {
+
+		/**
+		 * A comparison of every bit, succeeding on equal bytes.
+		 */
+		public CompareMemory(String step, int address, byte[] expected) {
+			this(step, address, expected, null, false);
+		}
+
+		/**
+		 * How the bytes read are judged.
+		 */
+		public Comparison comparison() {
+			return new Comparison(expected, mask, inverted);
+		}
+
 		@Override
 		public ResKey description() {
-			return I18NConstants.OP_COMPARE_MEMORY__FROM_TO_VALUE.fill(String.format("%04X", address),
-				String.format("%04X", address + expected.length - 1), hex(expected));
+			return comparison().describeMemory(address);
 		}
 	}
 

@@ -2205,12 +2205,16 @@
 					type="tl.core:Boolean"
 				/>
 				<!--
-					Whether the import read the switches among the steps of the load procedures of the program (ETS:
-					choose in a LoadProcedure, haumacher/ehome #230). A program an earlier import left without them is
-					completed by the next import of its file: its load procedures are read again.
+					The revision of the reading of the load procedures and the messages of the program the import read
+					it with (de.haumacher.ehome.model.operational.Program#LOAD_PROCEDURES_REVISION): 1 the switches among
+					the steps (ETS: choose in a LoadProcedure, haumacher/ehome #230), 2 the messages and the handlings of
+					the failures of the steps (Static/Messages, OnError, #231), 3 the mask and the inversion of a
+					comparison (Mask, Invert of an LdCtrlCompare* step, #234); empty: none of them. A program an earlier
+					import read with an older revision is completed by the next import of its file, if the file has
+					something the newer revisions read: its load procedures and messages are read again.
 				-->
-				<property name="loadSwitchesRead"
-					type="tl.core:Boolean"
+				<property name="loadProceduresRead"
+					type="tl.core:Integer"
 				/>
 				<!--
 					The messages of the program (ETS: Static/Messages, haumacher/ehome #231): texts the program gives
@@ -2222,15 +2226,6 @@
 					multiple="true"
 					ordered="true"
 					type="ProgramMessage"
-				/>
-				<!--
-					Whether the import read the messages of the program and the handlings of the failures of the steps of
-					its load procedures (ETS: Static/Messages, OnError of a step, haumacher/ehome #231). A program an
-					earlier import left without them is completed by the next import of its file: its messages are
-					read, its load procedures read again.
-				-->
-				<property name="loadErrorsRead"
-					type="tl.core:Boolean"
 				/>
 				<!--
 					The files of the manufacturer's baggage the program names (ETS: Static/Extension/Baggage,
@@ -2917,13 +2912,14 @@
 			- TaskCtrl1: stateMachine or objectType, occurrence, address, count.
 			- TaskCtrl2: stateMachine or objectType, occurrence, callback, address, segment0, segment1.
 			- WriteProp, CompareProp: objectIndex or objectType, occurrence, propertyId, startElement, count,
-			  inlineData; WriteProp also verify.
+			  inlineData; WriteProp also verify, CompareProp also compareMask and inverted.
 			- LoadImageProp: objectIndex or objectType, occurrence, propertyId, count, startElement.
 			- InvokeFunctionProp: objectIndex or objectType, occurrence, propertyId, inlineData.
 			- ReadFunctionProp: objectIndex or objectType, occurrence, propertyId.
-			- WriteMem, CompareMem, LoadImageMem: addressSpace, address, size, inlineData; WriteMem also verify.
+			- WriteMem, CompareMem, LoadImageMem: addressSpace, address, size, inlineData; WriteMem also verify,
+			  CompareMem also compareMask and inverted.
 			- WriteRelMem, CompareRelMem, LoadImageRelMem: objectIndex, offset, size, inlineData; WriteRelMem
-			  also verify.
+			  also verify, CompareRelMem also compareMask and inverted.
 			- Connect, Disconnect, Restart, ClearCachedObjectTypes: nothing more.
 			- Delay: milliseconds.
 			- SetControlVariable: controlVariable, controlValue.
@@ -2988,6 +2984,20 @@
 				/>
 				<property name="inlineData"
 					type="tl.core:Binary"
+				/>
+				<!--
+					Of a comparison: the bits compared, byte by byte from the first byte of the data on; a byte beyond
+					the mask is compared whole; empty: every bit (ETS: Mask, haumacher/ehome #234).
+				-->
+				<property name="compareMask"
+					type="tl.core:Binary"
+				/>
+				<!--
+					Of a comparison: whether it succeeds when the value differs from the data instead of when it equals
+					them (ETS: Invert, haumacher/ehome #234).
+				-->
+				<property name="inverted"
+					type="tl.core:Boolean"
 				/>
 				<property name="verify"
 					type="tl.core:Boolean"

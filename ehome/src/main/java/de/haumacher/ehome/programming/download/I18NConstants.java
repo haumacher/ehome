@@ -518,6 +518,21 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey3 OP_COMPARE_PROPERTY__OBJECT_PROPERTY_VALUE;
 
 	/**
+	 * @en Compare object {0} property {1} with {2} under the mask {3}
+	 */
+	public static ResKey4 OP_COMPARE_PROPERTY_MASKED__OBJECT_PROPERTY_VALUE_MASK;
+
+	/**
+	 * @en Check that object {0} property {1} differs from {2}
+	 */
+	public static ResKey3 OP_COMPARE_PROPERTY_NOT__OBJECT_PROPERTY_VALUE;
+
+	/**
+	 * @en Check that object {0} property {1} differs from {2} under the mask {3}
+	 */
+	public static ResKey4 OP_COMPARE_PROPERTY_NOT_MASKED__OBJECT_PROPERTY_VALUE_MASK;
+
+	/**
 	 * @en Load control of load state machine {0} (object {1}): {2} [{3}]; expected load state: {4}
 	 */
 	public static ResKey5 OP_LOAD_CONTROL__LSM_OBJECT_CONTROL_BYTES_STATE;
@@ -541,6 +556,21 @@ public class I18NConstants extends I18NConstantsBase {
 	 * @en Compare memory {0}-{1} with {2}
 	 */
 	public static ResKey3 OP_COMPARE_MEMORY__FROM_TO_VALUE;
+
+	/**
+	 * @en Compare memory {0}-{1} with {2} under the mask {3}
+	 */
+	public static ResKey4 OP_COMPARE_MEMORY_MASKED__FROM_TO_VALUE_MASK;
+
+	/**
+	 * @en Check that memory {0}-{1} differs from {2}
+	 */
+	public static ResKey3 OP_COMPARE_MEMORY_NOT__FROM_TO_VALUE;
+
+	/**
+	 * @en Check that memory {0}-{1} differs from {2} under the mask {3}
+	 */
+	public static ResKey4 OP_COMPARE_MEMORY_NOT_MASKED__FROM_TO_VALUE_MASK;
 
 	/**
 	 * @en Write object {0} property {1} element {2} ({3}): {4}
@@ -688,6 +718,21 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey4 EXEC_PROPERTY__OBJECT_PROPERTY_VALUE_EXPECTED;
 
 	/**
+	 * @en Object {0} property {1} is {2}, expected {3} under the mask {4}.
+	 */
+	public static ResKey5 EXEC_PROPERTY_MASKED__OBJECT_PROPERTY_VALUE_EXPECTED_MASK;
+
+	/**
+	 * @en Object {0} property {1} is {2}, expected a value other than {3}.
+	 */
+	public static ResKey4 EXEC_PROPERTY_NOT__OBJECT_PROPERTY_VALUE_EXCLUDED;
+
+	/**
+	 * @en Object {0} property {1} is {2}, expected a value other than {3} under the mask {4}.
+	 */
+	public static ResKey5 EXEC_PROPERTY_NOT_MASKED__OBJECT_PROPERTY_VALUE_EXCLUDED_MASK;
+
+	/**
 	 * @en Verification of {0} failed: the device holds {1}, written was {2}.
 	 */
 	public static ResKey3 EXEC_VERIFY__ADDRESS_READ_WRITTEN;
@@ -696,6 +741,21 @@ public class I18NConstants extends I18NConstantsBase {
 	 * @en Memory {0} holds {1}, expected {2}.
 	 */
 	public static ResKey3 EXEC_MEMORY__ADDRESS_READ_EXPECTED;
+
+	/**
+	 * @en Memory {0} holds {1}, expected {2} under the mask {3}.
+	 */
+	public static ResKey4 EXEC_MEMORY_MASKED__ADDRESS_READ_EXPECTED_MASK;
+
+	/**
+	 * @en Memory {0} holds {1}, expected a value other than {2}.
+	 */
+	public static ResKey3 EXEC_MEMORY_NOT__ADDRESS_READ_EXCLUDED;
+
+	/**
+	 * @en Memory {0} holds {1}, expected a value other than {2} under the mask {3}.
+	 */
+	public static ResKey4 EXEC_MEMORY_NOT_MASKED__ADDRESS_READ_EXCLUDED_MASK;
 
 	/**
 	 * @en Load state machine {0} reports the state "{1}" after the load control "{2}", expected "{3}".

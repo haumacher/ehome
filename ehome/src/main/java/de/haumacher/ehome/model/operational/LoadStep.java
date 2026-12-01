@@ -3,6 +3,8 @@
  */
 package de.haumacher.ehome.model.operational;
 
+import de.haumacher.ehome.programming.ParameterEncoding;
+
 /**
  * Interface for {@link #LOAD_STEP_TYPE} business objects.
  * 
@@ -11,5 +13,29 @@ package de.haumacher.ehome.model.operational;
 public interface LoadStep extends de.haumacher.ehome.model.operational.internal.LoadStepBase {
 
 	// Wrapper functionality.
+
+	/**
+	 * Whether the step, a comparison, succeeds exactly when the value equals its {@link #getInlineData() data}:
+	 * not {@link #getInverted() inverted}, and its {@link #getCompareMask() mask} (if any) compares every bit of
+	 * the data (haumacher/ehome #234). Only then the data are the value the device holds after the step
+	 * succeeded (e.g. its hardware type).
+	 */
+	default boolean comparesValue() {
+		if (getInverted()) {
+			return false;
+		}
+		byte[] mask = ParameterEncoding.toBytes(getCompareMask());
+		if (mask == null) {
+			return true;
+		}
+		byte[] data = ParameterEncoding.toBytes(getInlineData());
+		int length = data == null ? 0 : data.length;
+		for (int n = 0; n < Math.min(length, mask.length); n++) {
+			if ((mask[n] & 0xFF) != 0xFF) {
+				return false;
+			}
+		}
+		return true;
+	}
 
 }

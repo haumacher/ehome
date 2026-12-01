@@ -2595,13 +2595,6 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
-	 * Lookup {@link Program#LOAD_ERRORS_READ_ATTR} of {@link Program}.
-	 */
-	public static com.top_logic.model.TLProperty getLoadErrorsReadProgramAttr() {
-		return (com.top_logic.model.TLProperty) getProgramType().getPart(Program.LOAD_ERRORS_READ_ATTR);
-	}
-
-	/**
 	 * Lookup {@link Program#LOAD_PROCEDURE_STYLE_ATTR} of {@link Program}.
 	 */
 	public static com.top_logic.model.TLReference getLoadProcedureStyleProgramAttr() {
@@ -2616,10 +2609,10 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
-	 * Lookup {@link Program#LOAD_SWITCHES_READ_ATTR} of {@link Program}.
+	 * Lookup {@link Program#LOAD_PROCEDURES_READ_ATTR} of {@link Program}.
 	 */
-	public static com.top_logic.model.TLProperty getLoadSwitchesReadProgramAttr() {
-		return (com.top_logic.model.TLProperty) getProgramType().getPart(Program.LOAD_SWITCHES_READ_ATTR);
+	public static com.top_logic.model.TLProperty getLoadProceduresReadProgramAttr() {
+		return (com.top_logic.model.TLProperty) getProgramType().getPart(Program.LOAD_PROCEDURES_READ_ATTR);
 	}
 
 	/**
@@ -3484,6 +3477,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	}
 
 	/**
+	 * Lookup {@link LoadStep#COMPARE_MASK_ATTR} of {@link LoadStep}.
+	 */
+	public static com.top_logic.model.TLProperty getCompareMaskLoadStepAttr() {
+		return (com.top_logic.model.TLProperty) getLoadStepType().getPart(LoadStep.COMPARE_MASK_ATTR);
+	}
+
+	/**
 	 * Lookup {@link LoadStep#CONTROL_VALUE_ATTR} of {@link LoadStep}.
 	 */
 	public static com.top_logic.model.TLProperty getControlValueLoadStepAttr() {
@@ -3551,6 +3551,13 @@ public class EhomeOperationalFactory extends com.top_logic.element.structured.wr
 	 */
 	public static com.top_logic.model.TLReference getInputLoadStepAttr() {
 		return (com.top_logic.model.TLReference) getLoadStepType().getPart(LoadStep.INPUT_ATTR);
+	}
+
+	/**
+	 * Lookup {@link LoadStep#INVERTED_ATTR} of {@link LoadStep}.
+	 */
+	public static com.top_logic.model.TLProperty getInvertedLoadStepAttr() {
+		return (com.top_logic.model.TLProperty) getLoadStepType().getPart(LoadStep.INVERTED_ATTR);
 	}
 
 	/**

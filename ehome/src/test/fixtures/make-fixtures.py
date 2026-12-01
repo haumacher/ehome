@@ -490,6 +490,19 @@ a switch on "Send state" (P-5026_R-5026) whose case test="3" holds a CompareProp
 texts (the program's default language) and German translations in its Languages section. The hardware, its product and
 the catalog section get IDs and names of their own (M-0083_H-TEST.2E76-1); the project is named "TestLoadErrors".
 
+TestCompareMasks.knxproj (haumacher/ehome #234): a copy of samples/KNX-Testsystem.knxproj like TestLoadErrors, whose
+MDT actuator 1.3.5 runs an artificial program made from its program, marked as test data by its name ("TEST: Masken
+der Vergleiche", M-0083_A-FF77-01-0000, application number 65399, version 1), whose load procedure compares with a mask
+and inverted (Mask, Invert of an LdCtrlCompare* step, as ETS 5 and 6 write them, here in the file of schema 11): after
+the CompareProp of the hardware type a CompareProp of property 201 of the device object with InlineData="0130"
+Mask="01F0" and a CompareMem of 18608 (48B0) with InlineData="A5" Mask="F0"; then a switch on "Send state"
+(P-5026_R-5026, default 1) whose case test="2" holds the MDT form CompareMem of 18609 (48B1) InlineData="FF" Mask="FF"
+Invert="true" reporting message M-1 on CompareMismatch, and whose case test="0" holds a CompareRelMem of object 4,
+offset 932, InlineData="FF" Mask="FF" Invert="true" (the form of the MDT push buttons) and a CompareProp of property
+202 with InlineData="00" Invert="true". The message has an English text and a German translation. The hardware, its
+product and the catalog section get IDs and names of their own (M-0083_H-TEST.2E77-1); the project is named
+"TestCompareMasks".
+
 TestModulePlacements.knxprod, TestModuleRepeats.knxprod and TestModuleBaseValue.knxprod: product files (the master
 data trimmed) with artificial programs of dynamic modules (haumacher/ehome #119), marked as test data by their names,
 for the tests of test.de.haumacher.ehome.modules; they replace product databases of manufacturers the tests used before.
@@ -4035,6 +4048,76 @@ def load_errors(entry, xml):
 
 write('src/test/fixtures/TestLoadErrors.knxproj', load_errors,
     rename=lambda name: name.replace('000C-21-83B5', 'FF76-01-0000'), source='samples/KNX-Testsystem.knxproj')
+
+# TestCompareMasks.knxproj: the mask and inversion of comparisons among the steps of a load procedure
+# (haumacher/ehome #234), see the module comment.
+COMPARE_MASK_PROGRAM = 'M-0083_A-FF77-01-0000'
+
+COMPARE_MASK_MESSAGES = [
+    ('M-1', 'Not_configured', 'The device has no configuration of the time switch yet.',
+        'Das Gerät hat noch keine Konfiguration der Zeitschaltuhr.'),
+]
+
+
+def compare_masks(entry, xml):
+    ids = [
+        ('000C-21-83B5', 'FF77-01-0000'),
+        ('M-0083_H-3.2E13-2', 'M-0083_H-TEST.2E77-1'),
+        ('M-0083_CS-A.2001', 'M-0083_CS-TEST77'),
+    ]
+    name = 'Masken der Vergleiche'
+    names = [
+        ('"Switching, Staircase 4fold AKK"', '"TEST: ' + name + ' (künstliche Testdaten)"'),
+        ('"Schalten, Treppenlicht 4fach AKK"', '"TEST: ' + name + ' (künstliche Testdaten)"'),
+        ('"AKK-0416.03 Switch Actuator 4fold, 2SU, 16A"', '"TEST ' + name + '"'),
+        ('"AKK-0416.03 Schaltaktor 4fach, 2TE, 16A"', '"TEST ' + name + '"'),
+        ('"Schaltaktor 4fach, 2TE, 230VAC, 16A"', '"TEST ' + name + '"'),
+        ('OrderNumber="AKK-0416.03"', 'OrderNumber="TEST-0077"'),
+    ]
+    for old, new in ids:
+        xml = xml.replace(old, new)
+    if entry == 'P-0563/Project.xml':
+        return replace_once(xml, '<ProjectInformation Name="KNX-Testsystem"', '<ProjectInformation Name="TestCompareMasks"')
+    if not entry.startswith('M-0083/'):
+        return xml
+    for old, new in names:
+        xml = xml.replace(old, new)
+    if entry == 'M-0083/M-0083_A-000C-21-83B5.xml':
+        p = COMPARE_MASK_PROGRAM
+        xml = replace_once(xml, 'ApplicationNumber="12" ApplicationVersion="33"', 'ApplicationNumber="65399" ApplicationVersion="1"')
+        nl = '\r\n                '
+        compare = '<LdCtrlCompareProp ObjIdx="0" PropId="78" InlineData="00000000030D00000000" />'
+        masked = (compare
+            + nl + '<LdCtrlCompareProp ObjIdx="0" PropId="201" InlineData="0130" Mask="01F0" />'
+            + nl + '<LdCtrlCompareMem Address="18608" Size="1" InlineData="A5" Mask="F0" />'
+            + nl + '<choose ParamRefId="' + p + '_P-5026_R-5026">'
+            + nl + '  <when test="2">'
+            + nl + '    <LdCtrlCompareMem AppliesTo="full,par" InlineData="FF" Mask="FF" Invert="true" Address="18609" Size="1">'
+            + nl + '      <OnError Cause="CompareMismatch" MessageRef="' + p + '_M-1" />'
+            + nl + '    </LdCtrlCompareMem>'
+            + nl + '  </when>'
+            + nl + '  <when test="0">'
+            + nl + '    <LdCtrlCompareRelMem InlineData="FF" Mask="FF" Invert="true" ObjIdx="4" Offset="932" Size="1" />'
+            + nl + '    <LdCtrlCompareProp ObjIdx="0" PropId="202" InlineData="00" Invert="true" />'
+            + nl + '  </when>'
+            + nl + '</choose>')
+        xml = replace_once(xml, compare, masked)
+        messages = ('\r\n            <Messages>'
+            + ''.join('\r\n              <Message Id="' + p + '_' + id + '" Name="' + n + '" Text="' + en + '" />'
+                for id, n, en, _ in COMPARE_MASK_MESSAGES)
+            + '\r\n            </Messages>')
+        xml = replace_once(xml, '</LoadProcedures>', '</LoadProcedures>' + messages)
+        unit = '<TranslationUnit RefId="' + p + '">'
+        translations = ''.join('\r\n            <TranslationElement RefId="' + p + '_' + id + '">'
+            + '\r\n              <Translation AttributeName="Text" Text="' + de + '" />'
+            + '\r\n            </TranslationElement>' for id, _, _, de in COMPARE_MASK_MESSAGES)
+        german = xml.index(unit, xml.index('<Language Identifier="de-DE">')) + len(unit)
+        xml = xml[:german] + translations + xml[german:]
+    return xml
+
+
+write('src/test/fixtures/TestCompareMasks.knxproj', compare_masks,
+    rename=lambda name: name.replace('000C-21-83B5', 'FF77-01-0000'), source='samples/KNX-Testsystem.knxproj')
 
 # TestBcu2.knxproj: three artificial BCU 2 programs (see the module comment).
 BCU2_HARDWARE = 'M-0008_H-TEST.20BCU2-1'

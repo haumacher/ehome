@@ -208,7 +208,9 @@ public class ProjectDevices {
 			for (LoadStep step : LoadProcedures.effective(procedure.getSteps(), device)) {
 				if (step.getKind() != null && "CompareProp".equals(step.getKind().getName())
 					&& Objects.equals(step.getObjectIndex(), 0)
-					&& Objects.equals(step.getPropertyId(), SimulatedDevice.PID_HARDWARE_TYPE)) {
+					&& Objects.equals(step.getPropertyId(), SimulatedDevice.PID_HARDWARE_TYPE)
+					// Only a comparison of every bit, not inverted, names the value (haumacher/ehome #234).
+					&& step.comparesValue()) {
 					byte[] data = ParameterEncoding.toBytes(step.getInlineData());
 					if (data != null && data.length > 0) {
 						return data.length > HARDWARE_TYPE_LENGTH ? Arrays.copyOf(data, HARDWARE_TYPE_LENGTH) : data;

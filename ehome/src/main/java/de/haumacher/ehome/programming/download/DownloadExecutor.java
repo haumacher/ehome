@@ -46,7 +46,9 @@ import de.haumacher.ehome.model.operational.LoadErrorCause;
  * the technical reason as its detail ({@link DownloadPlan#failureReason(Operation, String, ResKey)}): a value
  * differing from the expected one (a comparison, a verification) is the cause <code>CompareMismatch</code>, the
  * device answering an access without a value ({@link Refused}: it does not have the property) the cause
- * <code>ResourceNotFound</code>. The manufacturer's message says what the installer has to do (e.g. which
+ * <code>ResourceNotFound</code>. A comparison judges the value by its mask and inversion ({@link Comparison},
+ * haumacher/ehome #234): an inverted comparison of a value equal to the expected one is a
+ * <code>CompareMismatch</code> as well, with the mask and the inversion in the technical reason. The manufacturer's message says what the installer has to do (e.g. which
  * version of the device the program needs); the values the device answered stay in the report.
  * </p>
  *
@@ -367,13 +369,14 @@ public class DownloadExecutor {
 			access.authorize(authorize.key());
 		} else if (operation instanceof Operation.CompareProperty compare) {
 			byte[] value = access.readProperty(compare.objectIndex(), compare.propertyId(), compare.start(), compare.count());
-			if (!startsWith(value, compare.expected())) {
-				if (compare.objectIndex() == DEVICE_OBJECT && compare.propertyId() == PID_HARDWARE_TYPE) {
+			Comparison comparison = compare.comparison();
+			if (!comparison.succeeds(value, true)) {
+				if (comparison.isPlain() && compare.objectIndex() == DEVICE_OBJECT
+					&& compare.propertyId() == PID_HARDWARE_TYPE) {
 					throw new Mismatch(I18NConstants.EXEC_HARDWARE_TYPE__VALUE_EXPECTED.fill(Operation.hex(value),
 						Operation.hex(compare.expected())));
 				}
-				throw new Mismatch(I18NConstants.EXEC_PROPERTY__OBJECT_PROPERTY_VALUE_EXPECTED.fill(compare.objectIndex(),
-					compare.propertyId(), Operation.hex(value), Operation.hex(compare.expected())));
+				throw new Mismatch(comparison.propertyMismatch(compare.objectIndex(), compare.propertyId(), value));
 			}
 		} else if (operation instanceof Operation.CheckManufacturer check) {
 			checkManufacturer(check, access);
@@ -410,9 +413,9 @@ public class DownloadExecutor {
 			}
 		} else if (operation instanceof Operation.CompareMemory compare) {
 			byte[] read = access.readMemory(compare.address(), compare.expected().length);
-			if (!Arrays.equals(read, compare.expected())) {
-				throw new Mismatch(I18NConstants.EXEC_MEMORY__ADDRESS_READ_EXPECTED.fill(String.format("%04X", compare.address()),
-					Operation.hex(read), Operation.hex(compare.expected())));
+			Comparison comparison = compare.comparison();
+			if (!comparison.succeeds(read, false)) {
+				throw new Mismatch(comparison.memoryMismatch(compare.address(), read));
 			}
 		} else if (operation instanceof Operation.WriteProperty write) {
 			writeProperty(write, access);
