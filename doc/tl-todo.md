@@ -39,7 +39,9 @@ Shipped, and their entries removed:
   "Structure" of `projects/devices.view.xml` no longer rewrites the selection, the drop writes it once;
 - adding to a reference in the XML import is linear (TL #30601): nothing to undo;
 - claude.ai signs in at the MCP endpoint (TL #30602): nothing to undo.
-Still open: TL #29797 (in part), #29884, #29885, #30048, #30105, #30311, #30633.
+Still open: TL #29797 (in part), #29884, #30048, #30105, #30311. Corrected afterwards from Trac:
+TL #29885 was closed as fixed by TL #30025 (8.0.0-alpha12.817; the hide/disable decision follows
+the access parent), its entry is removed; TL #30633 was closed as wontfix, its workaround stays.
 
 Before (8.0.0-alpha13.833, 2026-11-28; the build's tickets from the commits between
 the tags `PREVIEW/TL_8.0.0-alpha13.823` and `PREVIEW/TL_8.0.0-alpha13.833` of the engine's GitHub
@@ -266,22 +268,6 @@ Still open, checked on 8.0.0-alpha13.838.
 **When fixed** (the engine covers or marks its own modules, or the check can be limited to the
 application's modules): remove `excluded-modules`.
 
-## A refused command on a composition part (TL #29885)
-
-Under alpha11 a refused check on an object whose type delegates to its access parent (a device, a
-group address, a catalog entry) hid the command instead of disabling it. With the consolidated access
-checks of alpha12 (TL #29856) a viewer sees these commands disabled with the reason ("Sie dürfen
-dieses Objekt nicht ändern"); four import commands (rules, Zigbee devices, product data, Zigbee
-catalog) are disabled with only their own label as the reason. The ticket is still open.
-
-Since TL #30025 (8.0.0-alpha12.817) a command is hidden for a user who holds no role granting it on
-any object. Since the roles per project (haumacher/ehome #152) a user may be the viewer of one project
-and the editor of another: in the first, the commands that write are shown disabled with the reason
-again, and the case of the ticket can show (an account that edits no project at all does not see
-them). Still open, checked on 8.0.0-alpha13.838.
-
-**On the next upgrade:** check the ticket; nothing to remove.
-
 ## A refused submit leaves its input editable (TL #30105)
 
 The `<access>` check of a command decides the state of its button (TL #29856); the `<on-submit>`
@@ -317,7 +303,7 @@ records its use at most once a minute. Still open, checked on 8.0.0-alpha13.838.
 **When fixed:** decide whether E-Home restricts issuing tokens (e.g. to `ehome.Installer`) with the
 rule the module offers, and replace `bin/ehome-agent.py` by the MCP wrapper.
 
-## A grid of views whose rows and columns follow data (TL #30633)
+## A grid of views whose rows and columns follow data (TL #30633, wontfix)
 
 A parameter block laid out as a table (haumacher/ehome #232) shows a computed grid: rows and columns
 with headers from the program, each cell the editing view of a placement (`device-item.view.xml`).
@@ -328,8 +314,11 @@ table by `.ehomeTable` in `ehome.css` (wrappers `display: contents`, scoped with
 keeps its own boxes). The column widths of the program (`TableColumn#width`) are stored and exported
 but not applied.
 
-**When fixed:** replace the four `device-table*.view.xml` by the engine's grid element (headers from
-`deviceTable`, widths from `TableColumn#width`) and remove the `.ehomeTable` rules from `ehome.css`.
+The engine will not add such an element (TL #30633, wontfix, 2026-12-02): a matrix of inputs is
+`<table row-edit="ALL">` in a `<form>` with `<dynamic-columns>` (a cell is one field input, widths in
+pixels), and a grid of objects with rows and columns from data is `<data-grid>` (TL #30666, cards,
+not editing views). Neither carries a cell that is a view of its own (the editing view of a
+placement, with a table in a cell, haumacher/ehome #239), so the workaround stays.
 
 ## The annotations of a model element in a table cell (TL #30728)
 
@@ -345,7 +334,7 @@ E-Home (an engine page; E-Home shows no annotations of its own).
 ## Upstream tickets to follow
 
 - TL #29797: see above (XML import into a transient candidate; `<versioned-master-data>`).
-- TL #29884, #29885: see above (access coverage of engine modules, the reason of refused commands).
+- TL #29884: see above (access coverage of engine modules).
 - TL #30105: see above (a refused submit leaves its `<value-input>` editable).
 - TL #30048: see above (agent access: the follow-ups of the module).
 - TL #30311: see above (memory of a product import committed step by step).
