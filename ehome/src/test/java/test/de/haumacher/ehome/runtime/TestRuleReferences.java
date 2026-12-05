@@ -197,6 +197,21 @@ public class TestRuleReferences extends BasicTestCase {
 		assertTrue(own, own.endsWith("(p1)"));
 	}
 
+	/** The days of a weekly entry in its summary in the order of the week, whatever order the set has. */
+	public void testSummaryDaysInWeekOrder() {
+		TLEnumeration weekday = (TLEnumeration) TLModelUtil.findType("ehome.runtime:Weekday");
+		java.util.Set<com.top_logic.model.TLClassifier> days = new java.util.LinkedHashSet<>();
+		for (String day : List.of("sunday", "friday", "wednesday", "monday")) {
+			days.add(weekday.getClassifier(day));
+		}
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			((de.haumacher.ehome.model.runtime.WeeklySchedule) _weekly).setDays(days);
+			tx.commit();
+		}
+		String summary = RuleFunctions.summary(_weekly);
+		assertTrue(summary, summary.contains(" mo,we,fr,su"));
+	}
+
 	public void testExportFollowsIds() {
 		WriteAction write;
 		StartTimerAction start;

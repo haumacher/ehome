@@ -554,11 +554,22 @@ public class RuleFunctions extends GenericMethod {
 		return out.toString();
 	}
 
+	/**
+	 * The given days in the order of the week, from Monday ("mo,tu,fr"), whatever order the set of days has;
+	 * <code>null</code> for none.
+	 */
 	private static String days(Collection<?> values) {
-		List<String> days = new ArrayList<>();
+		Set<String> names = new HashSet<>();
 		for (Object day : RuleExport.objects(values)) {
 			if (day instanceof TLClassifier classifier) {
-				days.add(classifier.getName().substring(0, 2));
+				names.add(classifier.getName());
+			}
+		}
+		List<String> days = new ArrayList<>();
+		for (int day = 1; day <= 7; day++) {
+			String name = RuleExport.weekday(day);
+			if (names.contains(name)) {
+				days.add(name.substring(0, 2));
 			}
 		}
 		return days.isEmpty() ? null : String.join(",", days);
