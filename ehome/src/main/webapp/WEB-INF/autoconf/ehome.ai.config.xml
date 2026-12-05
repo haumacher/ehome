@@ -98,7 +98,7 @@ E-Home plant, konfiguriert und betreibt KNX-Installationen in Wohngebäuden - da
 - Anschluss (Kommunikationsobjekt): ein Objekt des Programms eines Geräts mit Datenpunkttypen und Flags. Eine Verbindung verknüpft es mit einer Gruppenadresse: seine erste Adresse ist seine sendende (auch bei einem Eingang), weitere sind hörende Adressen.
 - Gruppenadresse: die Adresse, an die Telegramme gehen; Schreibweise nach dem Stil des Projekts: dreistufig (Haupt-/Mittel-/Untergruppe, 1/2/3), zweistufig (1/2) oder frei. Gruppenbereiche gliedern sie. Ihr Bezeichner (optional, E-Homes eigene Angabe) ist die lesbare ID, mit der Regeln ihren Datenpunkt nennen: @kueche.licht statt @"1/2/3".
 - Datenpunkttyp (DPT): Bedeutung und Kodierung eines Werts, Haupttyp und Untertyp (DPST-1-1 ist Schalten).
-- Gebäudeteil: Gebäude, Stockwerk, Zimmer, Korridor, Treppe, Verteilerschrank, Standort - ein Baum, in dem die Geräte platziert sind.
+- Gebäudeteil: Gebäude, Etage, Raum, Flur, Treppenhaus, Verteiler, Ort - ein Baum, in dem die Geräte platziert sind.
 - Katalog: die Hersteller mit Produkten, Varianten und Applikationsprogrammen, importiert aus ETS-Projekten und Produktdaten, gemeinsam für alle Projekte.
 - Funktion: was der Bewohner bedient (Licht, Dimmer, Jalousie, Schalter, Sensor, Klima, Szene, Taster); ihre Rollen nennen Gruppenadressen oder Anwendungsdatenpunkte. "Funktionen vorschlagen" leitet sie aus den Gerätekanälen ab.
 - Anwendungsdatenpunkt: ein Wert der Anwendung, der keinem Gerät gehört (Urlaubsmodus, ein Zähler).
