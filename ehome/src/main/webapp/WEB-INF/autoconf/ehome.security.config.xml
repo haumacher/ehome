@@ -351,10 +351,103 @@
 				<security-config>
 					<!--
 						The modules of five of the six types deciding for themselves; the sixth, the root
-						of the mask versions, has grants of its own below. The types of the other modules
-						(ehome.building, ehome.logical, ehome.physical, ehome.operational, ehome.monitor,
-						ehome.runtime, ehome.zigbee) are composition parts and delegate to their containers.
+						of the mask versions, has grants of its own below. Every other type of E-Home is a
+						composition part and delegates to its container: the parts of a project to the
+						project, those of the shared data to their root. A part does so by the entry of its
+						type or of a generalization (the most general one whose specializations are all
+						parts), listed here by module; a new type that no entry covers is reported by
+						TestSecurityCoverage.
 					-->
+					<class name="ehome.building:BuildingDefinition"><access-parent><container/></access-parent></class>
+					<class name="ehome.logical:GroupAddressDefinition"><access-parent><container/></access-parent></class>
+					<class name="ehome.logical:ProjectDatapoint"><access-parent><container/></access-parent></class>
+					<class name="ehome.physical:Area"><access-parent><container/></access-parent></class>
+					<class name="ehome.physical:BusDevice"><access-parent><container/></access-parent></class>
+					<class name="ehome.physical:ChannelInstance"><access-parent><container/></access-parent></class>
+					<class name="ehome.physical:Connection"><access-parent><container/></access-parent></class>
+					<class name="ehome.physical:Connector"><access-parent><container/></access-parent></class>
+					<class name="ehome.physical:DeviceSnapshot"><access-parent><container/></access-parent></class>
+					<class name="ehome.physical:InstanceArgument"><access-parent><container/></access-parent></class>
+					<class name="ehome.physical:Line"><access-parent><container/></access-parent></class>
+					<class name="ehome.physical:ModuleInstance"><access-parent><container/></access-parent></class>
+					<class name="ehome.physical:PresetUse"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:Allocator"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:CalculationParameter"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:CellPlacement"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:EnumerationValue"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:HelpFile"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:LoadCase"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:LoadErrorHandling"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:LoadProcedure"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:LoadStep"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:Location"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:MaskConfiguration"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:MaskEntry"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:MaskFeature"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:MaskMemory"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:MaskResource"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:MaskVersion"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:ModuleArgument"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:Option"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:ParameterCalculation"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:ParameterType"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:ParameterValidation"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:ParameterValue"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:PlacementArgument"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:Port"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:ProgramMessage"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:Renamable"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:ResourceLocation"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:Segment"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:TableColumn"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:TableLocation"><access-parent><container/></access-parent></class>
+					<class name="ehome.operational:TableRow"><access-parent><container/></access-parent></class>
+					<class name="ehome.monitor:Event"><access-parent><container/></access-parent></class>
+					<class name="ehome.monitor:Recording"><access-parent><container/></access-parent></class>
+					<class name="ehome.monitor:Telegram"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:Action"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:BlockBinding"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:ChartReference"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:ChartSeries"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:Control"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:Deployment"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:DerivedPart"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:DismissedProposal"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:Function"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:ObjectFollower"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:Page"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:PageElement"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:PageSection"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:Reaction"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:Refusal"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:RuleChoice"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:RuleState"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:RuleTimeline"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:RuleTimer"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:ScheduleEntry"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:TimelineAssignment"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:TimelinePlan"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:TimelinePoint"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:Trigger"><access-parent><container/></access-parent></class>
+					<class name="ehome.zigbee:ZigbeeDevice"><access-parent><container/></access-parent></class>
+					<class name="ehome.zigbee:ZigbeeEndpoint"><access-parent><container/></access-parent></class>
+					<class name="ehome.zigbee:ZigbeeFunction"><access-parent><container/></access-parent></class>
+					<class name="ehome.catalog:ArchiveEntry"><access-parent><container/></access-parent></class>
+					<class name="ehome.catalog:Baggage"><access-parent><container/></access-parent></class>
+					<class name="ehome.catalog:Catalog"><access-parent><container/></access-parent></class>
+					<class name="ehome.catalog:Manufacturer"><access-parent><container/></access-parent></class>
+					<class name="ehome.catalog:Product"><access-parent><container/></access-parent></class>
+					<class name="ehome.catalog:ProgramAssignment"><access-parent><container/></access-parent></class>
+					<class name="ehome.catalog:Variant"><access-parent><container/></access-parent></class>
+					<class name="ehome.datapoint:DatapointType"><access-parent><container/></access-parent></class>
+					<class name="ehome.datapoint:NamedValue"><access-parent><container/></access-parent></class>
+					<class name="ehome.zigbee.catalog:ZigbeeDeviceType"><access-parent><container/></access-parent></class>
+					<class name="ehome.zigbee.catalog:ZigbeeFunctionEntry"><access-parent><container/></access-parent></class>
+					<class name="ehome.template:AlikeChannel"><access-parent><container/></access-parent></class>
+					<class name="ehome.template:DeviceTemplate"><access-parent><container/></access-parent></class>
+					<class name="ehome.template:ObjectOverlay"><access-parent><container/></access-parent></class>
+					<class name="ehome.template:Preset"><access-parent><container/></access-parent></class>
+					<class name="ehome.template:PresetObject"><access-parent><container/></access-parent></class>
 					<!--
 						A project: read by its members, written by its editors and owners, deleted and its
 						members managed by its owners (haumacher/ehome #152). Created by an installer, on the

@@ -232,12 +232,13 @@ On its first connection (in Claude Code: `/mcp`, the server, *Authenticate*) the
 reads there that E-Home (`<host>/ehome`) is the authorization server, reads its metadata
 (`/ehome/.well-known/oauth-authorization-server`, also `openid-configuration`), registers itself
 (`/ehome/oauth/register`) and opens the browser on E-Home: the login page, then the consent page
-(*Allow access*: the client, the host it returns to, the endpoint, the account; *Allow* or *Deny*).
+(*Allow access*: the client, the host it returns to, the endpoint, the account, and the tool groups
+the client may use, of those the account's roles grant (TL #30617); *Allow* or *Deny*).
 From then on the client sends its access token (`tloat_...`, one hour) and renews it with its refresh
 token (`tlort_...`, 30 days from the last renewal) by itself; nothing is copied by hand. Any account
 signs in, an account in no group of E-Home too: the client can then do exactly what the account can.
 
-- Every account sees its clients in *Settings* → *Authorized clients* and revokes them there; an
+- Every account sees its clients in *Settings* → *Connected applications* and revokes them there; an
   administrator sees every authorization under *Administration* → *Access control* → *OAuth
   authorizations*. An authorization nobody uses any more is removed after its tokens expired (the
   hourly clean-up of the engine); deleting an account deletes its authorizations.
@@ -252,10 +253,13 @@ signs in, an account in no group of E-Home too: the client can then do exactly w
 
 For `bin/ehome-mcp.py` and other scripts, and for a client without the OAuth sign-in:
 
-1. In E-Home: account menu → *Settings* → *Access tokens* → *New token*: a name (the client), the
-   validity in days and the permission *Agent interfaces (MCP/A2A)*; a token without it is refused at
-   `/ehome/mcp` (TL #30367: the same tokens serve the agent access of `doc/agent-access.md` with their
-   own permissions). The token (`tlpat_...`) is shown **once**.
+1. In E-Home: account menu → *Settings* → *Connected applications* → *New token*: a name (the
+   client), the validity in days and, under *Agent interfaces (MCP/A2A)*, the tool groups the client
+   may use (TL #30617; only those the account's roles grant are offered); a token without any is
+   refused at `/ehome/mcp`, and the tools of the other groups are not offered to its client (the same
+   tokens serve the agent access of `doc/agent-access.md` with their own permissions, TL #30367). The
+   token (`tlpat_...`) is shown **once**. The tokens for the endpoint issued before TopLogic
+   8.0.0-alpha13.836 were deleted by the engine's update, as were the authorizations of OAuth clients.
 2. Keep it in a file of mode 600, never in a repository:
    ```bash
    install -d -m 700 ~/.config/ehome

@@ -130,7 +130,7 @@ public class TestAssistant extends BasicTestCase {
 	}
 
 	public void testWithoutKeyTheMissingSecretIsNamed() {
-		String model = AgentRuntimeService.getInstance().getDefaultModel();
+		String model = AgentRuntimeService.getInstance().getDefaultModel().toString();
 		assertEquals("The configured default model (WEB-INF/conf/ehomeConf.xml).",
 			envOr("tl_ai_default_model", "claude-sonnet-5-5"), model);
 		if (LLMProviderService.getInstance().isServable(model)) {

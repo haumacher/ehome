@@ -11,7 +11,7 @@ the same tokens as for the MCP endpoint of `doc/ai.md`), issued by a user from t
 
 1. Log in to E-Home and keep the browser tab open: the agent drives this session, and what it does
    appears in the tab.
-2. Account menu → *Einstellungen* / *Settings* → *Zugriffstokens* / *Access tokens* → *Neues Token* /
+2. Account menu → *Einstellungen* / *Settings* → *Verbundene Anwendungen* / *Connected applications* → *Neues Token* /
    *New token*: a name, the validity in days, and the permission *Operate the user interface* (the
    agent acts) or *Observe the user interface* (it only reads).
 3. The dialog that follows shows the **invitation** once, one line

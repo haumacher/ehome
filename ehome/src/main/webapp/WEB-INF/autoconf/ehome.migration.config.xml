@@ -6,10 +6,12 @@
       The data migrations of E-Home: WEB-INF/kbase/migration/ehome/. The module came with its first
       migration (TL #29806), so a database of an earlier E-Home has no version of it: minimum-modules
       makes the migration service start such a database at the module's initial version and run
-      its migrations, instead of skipping the module as one the database did not have.
+      its migrations, instead of skipping the module as one the database did not have. The same holds
+      for tl-oauth-server, whose first migration (TL #30617) removes the authorizations of the OAuth
+      clients made before a client was granted tool groups. The list replaces the engine's.
     -->
     <config service-class="com.top_logic.knowledge.service.migration.MigrationService">
-      <instance minimum-modules="ehome">
+      <instance minimum-modules="ehome, tl-oauth-server">
         <modules>
           <module name="ehome"/>
         </modules>

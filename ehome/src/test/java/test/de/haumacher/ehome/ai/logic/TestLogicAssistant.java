@@ -39,7 +39,7 @@ import com.top_logic.basic.module.services.ServletContextService;
 import com.top_logic.knowledge.service.PersistencyLayer;
 import com.top_logic.knowledge.wrap.person.Person;
 import com.top_logic.model.TLObject;
-import com.top_logic.ai.core.access.AccessTokenAuthenticator;
+import com.top_logic.ai.core.access.AgentEndpointPermissions;
 import com.top_logic.element.accesstoken.AccessTokens;
 import com.top_logic.ai.core.agent.AgentFactory;
 import com.top_logic.ai.core.agent.AgentRuntimeService;
@@ -236,9 +236,12 @@ public class TestLogicAssistant extends BasicTestCase {
 		ModuleUtil.INSTANCE.startUp(MCPServerService.Module.INSTANCE);
 	}
 
+	/** A token admitting the owner to every tool group of the agent endpoints its roles offer it. */
 	private String token(Person owner) {
-		return AccessTokens.create(owner, "test", null,
-			List.of(AccessTokenAuthenticator.AGENT_ENDPOINTS_PERMISSION), null).plain();
+		AgentEndpointPermissions permissions = new AgentEndpointPermissions();
+		List<String> groups = permissions.getPermissions().stream().filter(p -> permissions.isAvailable(p, owner))
+			.map(p -> p.getName()).toList();
+		return AccessTokens.create(owner, "test", null, groups, null).plain();
 	}
 
 	private String open(String token) throws Exception {

@@ -67,7 +67,7 @@ import com.top_logic.model.security.SecurityConfigurationService;
 import com.top_logic.oauth.server.OAuthAuthorizationServer;
 import com.top_logic.oauth.server.OAuthServerServlet;
 import com.top_logic.oauth.server.ProtectedResources;
-import com.top_logic.ai.core.access.AccessTokenAuthenticator;
+import com.top_logic.ai.core.access.AgentEndpointPermissions;
 import com.top_logic.element.accesstoken.AccessTokens;
 import com.top_logic.ai.core.agent.AgentApplicationService;
 import com.top_logic.ai.core.agent.AgentPolicyService;
@@ -245,7 +245,9 @@ public class TestMcpEndpoint extends BasicTestCase {
 
 		// The request stored the pending authorization in the thread of the servlet.
 		PersistencyLayer.getKnowledgeBase().refetch();
-		URI answer = OAuthAuthorizationServer.getInstance().approve(pending, _fixture.installer());
+		OAuthAuthorizationServer server = OAuthAuthorizationServer.getInstance();
+		URI answer = server.approve(pending, _fixture.installer(),
+			server.offeredScopes(pending, _fixture.installer()).stream().map(scope -> scope.getName()).toList());
 		Map<String, String> query = parameters(answer.getRawQuery());
 		assertTrue(answer.toString(), answer.toString().startsWith(redirect));
 		assertEquals("s1", query.get("state"));
@@ -449,9 +451,12 @@ public class TestMcpEndpoint extends BasicTestCase {
 		return result;
 	}
 
+	/** A token admitting the owner to every tool group of the agent endpoints its roles offer it. */
 	private String token(Person owner) {
-		return AccessTokens.create(owner, "test", null,
-			List.of(AccessTokenAuthenticator.AGENT_ENDPOINTS_PERMISSION), null).plain();
+		AgentEndpointPermissions permissions = new AgentEndpointPermissions();
+		List<String> groups = permissions.getPermissions().stream().filter(p -> permissions.isAvailable(p, owner))
+			.map(p -> p.getName()).toList();
+		return AccessTokens.create(owner, "test", null, groups, null).plain();
 	}
 
 	private String base() {

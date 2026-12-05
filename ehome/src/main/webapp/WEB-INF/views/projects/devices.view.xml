@@ -517,19 +517,6 @@
 											label="x -> if($x == 'building', #('Building'@en, 'Gebäude'@de), #('Line'@en, 'Linie'@de)).localize()"
 										/>
 									</input-control>
-									<!--
-										The tree built anew for the other structure keeps the selected nodes selected but
-										does not open the nodes above them (engine gap, TL #30217): the selection is
-										written again, which reveals it.
-									-->
-									<on-submit inputs="treeSelection as kept">
-										<write-channel name="treeSelection" clear="true"/>
-										<execute-script function="$kept">
-											<with-result>
-												<write-channel name="treeSelection"/>
-											</with-result>
-										</execute-script>
-									</on-submit>
 								</value-input>
 							</fields>
 						</inset>
@@ -619,10 +606,7 @@
     default: null;
 }]]></refuse-if>
 								<with-transaction>
-									<!--
-										The dropped devices stay selected in their new place, which is opened: the selection
-										is written again, as the tree does not reveal a selection that moved (see the switch).
-									-->
+									<!-- The dropped devices are selected in their new place, which the tree opens. -->
 									<execute-script>
 										<function><![CDATA[{
     part = if($target.instanceOf(`ehome.building:BuildingDefinition`), $target, null);
@@ -631,7 +615,6 @@
 }]]></function>
 									</execute-script>
 									<with-result>
-										<write-channel name="treeSelection" clear="true"/>
 										<write-channel name="treeSelection"/>
 									</with-result>
 								</with-transaction>

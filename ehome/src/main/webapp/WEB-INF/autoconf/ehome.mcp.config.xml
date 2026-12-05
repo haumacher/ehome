@@ -67,7 +67,7 @@
 				server-name="E-Home"
 			>
 				<authentications>
-					<oauth-access-token-authentication domain="oauth" resource="/mcp"/>
+					<oauth-access-token-authentication domain="oauth" resource="/mcp" scope-prefix="agent-endpoints:"/>
 					<personal-access-token-authentication domain="tokens"/>
 				</authentications>
 				<instructions><![CDATA[This server is E-Home, which plans, configures and runs KNX home installations (a replacement of ETS). A project is one installation: its topology (areas, lines, devices with individual addresses area.line.device), its buildings (floors, rooms), its group addresses with datapoint types, the connections of the devices' communication objects to the group addresses, and its functions, rules, schedules and control pages for a HomeControl controller.

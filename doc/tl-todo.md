@@ -1,12 +1,47 @@
 # Waiting for TopLogic
 
 Gaps of the React UI (`ehome/src/main/webapp/WEB-INF/views/`; paths below are relative to the app module `ehome/` unless they name `ehome-virtual/`) and
-workarounds in the ETS import, that the TopLogic version in use (8.0.0-alpha13.833) cannot close yet.
+workarounds in the ETS import, that the TopLogic version in use (8.0.0-alpha13.838) cannot close yet.
 Check each item when upgrading TopLogic (an upgrade happens only when the user asks for one). Every
 entry names its TL ticket and what to remove once the engine covers it; a gap whose workaround would
 not be minimal is left visible instead.
 
-State of the upgrade to 8.0.0-alpha13.833 (2026-11-28; the build's tickets from the commits between
+State of the upgrade to 8.0.0-alpha13.838 (2026-12-05; the builds 835, 836 and 838, their tickets and
+migration notes from the release pages `PREVIEW/TL_8.0.0-alpha13.835`, `.836` and `.838` of
+`TopLogic/tl-engine-7`). Breaking changes adapted:
+- a composition part no longer delegates to its container by default (TL #30641): every part type of
+  E-Home names `<access-parent><container/></access-parent>` in `ehome.security.config.xml`, by the
+  entry of its type or of the most general generalization whose specializations are all parts (90
+  entries for 153 types); the self-deciding types (the project, the five roots of the shared data,
+  the controller) are unchanged;
+- the tokens and the OAuth authorizations of the agent endpoints name the tool groups the client may
+  use (TL #30617): `<oauth-access-token-authentication>` of `/mcp` has `scope-prefix="agent-endpoints:"`,
+  `tl-oauth-server` is in the `minimum-modules` of the migration service (its first migration deletes
+  the authorizations of before; the engine deletes the tokens of before), the tests create their
+  tokens with the groups the account's roles offer (`AgentEndpointPermissions`) and approve an OAuth
+  client with the offered scopes; `doc/ai.md` and `doc/agent-access.md` name the settings tab
+  *Connected applications*;
+- a model reference names provider and model in one value (TL #30466): `getDefaultModel()` is a
+  `ModelRef`; `tl_ai_default_model` without a provider stays valid while one provider offers the model;
+- the engine no longer ships the password of the development database (TL #30335): `devel-secrets.xml`
+  reads `h2_passwd` from `~/.top-logic/secrets/` (or the variable); a `tmp/` created before has the
+  former default `password` there, a new one is created without a password. The Debian package and
+  the tests are not affected (their own secret, fresh databases).
+Checked and not applying: `auto-upgrade` `prevent` (TL #30419), the rights and runs of AI agents (TL
+#30493, #30497, #30515, #30516, #30607; E-Home's agents and skills are configured, `tl.ai.core:Agent`
+and `Skill` stay internal), the user menu (TL #30616), the safe area of the shell (TL #30588),
+`SafeHTML` (TL #30604, only a test calls it), the functions of the developer docs (TL #30645), the
+login and the reset (TL #30039), literal and encrypted secrets (TL #30335), saved service
+configurations (TL #30431), Bedrock (TL #30470), the shipped skill names (TL #30618; `Administration`
+uses `filterSecurity` on purpose, for the discoverable controllers), LDAP (TL #30690).
+Shipped, and their entries removed:
+- a tree table rebuilt by an input opens the nodes above its kept selection (TL #30217): the switch
+  "Structure" of `projects/devices.view.xml` no longer rewrites the selection, the drop writes it once;
+- adding to a reference in the XML import is linear (TL #30601): nothing to undo;
+- claude.ai signs in at the MCP endpoint (TL #30602): nothing to undo.
+Still open: TL #29797 (in part), #29884, #29885, #30048, #30105, #30311, #30633.
+
+Before (8.0.0-alpha13.833, 2026-11-28; the build's tickets from the commits between
 the tags `PREVIEW/TL_8.0.0-alpha13.823` and `PREVIEW/TL_8.0.0-alpha13.833` of the engine's GitHub
 mirror, the Gitea release page being reachable only from the office, the status confirmed in Trac).
 Breaking changes adapted: the Java packages of the AI modules are `com.top_logic.ai.*` (TL #30375, the
@@ -226,7 +261,7 @@ grant them to its users.
 Workaround in `WEB-INF/autoconf/ehome.security.config.xml`: `SecurityCoverageCheck` excludes these
 15 modules.
 
-Still open, checked on 8.0.0-alpha13.833.
+Still open, checked on 8.0.0-alpha13.838.
 
 **When fixed** (the engine covers or marks its own modules, or the check can be limited to the
 application's modules): remove `excluded-modules`.
@@ -243,7 +278,7 @@ Since TL #30025 (8.0.0-alpha12.817) a command is hidden for a user who holds no 
 any object. Since the roles per project (haumacher/ehome #152) a user may be the viewer of one project
 and the editor of another: in the first, the commands that write are shown disabled with the reason
 again, and the case of the ticket can show (an account that edits no project at all does not see
-them). Still open, checked on 8.0.0-alpha13.833.
+them). Still open, checked on 8.0.0-alpha13.838.
 
 **On the next upgrade:** check the ticket; nothing to remove.
 
@@ -255,7 +290,7 @@ the refusal only after the submit. Workaround in `projects/device-item.view.xml`
 inputs switch to their read-only form with `!canWrite($device)`, repeating the `<access>` check of
 their `<on-submit>` (haumacher/ehome #65).
 
-Still open, checked on 8.0.0-alpha13.833.
+Still open, checked on 8.0.0-alpha13.838.
 
 **When fixed** (the input follows the state of its submit command): remove the `!canWrite($device)`
 case of the input kind in `device-item.view.xml`.
@@ -277,41 +312,10 @@ for an installation in the cloud, without a workaround in the app: every logged-
 a token (an agent then acts with that account's rights, no more); there is no MCP wrapper (hence
 `bin/ehome-agent.py`). Since 8.0.0-alpha13.833 (TL #30367) the token is an access token of the
 application with the permission to observe or operate the user interface, and an admitted request
-records its use at most once a minute. Still open, checked on 8.0.0-alpha13.833.
+records its use at most once a minute. Still open, checked on 8.0.0-alpha13.838.
 
 **When fixed:** decide whether E-Home restricts issuing tokens (e.g. to `ehome.Installer`) with the
 rule the module offers, and replace `bin/ehome-agent.py` by the MCP wrapper.
-
-## A tree table rebuilt by an input keeps the selection but not its parents open (TL #30217)
-
-A `<tree-table>` whose `children` depend on an input channel is rebuilt when the input changes;
-`TreeSelectionBinding.structureChanged` keeps a surviving selection without opening the nodes
-above it, and `applyChannelValue` then skips it as already shown. The same after a drop moves a
-selected node under a closed one. In `projects/devices.view.xml` (haumacher/ehome #106: the switch
-"Struktur" and the drop into a building part) the selection is cleared and written again, which
-opens its parents.
-
-**When fixed:** write the selection once in the switch and the drop of `projects/devices.view.xml`.
-
-## Adding to a reference in the XML import is quadratic (TL #30601)
-
-`AbstractModelBinding.addValue` (tl-xio) checks `tContains` on the transient list before every add,
-so filling a reference with n values costs n² comparisons. It takes about 3 s of the master-data
-import of the test suites (haumacher/ehome #208, measured by sampling). No workaround.
-
-**When fixed:** nothing to undo; the import of master data gets faster.
-
-## claude.ai cannot sign in at the MCP endpoint (TL #30602)
-
-A custom connector of claude.ai signs in with the client ID metadata document
-`https://claude.ai/oauth/mcp-oauth-client-metadata`, whose `grant_types` list
-`urn:ietf:params:oauth:grant-type:jwt-bearer` beside `authorization_code` and `refresh_token`.
-`OAuthAuthorizationServer.checkPublicClient` accepts only a subset of the two grant types it supports
-and refuses the document; the person sees the generic page "not known here or could not be verified"
-(`oauth-refused.view.xml`, reason `UNKNOWN_CLIENT`), the log the actual reason. Claude Code and other
-clients that register dynamically or list only these grant types sign in. No workaround.
-
-**When fixed:** nothing to undo; connect claude.ai to the production server and the local app.
 
 ## A grid of views whose rows and columns follow data (TL #30633)
 
@@ -333,7 +337,4 @@ but not applied.
 - TL #29884, #29885: see above (access coverage of engine modules, the reason of refused commands).
 - TL #30105: see above (a refused submit leaves its `<value-input>` editable).
 - TL #30048: see above (agent access: the follow-ups of the module).
-- TL #30217: see above (a rebuilt tree table keeps its selection without opening its parents).
 - TL #30311: see above (memory of a product import committed step by step).
-- TL #30601: see above (adding to a reference in the XML import is quadratic).
-- TL #30602: see above (claude.ai cannot sign in at the MCP endpoint).
