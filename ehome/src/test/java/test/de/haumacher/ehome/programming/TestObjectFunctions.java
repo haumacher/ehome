@@ -20,12 +20,14 @@ import com.top_logic.knowledge.service.PersistencyLayer;
 import com.top_logic.knowledge.service.Transaction;
 import com.top_logic.knowledge.wrap.person.PersonManager;
 import com.top_logic.layout.provider.LabelProviderService;
+import com.top_logic.layout.provider.MetaResourceProvider;
 import com.top_logic.model.TLObject;
 import com.top_logic.util.TLContext;
 import com.top_logic.util.model.ModelService;
 
 import de.haumacher.ehome.model.operational.Interface;
 import de.haumacher.ehome.model.physical.Connector;
+import de.haumacher.ehome.model.physical.Device;
 import de.haumacher.ehome.programming.DeviceChanges;
 import de.haumacher.ehome.programming.DeviceConfiguration;
 import de.haumacher.ehome.programming.DeviceTexts;
@@ -35,7 +37,8 @@ import de.haumacher.ehome.template.ObjectTypes;
  * The function of a communication object in a device (haumacher/ehome #240), on the MDT AKK of the KNX test system
  * (<code>samples/KNX-Testsystem.knxproj</code>): every object of channel A has the text "Kanal A", only the function
  * tells them apart, and only a few placements of the program carry a function of their own. The function is the
- * object's where the placement has none, and the one entered at the device's connector wins over both.
+ * object's where the placement has none, and the one entered at the device's connector wins over both. And the
+ * tooltip of the device: its description, where it has one.
  */
 @SuppressWarnings("javadoc")
 public class TestObjectFunctions extends BasicTestCase {
@@ -70,6 +73,19 @@ public class TestObjectFunctions extends BasicTestCase {
 			assertEquals("Kanal A – Flurlicht", german(() -> DeviceTexts.objectLabel(device, switching)));
 			// The other objects keep the object's function.
 			assertEquals("Sperren", german(() -> DeviceTexts.function(device, lock)));
+
+			// The tooltip of the device: its description, line breaks kept, markup escaped.
+			String plain = MetaResourceProvider.INSTANCE.getTooltip(device);
+			try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+				((Device) device).setDescription("Flur <EG>\nUnterverteilung");
+				tx.commit();
+			}
+			assertEquals("Flur &lt;EG&gt;<br />Unterverteilung", MetaResourceProvider.INSTANCE.getTooltip(device));
+			try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+				((Device) device).setDescription(" ");
+				tx.commit();
+			}
+			assertEquals(plain, MetaResourceProvider.INSTANCE.getTooltip(device));
 		} finally {
 			SharedData.deleteProjects(projects);
 		}
