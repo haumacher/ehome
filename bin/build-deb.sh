@@ -23,6 +23,18 @@ if ! unzip -l "$WAR" | grep -q 'WEB-INF/lib/h2.jar'; then
 	exit 1
 fi
 
+# The log directory (haumacher/ehome #242): the alias %LOG_PATH%, which the engine's log viewer lists
+# and the logging configuration writes to, is /var/log/ehome, the directory of the early log4j
+# configuration and of the package's systemd drop-in.
+LOG_ALIAS=$(unzip -p "$WAR" WEB-INF/conf/ehome-debian.xml | sed -n 's:.*<entry name="%LOG_PATH%" value="\([^"]*\)".*:\1:p')
+if ! unzip -p "$WAR" WEB-INF/conf/metaConf.txt | tr -d '\r' | grep -qx 'ehome-debian.xml' \
+		|| [ "$LOG_ALIAS" != /var/log/ehome ] \
+		|| ! unzip -p "$WAR" WEB-INF/conf/logging/default.xml | grep -q '<Property name="dir">%LOG_PATH%</Property>' \
+		|| ! unzip -p "$WAR" WEB-INF/classes/log4j2.xml | grep -q "<Property name=\"dir\">$LOG_ALIAS</Property>"; then
+	echo "$WAR: the log directory is not /var/log/ehome in %LOG_PATH% (WEB-INF/conf/ehome-debian.xml), logging/default.xml and log4j2.xml" >&2
+	exit 1
+fi
+
 VERSION="$1"
 if [ -z "$VERSION" ]; then
 	TAG=$(git -C "$ROOT" describe --tags --exact-match --match 'v[0-9]*' 2>/dev/null || true)

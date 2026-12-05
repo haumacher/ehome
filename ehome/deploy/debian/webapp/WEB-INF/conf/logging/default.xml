@@ -13,6 +13,9 @@
 	the scheduler's and the memory observer's lines in files of their own as in the engine's
 	configuration. The package creates /var/log/ehome and lets Tomcat write it (packaging/debian,
 	doc/debian.md).
+
+	The directory is the alias %LOG_PATH% (WEB-INF/conf/ehome-debian.xml of this aspect, haumacher/ehome
+	#242), the one the engine's log viewer lists: the log written and the logs shown are one definition.
 -->
 <Configuration
 	com.top_logic.basic.Logger.exceptionLevel="DEBUG"
@@ -20,7 +23,7 @@
 	com.top_logic.basic.Logger.traceMessages="false"
 >
 	<Properties>
-		<Property name="dir">/var/log/ehome</Property>
+		<Property name="dir">%LOG_PATH%</Property>
 		<Property name="pattern.long">%date{ISO8601} %-5level [%thread]: %logger - %message %mdc{tl-session-id}%n%throwable</Property>
 	</Properties>
 	<Appenders>

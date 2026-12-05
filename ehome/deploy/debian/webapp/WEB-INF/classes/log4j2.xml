@@ -12,6 +12,10 @@
 	the other apps of the Tomcat. The package creates /var/log/ehome and lets Tomcat write it
 	(packaging/debian, doc/debian.md). A local run (exec:java) does not use this aspect and logs to the
 	console.
+
+	log4j reads this file before TopLogic's aliases exist, so the directory is written literally here: it
+	must be the value of %LOG_PATH% in WEB-INF/conf/ehome-debian.xml of this aspect (checked by
+	bin/build-deb.sh).
 -->
 <Configuration>
 	<Properties>
