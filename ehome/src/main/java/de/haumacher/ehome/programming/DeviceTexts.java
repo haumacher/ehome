@@ -16,16 +16,19 @@ import de.haumacher.ehome.model.operational.Channel;
 import de.haumacher.ehome.model.operational.Interface;
 import de.haumacher.ehome.model.operational.ParameterGroup;
 import de.haumacher.ehome.model.operational.ParameterView;
+import de.haumacher.ehome.model.operational.Port;
 import de.haumacher.ehome.model.operational.Program;
 import de.haumacher.ehome.model.operational.Renamable;
 import de.haumacher.ehome.model.operational.Separator;
 import de.haumacher.ehome.model.operational.TableColumn;
 import de.haumacher.ehome.model.operational.TableRow;
 import de.haumacher.ehome.model.physical.ChannelInstance;
+import de.haumacher.ehome.model.physical.Connector;
 import de.haumacher.ehome.model.physical.Device;
 import de.haumacher.ehome.model.physical.EhomePhysicalFactory;
 import de.haumacher.ehome.modules.InstanceInfo;
 import de.haumacher.ehome.modules.ModuleParts;
+import de.haumacher.ehome.template.ObjectTypes;
 
 /**
  * The texts a person reads for the parts of a device's configuration (haumacher/ehome #119): the
@@ -81,6 +84,49 @@ public final class DeviceTexts {
 			return text == null ? button.getExtId() : Resources.getInstance().getString(text);
 		}
 		return MetaLabelProvider.INSTANCE.getLabel(part);
+	}
+
+	/**
+	 * The label of a communication object in the parameter dialog (haumacher/ehome #240): its {@link #label(TLObject,
+	 * Object) text} and its {@link #function(TLObject, Interface) function}, "Kanal A: KZ – Sperren"; the text alone
+	 * for an object without a function.
+	 */
+	public static String objectLabel(TLObject device, Interface placed) {
+		String text = label(device, placed);
+		String function = function(device, placed);
+		if (function == null) {
+			return text;
+		}
+		return Resources.getInstance().getString(I18NConstants.OBJECT_FUNCTION__TEXT_FUNCTION.fill(text, function));
+	}
+
+	/**
+	 * The function of a communication object in the device (haumacher/ehome #240): the function entered in the
+	 * project at the device's connector of the object, else the one of the object's placement in the program (ETS:
+	 * <code>ComObjectRef@FunctionText</code>), else the object's own (ETS: <code>ComObject@FunctionText</code>);
+	 * <code>null</code> if none of them has one. The order of <code>ehome.physical:Connector#displayName</code>.
+	 */
+	public static String function(TLObject device, Interface placed) {
+		if (ObjectTypes.connector(device, placed) instanceof Connector connector) {
+			String entered = connector.getFunction();
+			if (entered != null && !entered.isBlank()) {
+				return entered.trim();
+			}
+		}
+		String own = localized(placed.getFunction());
+		if (own != null) {
+			return own;
+		}
+		Port port = placed.getPort();
+		return port == null ? null : localized(port.getFunction());
+	}
+
+	private static String localized(ResKey text) {
+		if (text == null) {
+			return null;
+		}
+		String result = Resources.getInstance().getString(text, null);
+		return result == null || result.isBlank() ? null : result.trim();
 	}
 
 	/**

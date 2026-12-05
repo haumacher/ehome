@@ -81,6 +81,16 @@ public class DeviceFunctions extends GenericMethod {
 		/** <code>deviceText(device, part)</code>: {@link DeviceTexts#label(TLObject, Object)}. */
 		deviceText(2, true),
 		/**
+		 * <code>deviceObjectFunction(device, interface)</code>: the function of a communication object in the device,
+		 * {@link DeviceTexts#function(TLObject, Interface)}.
+		 */
+		deviceObjectFunction(2, true),
+		/**
+		 * <code>deviceObjectLabel(device, interface)</code>: the label of a communication object in the parameter
+		 * dialog, {@link DeviceTexts#objectLabel(TLObject, Interface)}.
+		 */
+		deviceObjectLabel(2, true),
+		/**
 		 * <code>deviceHeading(device, block)</code>: the heading of a block shown within its page,
 		 * {@link DeviceTexts#heading(TLObject, ParameterGroup)}.
 		 */
@@ -225,6 +235,10 @@ public class DeviceFunctions extends GenericMethod {
 				return DeviceTable.of(device, arguments[1]);
 			case deviceText:
 				return arguments[1] == null ? null : DeviceTexts.label(device, arguments[1]);
+			case deviceObjectFunction:
+				return arguments[1] instanceof Interface placed ? DeviceTexts.function(device, placed) : null;
+			case deviceObjectLabel:
+				return arguments[1] instanceof Interface placed ? DeviceTexts.objectLabel(device, placed) : null;
 			case deviceHeading:
 				return arguments[1] instanceof ParameterGroup block ? DeviceTexts.heading(device, block) : null;
 			case deviceCalculationHint:

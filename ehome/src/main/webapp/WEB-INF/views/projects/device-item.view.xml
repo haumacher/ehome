@@ -157,11 +157,14 @@
 			expr="$kind != 'button' and ($inCell != true or $kind == 'heading' or $kind == 'object')"
 			inputs="kind, inCell"
 		/>
-		<!-- The label of the entry, with {{0}} filled from the device's values (DeviceTexts). -->
+		<!--
+			The label of the entry, with {{0}} filled from the device's values (DeviceTexts); a communication object with
+			its function ("Kanal A: KZ – Sperren", haumacher/ehome #240).
+		-->
 		<derived-channel name="itemLabel"
-			expr="deviceText($device, $item)"
-			inputs="device, item"
-			observed-types="ehome.physical:ParameterSetting"
+			expr="if($kind == 'object', deviceObjectLabel($device, $item), deviceText($device, $item))"
+			inputs="kind, device, item"
+			observed-types="ehome.physical:ParameterSetting,ehome.physical:Connector"
 		/>
 		<!--
 			What the calculations of the manufacturer say about a parameter (haumacher/ehome #123): why it cannot

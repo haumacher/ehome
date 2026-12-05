@@ -272,6 +272,12 @@ public class TestDynamicModules extends BasicTestCase {
 			ModuleParts.port(connectors.get(F + "MD-1_M-1_MI-1_O-2-0_R-1")).getNameKey(), Locale.ENGLISH));
 		assertEquals("2 Kanal A: Status: Status", label(connectors.get(F + "MD-1_M-1_MI-1_O-2-1_R-1"), Locale.GERMAN));
 		assertEquals("3 Kanal B: Ein/Aus", label(connectors.get(F + "MD-1_M-2_MI-1_O-2-0_R-1"), Locale.GERMAN));
+		// The label in the parameter dialog: the text with {{0}} filled and the function (haumacher/ehome #240).
+		Interface central = ModuleParts.port(connectors.get(F + "O-0_R-1"));
+		Interface switchA = ModuleParts.port(connectors.get(F + "MD-1_M-1_MI-1_O-2-0_R-1"));
+		assertEquals("Zentral Haus – Ein/Aus", inLocale(Locale.GERMAN, () -> DeviceTexts.objectLabel(device, central)));
+		assertEquals("Kanal A: WZ – Ein/Aus", inLocale(Locale.GERMAN, () -> DeviceTexts.objectLabel(device, switchA)));
+		assertEquals("Ein/Aus", inLocale(Locale.GERMAN, () -> DeviceTexts.function(device, switchA)));
 		TLObject connection = list(connectors.get(F + "MD-1_M-1_MI-1_O-2-0_R-1"), "connections").get(0);
 		String objectText = GroupAddressConnections.objectText(connection);
 		// In the language of the test's resources.

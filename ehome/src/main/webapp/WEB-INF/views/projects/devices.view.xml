@@ -1275,9 +1275,23 @@
 																</label>
 																<value>deviceText($device, $row)</value>
 															</computed-column>
-															<column attribute="function"
+															<!--
+																The function in the device: the one entered at the device, else the placement's, else
+																the object's (DeviceTexts, haumacher/ehome #240).
+															-->
+															<computed-column name="function"
+																type="tl.core:String"
 																width="130"
-															/>
+															>
+																<inputs>
+																	<input channel="device"/>
+																</inputs>
+																<label>
+																	<en>Function</en>
+																	<de>Funktion</de>
+																</label>
+																<value>deviceObjectFunction($device, $row)</value>
+															</computed-column>
 															<!-- The flags and the priority in effect; marked where they differ from the program's. -->
 															<computed-column name="flags"
 																cell-class="if(deviceObjectFlagsChanged($device, $row), 'ehomeChanged', null)"
