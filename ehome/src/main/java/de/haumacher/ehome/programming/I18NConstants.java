@@ -293,6 +293,18 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey2 CHANNEL_DESCRIPTION__CHANNEL_DESCRIPTION;
 
 	/**
+	 * @en The object {0} belongs to the program {1}, not to the program of the device, and is still connected to
+	 *     {2}: it neither sends nor receives there. Remove its connections.
+	 */
+	public static ResKey3 WARNING_OBJECT_OTHER_PROGRAM__OBJECT_PROGRAM_ADDRESSES;
+
+	/**
+	 * @en {0} belongs to the program {1}, not to the program of its device, and is still connected: it neither
+	 *     sends nor receives on this group address. Remove the connection.
+	 */
+	public static ResKey2 WARNING_OTHER_PROGRAM__OBJECT_PROGRAM;
+
+	/**
 	 * @en {0} – {1}
 	 */
 	public static ResKey2 OBJECT_FUNCTION__TEXT_FUNCTION;

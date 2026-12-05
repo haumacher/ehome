@@ -29,8 +29,9 @@ import de.haumacher.ehome.modules.ModuleInstances;
 /**
  * Brings a device whose program changed in line with the new program, whichever code changed it (the
  * device form, haumacher/ehome #121): the instances of the new program's dynamic modules are
- * computed, and the R values of its parameter calculations from its L values (haumacher/ehome #123),
- * as for a device created in E-Home.
+ * computed, the connectors of the objects of the old program go over to the objects of the new one with the same
+ * numbers ({@link ProgramConnectors}, haumacher/ehome #241), and the R values of its parameter calculations are
+ * computed from its L values (haumacher/ehome #123), as for a device created in E-Home.
  *
  * <p>
  * A {@link ModificationListener} of the knowledge base: a device whose program reference the
@@ -105,6 +106,7 @@ public class ProgramChanges extends ConfiguredManagedClass<ProgramChanges.Config
 			for (TLObject device : changed) {
 				if (device.tValid()) {
 					ModuleInstances.update(device);
+					ProgramConnectors.carryOver(device);
 					DeviceCalculations.recompute(device);
 				}
 			}

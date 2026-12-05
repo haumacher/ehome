@@ -23,6 +23,7 @@ import de.haumacher.ehome.model.datapoint.DatapointMainType;
 import de.haumacher.ehome.model.datapoint.DatapointType;
 import de.haumacher.ehome.model.logical.GroupAddress;
 import de.haumacher.ehome.model.operational.Interface;
+import de.haumacher.ehome.model.operational.Program;
 import de.haumacher.ehome.model.operational.Port;
 import de.haumacher.ehome.model.physical.Area;
 import de.haumacher.ehome.model.physical.BusDevice;
@@ -271,7 +272,10 @@ public class GroupAddressConnections {
 		List<ResKey> inactive = new ArrayList<>();
 		for (TLObject connection : connections(groupAddress)) {
 			if (!inEffect(connection)) {
-				inactive.add(I18NConstants.WARNING_NOT_IN_EFFECT__OBJECT.fill(objectLabel(connection)));
+				Program other = otherProgram(device(connection), object(connection));
+				inactive.add(other != null
+					? I18NConstants.WARNING_OTHER_PROGRAM__OBJECT_PROGRAM.fill(objectLabel(connection), other)
+					: I18NConstants.WARNING_NOT_IN_EFFECT__OBJECT.fill(objectLabel(connection)));
 				continue;
 			}
 			objects.add(new ConnectedObject(device(connection), object(connection), size(connection),
@@ -348,9 +352,23 @@ public class GroupAddressConnections {
 			return null;
 		}
 		Interface placed = ModuleParts.port(connector);
-		return I18NConstants.WARNING_OBJECT_NOT_IN_EFFECT__OBJECT_ADDRESSES.fill(
-			placed.getPort().getIndex() + " " + objectName(device, placed, Resources.getInstance()),
-			String.join(", ", addresses));
+		String object = placed.getPort().getIndex() + " " + objectName(device, placed, Resources.getInstance());
+		Program other = otherProgram(device, placed);
+		if (other != null) {
+			return I18NConstants.WARNING_OBJECT_OTHER_PROGRAM__OBJECT_PROGRAM_ADDRESSES.fill(object, other,
+				String.join(", ", addresses));
+		}
+		return I18NConstants.WARNING_OBJECT_NOT_IN_EFFECT__OBJECT_ADDRESSES.fill(object, String.join(", ", addresses));
+	}
+
+	/**
+	 * The program the given object belongs to where it is not the program of the device (a connector left by a change
+	 * of the program, haumacher/ehome #241); <code>null</code> if it is the device's program or either is unknown.
+	 */
+	private static Program otherProgram(TLObject device, Interface placed) {
+		Program own = device == null ? null : DeviceConfiguration.program(device);
+		Program program = placed == null ? null : ModuleParts.programOf(placed);
+		return own == null || program == null || own.equals(program) ? null : program;
 	}
 
 	private static String objectLabel(TLObject connection) {
