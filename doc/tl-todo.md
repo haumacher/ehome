@@ -337,6 +337,18 @@ E-Home (an engine page; E-Home shows no annotations of its own).
 
 **When fixed:** nothing to remove; check that the script console shows the column.
 
+## The reason of a disabled command on the page of secrets (TL #30729)
+
+On the engine's page *Administration › System › Secrets*, which the Debian package uses to set a
+provider key (haumacher/ehome #243, `doc/debian.md`), the disabled commands "Set secret" and
+"Remove secret" show one sentence listing every possible reason (no name, an override, no writable
+store, a store in front holding the name) instead of the one that applies, e.g. that the key is set
+in `/etc/ehome/ehome.env`. The service knows it (`SecretStoreService#storeProblem`). No workaround in
+E-Home (an engine page).
+
+**When fixed:** nothing to remove; check that a key in `ehome.env` disables "Set secret" with the
+reason that the environment holds the name.
+
 ## Upstream tickets to follow
 
 - TL #29797: see above (XML import into a transient candidate; `<versioned-master-data>`).
@@ -346,3 +358,4 @@ E-Home (an engine page; E-Home shows no annotations of its own).
 - TL #30311: see above (memory of a product import committed step by step).
 - TL #30666: see above (`<data-grid>` replaces the grid of parameter blocks).
 - TL #30728: see above (the annotations of a model element in a table cell).
+- TL #30729: see above (the reason of a disabled command on the page of secrets).
