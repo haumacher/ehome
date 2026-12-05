@@ -331,6 +331,17 @@ but not applied.
 **When fixed:** replace the four `device-table*.view.xml` by the engine's grid element (headers from
 `deviceTable`, widths from `TableColumn#width`) and remove the `.ehomeTable` rules from `ehome.css`.
 
+## The annotations of a model element in a table cell (TL #30728)
+
+A table showing model elements with their attribute `annotations`, such as a result of the script
+console listing types or attributes, shows "Annotations can only be edited on a model element, but
+the field is a com.top_logic.layout.form.model.AbstractFieldModel" in that column: the engine's
+editor of annotations (`AnnotationsFieldControlProvider`, registered for `tl.model:TLAnnotation`)
+needs the form field of an object and refuses the display of a value in a cell. No workaround in
+E-Home (an engine page; E-Home shows no annotations of its own).
+
+**When fixed:** nothing to remove; check that the script console shows the column.
+
 ## Upstream tickets to follow
 
 - TL #29797: see above (XML import into a transient candidate; `<versioned-master-data>`).
@@ -338,3 +349,4 @@ but not applied.
 - TL #30105: see above (a refused submit leaves its `<value-input>` editable).
 - TL #30048: see above (agent access: the follow-ups of the module).
 - TL #30311: see above (memory of a product import committed step by step).
+- TL #30728: see above (the annotations of a model element in a table cell).
