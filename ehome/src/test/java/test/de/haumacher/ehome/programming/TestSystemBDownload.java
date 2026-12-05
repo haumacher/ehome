@@ -97,10 +97,12 @@ public class TestSystemBDownload extends BasicTestCase {
 	private static final String ASSOCIATION_TABLE = "000400010001000200020003000300040003";
 
 	/**
-	 * The object table: 3 objects; "Schalten" write, communication, low (17), 1 bit; "Status" transmit, read on init,
-	 * read, communication, low (6F), 1 bit; "Wert" write, communication, low (17), 2 bytes (08).
+	 * The object table: 4 objects; "Schalten" write, communication, low (17), 1 bit; "Status" transmit, read on init,
+	 * read, communication, low (6F), 1 bit; "Wert" write, communication, low (17), 2 bytes (08); "Wiederherstellen",
+	 * switched off by the default of "Einschaltverhalten", empty as ETS writes an object not in effect (00 00, the
+	 * loaded image ETS 6 records of a device of System B).
 	 */
-	private static final String OBJECT_TABLE = "00031700" + "6f00" + "1708";
+	private static final String OBJECT_TABLE = "00041700" + "6f00" + "1708" + "0000";
 
 	/** The parameter segment with the defaults: "Ein" at 0, 300 at 2, the byte 12 outside the image (FF filled). */
 	private static final String PARAMETERS = "0101012c112233445566778899aabb01";
@@ -160,7 +162,7 @@ public class TestSystemBDownload extends BasicTestCase {
 				assertEquals(new Operation.ReadSegmentStart(operation.step(), control.objectIndex()), next);
 			}
 		}
-		assertEquals(List.of("4:030b000000100" + "1ff0000", "3:030b00000008" + "00000000", "1:030b0000000a" + "00000000",
+		assertEquals(List.of("4:030b000000100" + "1ff0000", "3:030b0000000a" + "00000000", "1:030b0000000a" + "00000000",
 			"2:030b00000012" + "00000000"), allocations);
 		assertEquals("Allocate a relative segment of 16 bytes filled with FF",
 			english(LoadControls.describe(HexFormat.of().parseHex("030b00000010" + "01ff0000"))));
@@ -175,7 +177,7 @@ public class TestSystemBDownload extends BasicTestCase {
 		assertEquals(Integer.valueOf(0x6020), mock.segmentStart(1));
 		assertEquals(Integer.valueOf(0x6030), mock.segmentStart(2));
 		assertEquals(PARAMETERS.replace("8899aabb", "88ffaabb"), hex(mock.memory(), 0x6000, 16));
-		assertEquals(OBJECT_TABLE, hex(mock.memory(), 0x6010, 8));
+		assertEquals(OBJECT_TABLE, hex(mock.memory(), 0x6010, 10));
 		assertEquals(ADDRESS_TABLE, hex(mock.memory(), 0x6020, 10));
 		assertEquals(ASSOCIATION_TABLE, hex(mock.memory(), 0x6030, 18));
 
@@ -189,7 +191,7 @@ public class TestSystemBDownload extends BasicTestCase {
 		// The download stamps of the four segments: length, access FF, CRC of the memory.
 		assertStamp(mock, 1, 0x6020, 10);
 		assertStamp(mock, 2, 0x6030, 18);
-		assertStamp(mock, 3, 0x6010, 8);
+		assertStamp(mock, 3, 0x6010, 10);
 		assertStamp(mock, 4, 0x6000, 16);
 		return mock;
 	}

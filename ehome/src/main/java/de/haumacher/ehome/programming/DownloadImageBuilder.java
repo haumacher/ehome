@@ -545,7 +545,8 @@ class DownloadImageBuilder {
 
 	/**
 	 * The object table of System B: computed from the objects of the program alone (it has no static data for
-	 * it), in the relative segment of its load state machine (see {@link GroupTables}).
+	 * it), in the relative segment of its load state machine (see {@link GroupTables}); an object not in effect in
+	 * the device has an empty descriptor.
 	 */
 	private void systemBObjectTable() {
 		GroupTables.ObjectTableFormat format = GroupTables.ObjectTableFormat.SYSTEM_B;
@@ -569,14 +570,26 @@ class DownloadImageBuilder {
 		data[0] = (byte) (count >>> 8);
 		data[1] = (byte) count;
 		Map<Port, TLObject> connectors = connectors();
+		// The objects in effect by their numbers: where several objects share a number (alternatives of different
+		// cases), the one in effect.
+		Map<Integer, Interface> activeByNumber = new HashMap<>();
+		for (Interface placed : _configuration.getActiveInterfaces().values()) {
+			activeByNumber.putIfAbsent(placed.getPort().getIndex(), placed);
+		}
 		for (int number = 1; number <= count; number++) {
-			Port port = ports.get(number);
+			Interface active = activeByNumber.get(number);
+			Port port = active != null ? active.getPort() : ports.get(number);
 			if (port == null) {
 				// A number the program defines no object for: no flags, no size.
 				continue;
 			}
+			if (active == null) {
+				// An object the device's parameters switch off: no flags, no size, as ETS writes it (the loaded
+				// image ETS 6 records of a device of System B has 00 00 for exactly these objects).
+				continue;
+			}
 			TLObject connector = connectors.get(port);
-			Interface placed = connector != null ? ModuleParts.port(connector) : _configuration.getActiveInterfaces().get(port);
+			Interface placed = connector != null ? ModuleParts.port(connector) : active;
 			boolean associated = _associatedObjects.contains(number);
 			int position = format.position(number);
 			data[position + format.config()] = (byte) GroupTables.objectConfig(format, 0,

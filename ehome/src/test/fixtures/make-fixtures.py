@@ -614,7 +614,8 @@ bytes, static data 00 01 01 2C 11 22 33 44 55 66 77 88 99 AA BB 01, the byte 12 
 (P-1, an enumeration Aus 0 / Ein 1 / Wie vorher 2, default Ein, at offset 0) and "Verzögerung" (P-2, 16 bits, 0 to
 65535, default 300, at offset 2); its objects count from 1 (Number 1 to 3, in the channel "Ausgang"): "Schalten" (1
 bit, write, on 1/1/1), "Status" (1 bit, read, transmit, read on init, sending on 1/1/2) and "Wert" (2 bytes, write,
-sending on 1/1/3 and receiving from 1/1/4); the program has no static data for the tables (AddressTable and
+sending on 1/1/3 and receiving from 1/1/4), and "Wiederherstellen" (Number 4, 1 bit, write, no address), shown only
+in the case "Wie vorher" of P-1, so switched off by the default; the program has no static data for the tables (AddressTable and
 AssociationTable with MaxEntries 20, an empty ComObjectTable). Its load procedures are merged into the mask's: merge
 point 1 a switch on P-1 whose case 2 holds the MDT form CompareRelMem of object 4, offset 15, InlineData="FF"
 Mask="FF" Invert="true" reporting message M-1 on CompareMismatch; merge point 2 the allocation of the segment of load
@@ -5048,11 +5049,20 @@ def system_b_program(program, number, name, channels):
         'ReadOnInitFlag="%s" DatapointType="%s" />\n' % (n, text, text, channels[c - 1][0], n + 1, size, flag(flags[1]),
             flag(flags[0]), flag(flags[2]), flag(flags[3]), dpt)
         for n, c, text, size, flags, dpt, _ in objects)
+    # An object only the case "Wie vorher" of P-1 shows: switched off by the default.
+    restore = len(objects)
+    comobjects += ('<ComObject Id="{p}_O-%d" Name="Wiederherstellen" Text="Wiederherstellen" FunctionText="%s" '
+        'Number="%d" ObjectSize="1 Bit" Priority="Low" CommunicationFlag="Enabled" ReadFlag="Disabled" '
+        'WriteFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" '
+        'DatapointType="DPST-1-1" />\n' % (restore, channels[0][0], restore + 1))
     corefs = ''.join('<ComObjectRef Id="{p}_O-%d_R-%d" RefId="{p}_O-%d" />\n' % (o[0], o[0] + 1, o[0]) for o in objects)
+    corefs += '<ComObjectRef Id="{p}_O-%d_R-%d" RefId="{p}_O-%d" />\n' % (restore, restore + 1, restore)
     dynamic = ''.join('<Channel Name="%s" Text="%s" Number="%d" Id="{p}_CH-%d">' % (label, label, c, c)
         + '<ParameterBlock Id="{p}_PB-%d" Name="Ausgang" Text="Ausgang">' % c
         + '<ParameterRefRef RefId="{p}_P-1_R-1" /><ParameterRefRef RefId="{p}_P-2_R-1" />'
         + ''.join('<ComObjectRefRef RefId="{p}_O-%d_R-%d" />' % (o[0], o[0] + 1) for o in objects if o[1] == c)
+        + ('<choose ParamRefId="{p}_P-1_R-1"><when test="2"><ComObjectRefRef RefId="{p}_O-%d_R-%d" /></when></choose>'
+            % (restore, restore + 1) if c == 1 else '')
         + '</ParameterBlock></Channel>\n' for c, (label, _) in enumerate(channels, 1))
     nl = '\n'
     procedures = ('<LoadProcedures>' + nl
