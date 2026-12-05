@@ -94,6 +94,9 @@ writable() {
 
 if [ "$1" = "configure" ]; then
 	install -d -o tomcat -g tomcat -m 0750 "$DATA_DIR"
+	# The secrets set on the page Administration > System > Secrets (haumacher/ehome #243), one file of
+	# mode 0600 each; the secret store of the deploy aspect debian (ehome-debian.config.xml) writes there.
+	install -d -o tomcat -g tomcat -m 0700 "$DATA_DIR/secrets"
 	# As Tomcat's own logs: readable by the group adm, the rolled files keep the group.
 	install -d -o tomcat -g adm -m 2750 "$LOG_DIR"
 

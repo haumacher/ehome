@@ -35,6 +35,15 @@ if ! unzip -p "$WAR" WEB-INF/conf/metaConf.txt | tr -d '\r' | grep -qx 'ehome-de
 	exit 1
 fi
 
+# The secrets (haumacher/ehome #243): the secret store of the package is the environment, then the
+# writable directory /var/lib/ehome/secrets that postinst creates.
+STORES=$(unzip -p "$WAR" WEB-INF/conf/ehome-debian.config.xml | tr -d '\r\n\t ' \
+	| sed -n 's:.*<stores>\(.*\)</stores>.*:\1:p')
+if [ "$STORES" != '<env-store/><directory-storedirectory="/var/lib/ehome/secrets"/>' ]; then
+	echo "$WAR: the secret store is not the environment followed by /var/lib/ehome/secrets (WEB-INF/conf/ehome-debian.config.xml)" >&2
+	exit 1
+fi
+
 VERSION="$1"
 if [ -z "$VERSION" ]; then
 	TAG=$(git -C "$ROOT" describe --tags --exact-match --match 'v[0-9]*' 2>/dev/null || true)

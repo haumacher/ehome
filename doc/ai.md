@@ -106,8 +106,12 @@ repository or the package.
 - **Development:** an environment variable `export tl_anthropic_api_key=sk-ant-...` before
   `./mvnw -pl ehome exec:java`, or a file `~/.top-logic/secrets/tl_anthropic_api_key` (mode 600)
   holding the key.
-- **Debian package:** `tl_anthropic_api_key=sk-ant-...` in `/etc/ehome/ehome.env`, then
-  `dpkg-reconfigure ehome` (`doc/debian.md`, "Assistant and MCP endpoint").
+- **Debian package:** as `root` (a technical administrator) on the engine's page
+  *Administration › System › Secrets*: the key is written to `/var/lib/ehome/secrets/tl_anthropic_api_key`
+  (mode 0600) and serves the next chat message, without a restart; removed there, the chat names the
+  missing key again. Or `tl_anthropic_api_key=sk-ant-...` in `/etc/ehome/ehome.env`, then
+  `dpkg-reconfigure ehome` (`doc/debian.md`, "Assistant and MCP endpoint"); a key there wins, and the
+  page then cannot set it (haumacher/ehome #243).
 
 Without a key the chat answers that the key is missing and names it; nothing is sent anywhere.
 

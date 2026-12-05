@@ -22,6 +22,8 @@ case "$1" in
 		# an ehome.env of a version before 1.7.0, which was no conffile).
 		rm -f /etc/ehome/secrets.env /etc/ehome/ehome.env
 		rmdir /etc/ehome 2>/dev/null || true
+		# The secrets set on the page Administration > System > Secrets go with the generated passwords.
+		rm -rf /var/lib/ehome/secrets
 		# The logs go with the package (Debian's convention for purge).
 		rm -rf /var/log/ehome
 		# The database stays: it holds the user's projects.
