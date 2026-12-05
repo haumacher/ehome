@@ -41,7 +41,7 @@ Shipped, and their entries removed:
 - claude.ai signs in at the MCP endpoint (TL #30602): nothing to undo.
 Still open: TL #29797 (in part), #29884, #30048, #30105, #30311. Corrected afterwards from Trac:
 TL #29885 was closed as fixed by TL #30025 (8.0.0-alpha12.817; the hide/disable decision follows
-the access parent), its entry is removed; TL #30633 was closed as wontfix, its workaround stays.
+the access parent), its entry is removed; TL #30633 was closed as wontfix in favor of `<data-grid>` (TL #30666, not yet shipped).
 
 Before (8.0.0-alpha13.833, 2026-11-28; the build's tickets from the commits between
 the tags `PREVIEW/TL_8.0.0-alpha13.823` and `PREVIEW/TL_8.0.0-alpha13.833` of the engine's GitHub
@@ -303,7 +303,7 @@ records its use at most once a minute. Still open, checked on 8.0.0-alpha13.838.
 **When fixed:** decide whether E-Home restricts issuing tokens (e.g. to `ehome.Installer`) with the
 rule the module offers, and replace `bin/ehome-agent.py` by the MCP wrapper.
 
-## A grid of views whose rows and columns follow data (TL #30633, wontfix)
+## A grid of views whose rows and columns follow data (TL #30633, TL #30666)
 
 A parameter block laid out as a table (haumacher/ehome #232) shows a computed grid: rows and columns
 with headers from the program, each cell the editing view of a placement (`device-item.view.xml`).
@@ -314,11 +314,17 @@ table by `.ehomeTable` in `ehome.css` (wrappers `display: contents`, scoped with
 keeps its own boxes). The column widths of the program (`TableColumn#width`) are stored and exported
 but not applied.
 
-The engine will not add such an element (TL #30633, wontfix, 2026-12-02): a matrix of inputs is
-`<table row-edit="ALL">` in a `<form>` with `<dynamic-columns>` (a cell is one field input, widths in
-pixels), and a grid of objects with rows and columns from data is `<data-grid>` (TL #30666, cards,
-not editing views). Neither carries a cell that is a view of its own (the editing view of a
-placement, with a table in a cell, haumacher/ehome #239), so the workaround stays.
+TL #30633 was closed as wontfix (2026-12-02) in favor of `<data-grid>` (TL #30666, in testing, not
+in 8.0.0-alpha13.838, which has only `<kanban-board>`): rows and columns from expressions with
+`row-label`/`column-label`, an object's cell from its `row` and `column` functions, and a `<card>` of
+any views per object, created like the items of an `<object-list>`. A placement of the block is then
+one card holding `device-item.view.xml` (a table in a cell, haumacher/ehome #239, included).
+
+**When available** (the upgrade that brings TL #30666): replace the four `device-table*.view.xml` by
+one `<data-grid>` (rows and columns of `deviceTable`, one card per placement) and remove the
+`.ehomeTable` rules from `ehome.css`. Check then: the widths of the program (`TableColumn#width`; the
+grid divides the width equally), the number of cards the headers show, and that `hide-empty-rows`/
+`hide-empty-columns` match the hidden rows and columns of the program.
 
 ## The annotations of a model element in a table cell (TL #30728)
 
@@ -338,4 +344,5 @@ E-Home (an engine page; E-Home shows no annotations of its own).
 - TL #30105: see above (a refused submit leaves its `<value-input>` editable).
 - TL #30048: see above (agent access: the follow-ups of the module).
 - TL #30311: see above (memory of a product import committed step by step).
+- TL #30666: see above (`<data-grid>` replaces the grid of parameter blocks).
 - TL #30728: see above (the annotations of a model element in a table cell).
