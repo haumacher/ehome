@@ -465,90 +465,126 @@
 										size="65"
 										unit="%"
 									>
-										<table
-											filter-bar="true"
-											selection="selectedRow"
-										>
-											<inputs>
-												<input channel="state"/>
-												<input channel="onlyTraffic"/>
-											</inputs>
-											<columns>
-												<computed-column name="address"
-													type="tl.core:String"
-													width="130"
+										<panel>
+											<title>
+												<en>Group addresses</en>
+												<de>Gruppenadressen</de>
+											</title>
+											<commands>
+												<generic-command
+													image="css:bi bi-eraser"
+													inputs="state, project"
+													placement="TOOLBAR"
 												>
 													<label>
-														<en>Address</en>
-														<de>Adresse</de>
+														<en>Clear</en>
+														<de>Leeren</de>
 													</label>
-													<value>$row['address']</value>
-												</computed-column>
-												<computed-column name="name"
-													type="tl.core:String"
-													width="180"
-												>
-													<label>
-														<en>Name</en>
-														<de>Name</de>
-													</label>
-													<value>$row['name']</value>
-												</computed-column>
-												<computed-column name="dpt"
-													type="tl.core:String"
-													width="100"
-												>
-													<label>
-														<en>Type</en>
-														<de>Typ</de>
-													</label>
-													<value>$row['dpt']</value>
-												</computed-column>
-												<computed-column name="value"
-													type="tl.core:String"
-													width="140"
-												>
-													<label>
-														<en>Value</en>
-														<de>Wert</de>
-													</label>
-													<value>$row['value']</value>
-												</computed-column>
-												<computed-column name="sender"
-													type="tl.core:String"
-													width="240"
-												>
-													<label>
-														<en>Sender</en>
-														<de>Absender</de>
-													</label>
-													<value>$row['sender']</value>
-												</computed-column>
-												<computed-column name="time"
-													type="tl.core:String"
-													width="100"
-												>
-													<label>
-														<en>Time</en>
-														<de>Zeit</de>
-													</label>
-													<value>$row['time']</value>
-												</computed-column>
-												<computed-column name="count"
-													type="tl.core:Integer"
-													width="160"
-												>
-													<label>
-														<en>Telegrams</en>
-														<de>Telegramme</de>
-													</label>
-													<value>$row['count']</value>
-												</computed-column>
-											</columns>
-											<rows>if($state == null, [], if($onlyTraffic == true, $state['board'].filter(r -> $r['count'] > 0), $state['board']))</rows>
-											<!-- A row changed in the last three seconds is tinted. -->
-											<row-class>if($row['fresh'], 'tl-status-success', null)</row-class>
-										</table>
+													<tooltip>
+														<en>Empties the values and counts of the state board; the log stays.</en>
+														<de>Leert die Werte und Zähler der Zustandstafel; das Protokoll bleibt.</de>
+													</tooltip>
+													<access>
+														<operation name="Read"
+															object="$project"
+															type="ehome.project:Project"
+														/>
+													</access>
+													<executability>
+														<null-input-disabled/>
+													</executability>
+													<execute-script function="monitorClearBoard($state)">
+														<with-result>
+															<write-channel name="state"/>
+														</with-result>
+													</execute-script>
+												</generic-command>
+											</commands>
+											<table
+												filter-bar="true"
+												selection="selectedRow"
+											>
+												<inputs>
+													<input channel="state"/>
+													<input channel="onlyTraffic"/>
+												</inputs>
+												<columns>
+													<computed-column name="address"
+														type="tl.core:String"
+														width="130"
+													>
+														<label>
+															<en>Address</en>
+															<de>Adresse</de>
+														</label>
+														<value>$row['address']</value>
+													</computed-column>
+													<computed-column name="name"
+														type="tl.core:String"
+														width="180"
+													>
+														<label>
+															<en>Name</en>
+															<de>Name</de>
+														</label>
+														<value>$row['name']</value>
+													</computed-column>
+													<computed-column name="dpt"
+														type="tl.core:String"
+														width="100"
+													>
+														<label>
+															<en>Type</en>
+															<de>Typ</de>
+														</label>
+														<value>$row['dpt']</value>
+													</computed-column>
+													<computed-column name="value"
+														type="tl.core:String"
+														width="140"
+													>
+														<label>
+															<en>Value</en>
+															<de>Wert</de>
+														</label>
+														<value>$row['value']</value>
+													</computed-column>
+													<computed-column name="sender"
+														type="tl.core:String"
+														width="240"
+													>
+														<label>
+															<en>Sender</en>
+															<de>Absender</de>
+														</label>
+														<value>$row['sender']</value>
+													</computed-column>
+													<computed-column name="time"
+														type="tl.core:String"
+														width="100"
+													>
+														<label>
+															<en>Time</en>
+															<de>Zeit</de>
+														</label>
+														<value>$row['time']</value>
+													</computed-column>
+													<computed-column name="count"
+														type="tl.core:Integer"
+														width="160"
+													>
+														<label>
+															<en>Telegrams</en>
+															<de>Telegramme</de>
+														</label>
+														<value>$row['count']</value>
+													</computed-column>
+												</columns>
+												<rows>if($state == null, [], if($onlyTraffic == true, $state['board'].filter(r -> $r['count'] > 0), $state['board']))</rows>
+												<!-- A row changed in the last three seconds is tinted. -->
+												<row-class>if($row['fresh'], 'tl-status-success', null)</row-class>
+											</table>
+										</panel>
 									</pane>
 									<pane
 										min-size="240"
@@ -1313,6 +1349,34 @@
 											<visible-if expr="$state != null and $state['paused']"/>
 										</executability>
 										<execute-script function="monitorPauseLog($state, false)">
+											<with-result>
+												<write-channel name="state"/>
+											</with-result>
+										</execute-script>
+									</generic-command>
+									<generic-command
+										image="css:bi bi-eraser"
+										inputs="state, project"
+										placement="TOOLBAR"
+									>
+										<label>
+											<en>Clear</en>
+											<de>Leeren</de>
+										</label>
+										<tooltip>
+											<en>Empties the log; the state board keeps its values.</en>
+											<de>Leert das Protokoll; die Zustandstafel behält ihre Werte.</de>
+										</tooltip>
+										<access>
+											<operation name="Read"
+												object="$project"
+												type="ehome.project:Project"
+											/>
+										</access>
+										<executability>
+											<null-input-disabled/>
+										</executability>
+										<execute-script function="monitorClearLog($state)">
 											<with-result>
 												<write-channel name="state"/>
 											</with-result>

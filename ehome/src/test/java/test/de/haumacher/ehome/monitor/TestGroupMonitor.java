@@ -240,6 +240,17 @@ public class TestGroupMonitor extends BasicTestCase {
 		assertEquals("on", row(rows(state.get("board")), SWITCH).get("value"));
 		assertEquals("-5.5 °C", row(rows(state.get("board")), temperature).get("value"));
 
+		// "Clear" of the state board empties its values and counts; the log stays.
+		monitor.clearBoard();
+		state = monitor.snapshot();
+		assertFalse(rows(state.get("log")).isEmpty());
+		assertEquals("", row(rows(state.get("board")), SWITCH).get("value"));
+		assertEquals(Integer.valueOf(0), row(rows(state.get("board")), SWITCH).get("count"));
+
+		// "Clear" of the log empties the log only.
+		monitor.clearLog();
+		assertTrue(rows(monitor.snapshot().get("log")).isEmpty());
+
 		// The send form of an address.
 		Map<String, Object> target = monitor.target("0/0/34", null);
 		assertEquals("switch", target.get("kind"));

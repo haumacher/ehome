@@ -260,6 +260,8 @@
 					<method name="monitorStopRecording" class="de.haumacher.ehome.monitor.MonitorFunctions$Builder"/>
 					<method name="monitorPauseLog" class="de.haumacher.ehome.monitor.MonitorFunctions$Builder"/>
 					<method name="monitorClear" class="de.haumacher.ehome.monitor.MonitorFunctions$Builder"/>
+					<method name="monitorClearLog" class="de.haumacher.ehome.monitor.MonitorFunctions$Builder"/>
+					<method name="monitorClearBoard" class="de.haumacher.ehome.monitor.MonitorFunctions$Builder"/>
 					<method name="monitorTarget" class="de.haumacher.ehome.monitor.MonitorFunctions$Builder"/>
 					<method name="monitorSendVeto" class="de.haumacher.ehome.monitor.MonitorFunctions$Builder"/>
 					<method name="monitorRecordingCsv" class="de.haumacher.ehome.monitor.MonitorFunctions$Builder"/>

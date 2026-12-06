@@ -399,6 +399,31 @@ public class GroupMonitor {
 	}
 
 	/**
+	 * Empties the log; the state board keeps its values.
+	 */
+	public void clearLog() {
+		synchronized (_lock) {
+			_log.clear();
+			if (_pausedLog != null) {
+				_pausedLog = new ArrayList<>();
+			}
+			_received = 0;
+		}
+		changed();
+	}
+
+	/**
+	 * Empties the values and counts of the state board: the addresses of the project stay without
+	 * traffic, the others go; the log stays.
+	 */
+	public void clearBoard() {
+		synchronized (_lock) {
+			clearBoardLocked();
+		}
+		changed();
+	}
+
+	/**
 	 * Empties the log and the values of the state board.
 	 */
 	public void clear() {
@@ -408,20 +433,24 @@ public class GroupMonitor {
 				_pausedLog = new ArrayList<>();
 			}
 			_received = 0;
-			for (Iterator<MonitorRow> it = _board.values().iterator(); it.hasNext();) {
-				MonitorRow row = it.next();
-				if (_index.address((Integer) row.get(MonitorRow.KEY)) == null) {
-					it.remove();
-				} else {
-					row.put("count", Integer.valueOf(0));
-					row.put("value", "");
-					row.put("sender", "");
-					row.put("time", "");
-					row.remove("millis");
-				}
-			}
+			clearBoardLocked();
 		}
 		changed();
+	}
+
+	private void clearBoardLocked() {
+		for (Iterator<MonitorRow> it = _board.values().iterator(); it.hasNext();) {
+			MonitorRow row = it.next();
+			if (_index.address((Integer) row.get(MonitorRow.KEY)) == null) {
+				it.remove();
+			} else {
+				row.put("count", Integer.valueOf(0));
+				row.put("value", "");
+				row.put("sender", "");
+				row.put("time", "");
+				row.remove("millis");
+			}
+		}
 	}
 
 	/**

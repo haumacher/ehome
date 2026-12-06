@@ -58,6 +58,10 @@ public class MonitorFunctions extends GenericMethod {
 		monitorPauseLog(2, 2, false),
 		/** <code>monitorClear(state)</code>: {@link GroupMonitor#clear()}. */
 		monitorClear(1, 1, false),
+		/** <code>monitorClearLog(state)</code>: {@link GroupMonitor#clearLog()}. */
+		monitorClearLog(1, 1, false),
+		/** <code>monitorClearBoard(state)</code>: {@link GroupMonitor#clearBoard()}. */
+		monitorClearBoard(1, 1, false),
 		/**
 		 * <code>monitorTarget(state, address, type?)</code>: what the send form shows for an
 		 * address, {@link GroupMonitor#target(Object, String)}.
@@ -180,6 +184,12 @@ public class MonitorFunctions extends GenericMethod {
 				break;
 			case monitorClear:
 				monitor.clear();
+				break;
+			case monitorClearLog:
+				monitor.clearLog();
+				break;
+			case monitorClearBoard:
+				monitor.clearBoard();
 				break;
 			case monitorTarget:
 			case monitorSendVeto:
