@@ -52,7 +52,9 @@
 	shows no tab bar (no parameters, objects, programming or virtual device, which need a program), only
 	its data and what it told about itself, and "Assign" (de.haumacher.ehome.scan.DeviceStubs), which
 	looks it up in the catalog again and replaces it by a device keeping its name, address, serial
-	number and location, or refuses naming manufacturer and order number.
+	number and location; where the catalog does not identify it as one product and program, a person
+	chooses one (projects/stub-choose.view.xml, haumacher/ehome #244); without anything to choose
+	from, it refuses naming manufacturer and order number.
 -->
 <view>
 	<channels>
@@ -851,8 +853,11 @@
 								<commands>
 									<!--
 										Looks the device up in the catalog again (after an import of the manufacturer's product
-										data) and replaces the stub by a device of the product found, which is selected then;
-										refuses naming manufacturer and order number.
+										data) and replaces the stub by a device of the product found, which is selected then.
+										Where the catalog does not identify it as exactly one product and program, the choice
+										dialog offers the candidates of the match, else the products and programs of the
+										manufacturer fitting what the device reported (deviceStubChoice, haumacher/ehome #244);
+										without either, it refuses naming manufacturer and order number.
 									-->
 									<generic-command
 										image="css:bi bi-box-arrow-in-down-right"
@@ -864,8 +869,8 @@
 											<de>Zuordnen</de>
 										</label>
 										<tooltip>
-											<en>Looks the device up in the catalog again, for example after an import of the manufacturer's product data, and turns it into a device with product and application program; name, address, serial number and location stay. Its parameters have their defaults until its configuration is read with "Scan the bus".</en>
-											<de>Sucht das Gerät erneut im Katalog, etwa nach einem Import der Produktdaten des Herstellers, und macht es zu einem Gerät mit Produkt und Applikationsprogramm; Name, Adresse, Seriennummer und Standort bleiben. Seine Parameter haben ihre Vorgabewerte, bis seine Konfiguration mit „Bus durchsuchen“ gelesen wird.</de>
+											<en>Looks the device up in the catalog again, for example after an import of the manufacturer's product data, and turns it into a device with product and application program, chosen from the manufacturer's where the catalog does not identify one; name, address, serial number and location stay. Its parameters have their defaults until its configuration is read with "Scan the bus".</en>
+											<de>Sucht das Gerät erneut im Katalog, etwa nach einem Import der Produktdaten des Herstellers, und macht es zu einem Gerät mit Produkt und Applikationsprogramm, gewählt aus denen des Herstellers, wenn der Katalog keines eindeutig bestimmt; Name, Adresse, Seriennummer und Standort bleiben. Seine Parameter haben ihre Vorgabewerte, bis seine Konfiguration mit „Bus durchsuchen“ gelesen wird.</de>
 										</tooltip>
 										<access>
 											<!-- The device replaces the stub in the project. -->
@@ -877,12 +882,31 @@
 										<executability>
 											<null-input-disabled/>
 										</executability>
-										<with-transaction>
-											<execute-script function="deviceStubAssign($stub)"/>
-											<with-result>
-												<write-channel name="selected"/>
-											</with-result>
-										</with-transaction>
+										<if test="deviceStubChoice($stub)">
+											<then>
+												<open-dialog
+													bind-input-to="stub"
+													dialog-view="projects/stub-choose.view.xml"
+												>
+													<bind
+														channel="project"
+														to="project"
+													/>
+													<bind
+														channel="selection"
+														to="selected"
+													/>
+												</open-dialog>
+											</then>
+											<else>
+												<with-transaction>
+													<execute-script function="deviceStubAssign($stub)"/>
+													<with-result>
+														<write-channel name="selected"/>
+													</with-result>
+												</with-transaction>
+											</else>
+										</if>
 									</generic-command>
 									<generic-command
 										image="css:fa-solid fa-location-dot"

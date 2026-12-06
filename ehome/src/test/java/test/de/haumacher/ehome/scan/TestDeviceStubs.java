@@ -16,7 +16,6 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -78,7 +77,7 @@ import de.haumacher.ehome.scan.ScanRows;
  * The stub of a device a scan found that the catalog does not identify (haumacher/ehome #183,
  * {@link DeviceStubs}): "Take over" creates it in its line without program, "Assign" replaces it by a
  * device keeping name, address, serial number and location once the catalog has the product data, and
- * refuses naming manufacturer and order number before; a take-over of the device identified replaces
+ * asks for a choice before (haumacher/ehome #244, {@link TestStubChoice}); a take-over of the device identified replaces
  * it as well; the export as <code>.knxproj</code> leaves it out and names it; the migration of the
  * former records places them in their lines; the devices view shows a stub without the tabs that need
  * a program.
@@ -112,8 +111,8 @@ public class TestDeviceStubs extends BasicTestCase {
 
 	/**
 	 * "Take over" of a row the catalog does not identify creates a stub in the line of its address,
-	 * without program and without reading it; "Assign" refuses with the manufacturer and the order
-	 * number, and after the product data is imported replaces the stub by a device with the same name,
+	 * without program and without reading it; "Assign" asks for a choice among the products of the
+	 * manufacturer, and after the product data is imported replaces the stub by a device with the same name,
 	 * address, serial number and location.
 	 */
 	public void testAssign() throws Exception {
@@ -166,15 +165,14 @@ public class TestDeviceStubs extends BasicTestCase {
 			assertEquals("The building lists the stub.", List.of(stub), new ArrayList<>(((Building) building).getDevices()));
 			String extId = ExtIds.extId(stub);
 
-			// Without the product data.
+			// Without the product data: the catalog knows the manufacturer, a person chooses among its
+			// products (haumacher/ehome #244, TestStubChoice).
+			assertFalse(DeviceStubs.choice(stub).isEmpty());
 			try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
 				DeviceStubs.assign(stub);
 				fail("The catalog has no product for the device.");
 			} catch (TopLogicException ex) {
-				assertEquals(I18NConstants.ERROR_NO_PRODUCT_DATA__MANUFACTURER_ORDER.fill(manufacturer, ORDER_NUMBER),
-					ex.getErrorKey());
-				assertEquals("No product data for " + manufacturer + ", order number 5133 00 – import the manufacturer's"
-					+ " product data.", Resources.getInstance(Locale.ENGLISH).getString(ex.getErrorKey()));
+				assertEquals(I18NConstants.ERROR_NO_CANDIDATE, ex.getErrorKey());
 			}
 			assertTrue(stub.tValid());
 
@@ -207,7 +205,7 @@ public class TestDeviceStubs extends BasicTestCase {
 	 * A device reporting no text as its order info (the manufacturer's encoding of MDT,
 	 * haumacher/ehome #179) has no order number, in the scan table and at its stub: the hardware type
 	 * is not shown in its place (haumacher/ehome #206), the stub shows it in its own field; "Assign"
-	 * names it in its refusal (haumacher/ehome #183).
+	 * offers the products of the manufacturer to choose from (haumacher/ehome #244).
 	 */
 	public void testHardwareTypeWhereNoOrderNumber() throws Exception {
 		TLObject project = TestScanTakeOver.emptyProject("Stub without order number");
@@ -224,14 +222,9 @@ public class TestDeviceStubs extends BasicTestCase {
 			}
 			assertNull("No order number at the stub.", ((DeviceStub) stub).getOrderNumber());
 			assertEquals("000A00000034", ((DeviceStub) stub).getHardwareType());
-			String manufacturer = ((Manufacturer) CatalogMatch.manufacturer(GIRA)).getName();
-			try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
-				DeviceStubs.assign(stub);
-				fail("The catalog has no product for the device.");
-			} catch (TopLogicException ex) {
-				assertEquals(I18NConstants.ERROR_NO_PRODUCT_DATA_HARDWARE__MANUFACTURER_TYPE.fill(manufacturer,
-					"00 0A 00 00 00 34"), ex.getErrorKey());
-			}
+			// "Assign" offers the products of GIRA to choose from (haumacher/ehome #244); the refusal naming
+			// the hardware type, for a manufacturer the catalog does not know, is in TestStubChoice.
+			assertFalse(DeviceStubs.choice(stub).isEmpty());
 		} finally {
 			TestScanTakeOver.delete(project);
 		}

@@ -16,7 +16,6 @@ import de.haumacher.ehome.knx.ExtIds;
 import de.haumacher.ehome.model.catalog.Manufacturer;
 import de.haumacher.ehome.model.physical.DeviceStub;
 import de.haumacher.ehome.programming.DownloadImage;
-import de.haumacher.ehome.programming.GroupAddressConnections;
 
 /**
  * The stub of a device a scan found that the catalog does not identify (haumacher/ehome #183,
@@ -171,23 +170,77 @@ public final class DeviceStubs {
 	 *
 	 * @return The device replacing the stub.
 	 * @throws TopLogicException
-	 *         If the catalog does not identify the device as exactly one product and program, naming
-	 *         the manufacturer and the order number.
+	 *         If the catalog does not identify the device as exactly one product and program: where it
+	 *         offers a {@link #choice(TLObject)}, asking for one, else naming the manufacturer and the
+	 *         order number.
 	 */
 	public static TLObject assign(TLObject stub) {
 		if (!isStub(stub) || !stub.tValid()) {
 			throw new TopLogicException(I18NConstants.ERROR_NO_STUB);
 		}
 		CatalogMatch.Match match = CatalogMatch.match(found(stub));
+		if (match.kind() == CatalogMatch.Kind.UNIQUE) {
+			return InstallationBuilder.replace(stub, match.candidates().get(0));
+		}
+		if (!choice(stub).isEmpty()) {
+			throw new TopLogicException(I18NConstants.ERROR_NO_CANDIDATE);
+		}
+		throw new TopLogicException(noProductData(stub));
+	}
+
+	/**
+	 * What "Assign" offers to choose from where the catalog does not identify the stub's device as
+	 * exactly one product and program (haumacher/ehome #244): the candidates of the match where it
+	 * offers several, else the products and programs of the device's manufacturer that fit what the
+	 * device reported ({@link CatalogMatch#byManufacturer(FoundDevice)}).
+	 *
+	 * @return The candidates; none where the catalog identifies the device (it is assigned directly),
+	 *         and none where the catalog does not know its manufacturer (it is refused).
+	 */
+	public static List<CatalogMatch.Candidate> choice(TLObject stub) {
+		if (!isStub(stub) || !stub.tValid()) {
+			return List.of();
+		}
+		FoundDevice found = found(stub);
+		CatalogMatch.Match match = CatalogMatch.match(found);
 		switch (match.kind()) {
 			case UNIQUE:
-				return InstallationBuilder.replace(stub, match.candidates().get(0));
+				return List.of();
 			case CHOICE:
-				throw new TopLogicException(I18NConstants.ERROR_ASSIGN_CHOICE__DEVICE_COUNT.fill(
-					GroupAddressConnections.deviceLabel(stub), match.candidates().size()));
+				return match.candidates();
 			default:
-				throw new TopLogicException(noProductData(stub));
+				return CatalogMatch.byManufacturer(found);
 		}
+	}
+
+	/**
+	 * "Assign" with a candidate chosen of the {@link #choice(TLObject)} of the stub: replaces the stub
+	 * by a device of the candidate's product variant and program, keeping its name, address, serial
+	 * number and location. A candidate of the match (a choice among programs fitting what the device
+	 * reports) is the program the device runs; any other is a change of its program (another version
+	 * of it, haumacher/ehome #244), which the device gets with its next full download.
+	 *
+	 * <p>
+	 * Must be called in a transaction.
+	 * </p>
+	 *
+	 * @return The device replacing the stub.
+	 * @throws TopLogicException
+	 *         If the candidate is none of the choice of the stub.
+	 */
+	public static TLObject assign(TLObject stub, CatalogMatch.Candidate candidate) {
+		if (!isStub(stub) || !stub.tValid()) {
+			throw new TopLogicException(I18NConstants.ERROR_NO_STUB);
+		}
+		FoundDevice found = found(stub);
+		CatalogMatch.Match match = CatalogMatch.match(found);
+		boolean matched = match.kind() == CatalogMatch.Kind.CHOICE;
+		List<CatalogMatch.Candidate> choice = matched ? match.candidates()
+			: match.kind() == CatalogMatch.Kind.UNIDENTIFIED ? CatalogMatch.byManufacturer(found) : List.of();
+		if (candidate == null || !choice.contains(candidate)) {
+			throw new TopLogicException(I18NConstants.ERROR_NO_CANDIDATE);
+		}
+		return InstallationBuilder.replace(stub, candidate, matched);
 	}
 
 	/**

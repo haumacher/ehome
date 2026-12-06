@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+	Dialog choosing what the stub of a device is ("Assign" in projects/devices.view.xml), where the
+	catalog does not identify it as exactly one product and program (haumacher/ehome #244): the
+	candidates of the match where it offers several, else the products and programs of the device's
+	manufacturer that fit what the device reported (deviceStubChoice,
+	de.haumacher.ehome.scan.DeviceStubFunctions). The rows are those of the scan's choice
+	(projects/scan-choose.view.xml); the filter bar searches name, order number and program ID.
+	"Assign" replaces the stub by a device of the chosen candidate (deviceStubChoose), which is
+	selected then ("selection" is written with it).
+
+	"stub" carries the stub (ehome.physical:DeviceStub), "project" its project.
+-->
+<view>
+	<channels>
+		<channel name="stub"/>
+		<channel name="project"/>
+		<channel name="selection"/>
+		<channel name="candidate"/>
+		<derived-channel name="device"
+			expr='#("Device {0}"@en, "Gerät {0}"@de).fill(deviceLabel($stub)).localize()'
+			inputs="stub"
+		/>
+	</channels>
+	<window width="900px">
+		<title>
+			<en>Choose the product</en>
+			<de>Produkt wählen</de>
+		</title>
+		<inset>
+			<stack gap="default">
+				<text input="device"/>
+				<table
+					filter-bar="true"
+					selection="candidate"
+				>
+					<inputs>
+						<input channel="stub"/>
+					</inputs>
+					<columns>
+						<computed-column name="product"
+							type="tl.core:String"
+							width="300"
+						>
+							<label>
+								<en>Product</en>
+								<de>Produkt</de>
+							</label>
+							<value>$row["product"]</value>
+						</computed-column>
+						<computed-column name="order"
+							type="tl.core:String"
+							width="150"
+						>
+							<label>
+								<en>Order number</en>
+								<de>Bestellnummer</de>
+							</label>
+							<value>$row["order"]</value>
+						</computed-column>
+						<computed-column name="program"
+							type="tl.core:String"
+							width="300"
+						>
+							<label>
+								<en>Application program</en>
+								<de>Applikationsprogramm</de>
+							</label>
+							<value>$row["program"]</value>
+						</computed-column>
+					</columns>
+					<rows>deviceStubChoice($stub)</rows>
+				</table>
+			</stack>
+		</inset>
+		<actions>
+			<button appearance="primary">
+				<action class="com.top_logic.layout.view.command.GenericViewCommand"
+					image="css:bi bi-box-arrow-in-down-right"
+					inputs="candidate, stub, project"
+				>
+					<label>
+						<en>Assign</en>
+						<de>Zuordnen</de>
+					</label>
+					<access>
+						<!-- The device replaces the stub in the project. -->
+						<operation name="Write"
+							object="$project"
+							type="ehome.project:Project"
+						/>
+					</access>
+					<executability>
+						<null-input-disabled/>
+					</executability>
+					<with-transaction>
+						<execute-script function="deviceStubChoose($stub, $candidate)"/>
+						<with-result>
+							<write-channel name="selection"/>
+							<close-dialog/>
+						</with-result>
+					</with-transaction>
+				</action>
+			</button>
+			<button>
+				<action class="com.top_logic.layout.view.command.CancelDialogCommand"
+					image="css:bi bi-x-lg"
+				>
+					<label>
+						<en>Cancel</en>
+						<de>Abbrechen</de>
+					</label>
+				</action>
+			</button>
+		</actions>
+	</window>
+</view>

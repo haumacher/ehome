@@ -5,9 +5,12 @@ package de.haumacher.ehome.scan;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 import com.top_logic.basic.util.ResKey;
@@ -173,15 +176,9 @@ public class CatalogMatch {
 				|| !Objects.equals(program.getApplicationVersion(), device.applicationVersion())) {
 				continue;
 			}
-			if (device.descriptor() != null && program.getMask() != null
-				&& program.getMask().getNumber() != device.descriptor().intValue()) {
-				excluded.add(I18NConstants.EXCLUDED_MASK__PROGRAM_MASK.fill(program.getExtId(),
-					String.format("%04X", program.getMask().getNumber())));
-				continue;
-			}
-			byte[] hardware = comparedHardwareType(program);
-			if (hardware != null && device.hardwareType() != null && !samePadded(hardware, device.hardwareType())) {
-				excluded.add(I18NConstants.EXCLUDED_HARDWARE__PROGRAM_TYPE.fill(program.getExtId(), FoundDevice.hex(hardware)));
+			ResKey exclusion = exclusion(program, device);
+			if (exclusion != null) {
+				excluded.add(exclusion);
 				continue;
 			}
 			programs.add(program);
@@ -212,6 +209,33 @@ public class CatalogMatch {
 			return new Match(Kind.UNIDENTIFIED, List.of(),
 				I18NConstants.UNIDENTIFIED_NO_PRODUCT__PROGRAM.fill(programs.get(0).getExtId()));
 		}
+		candidates = preferOrdered(candidates, device);
+		return new Match(candidates.size() == 1 ? Kind.UNIQUE : Kind.CHOICE, candidates, null);
+	}
+
+	/**
+	 * Why the given program is no candidate for the given device, <code>null</code> if it is one: a
+	 * program for another mask version than the device's descriptor, or one whose load procedure
+	 * compares the hardware type (property 78) with another value than the device reports.
+	 */
+	private static ResKey exclusion(Program program, FoundDevice device) {
+		if (device.descriptor() != null && program.getMask() != null
+			&& program.getMask().getNumber() != device.descriptor().intValue()) {
+			return I18NConstants.EXCLUDED_MASK__PROGRAM_MASK.fill(program.getExtId(),
+				String.format("%04X", program.getMask().getNumber()));
+		}
+		byte[] hardware = comparedHardwareType(program);
+		if (hardware != null && device.hardwareType() != null && !samePadded(hardware, device.hardwareType())) {
+			return I18NConstants.EXCLUDED_HARDWARE__PROGRAM_TYPE.fill(program.getExtId(), FoundDevice.hex(hardware));
+		}
+		return null;
+	}
+
+	/**
+	 * The given candidates, of the variants the order info of the device names where it names some
+	 * (all of them otherwise), sorted by their {@link Candidate#label()}.
+	 */
+	private static List<Candidate> preferOrdered(List<Candidate> candidates, FoundDevice device) {
 		if (device.orderNumber() != null) {
 			String order = normalize(device.orderNumber());
 			List<Candidate> ordered = candidates.stream()
@@ -221,9 +245,56 @@ public class CatalogMatch {
 				candidates = ordered;
 			}
 		}
-		candidates = new ArrayList<>(candidates);
-		candidates.sort((a, b) -> a.label().compareTo(b.label()));
-		return new Match(candidates.size() == 1 ? Kind.UNIQUE : Kind.CHOICE, candidates, null);
+		List<Candidate> result = new ArrayList<>(candidates);
+		result.sort((a, b) -> a.label().compareTo(b.label()));
+		return result;
+	}
+
+	/**
+	 * What a device may be that the catalog does not identify (haumacher/ehome #244), for a person to
+	 * choose from: every product of its manufacturer with each program the product carries, one
+	 * candidate per variant, narrowed by what the device reported as {@link #match(FoundDevice)}
+	 * narrows (no program for another mask version, none comparing another hardware type, the variants
+	 * its order info names where it names some).
+	 *
+	 * <p>
+	 * Reads the catalog of the device's manufacturer only.
+	 * </p>
+	 *
+	 * @return The candidates: first those of the application the device reports (in another version
+	 *         than it reports, which the catalog does not have), then the others, each sorted by their
+	 *         {@link Candidate#label()}; none if the device reports no manufacturer or one the catalog
+	 *         does not know.
+	 */
+	public static List<Candidate> byManufacturer(FoundDevice device) {
+		Integer manufacturerId = device.manufacturerId() != null ? device.manufacturerId() : device.programManufacturer();
+		if (manufacturerId == null) {
+			return List.of();
+		}
+		Manufacturer manufacturer = (Manufacturer) manufacturer(manufacturerId.intValue());
+		if (manufacturer == null) {
+			return List.of();
+		}
+		Map<Program, Boolean> offered = new HashMap<>();
+		List<Candidate> candidates = new ArrayList<>();
+		for (Product hardware : manufacturer.getProducts()) {
+			for (ProgramAssignment programAssignment : hardware.getPrograms()) {
+				if (!(programAssignment.getProgram() instanceof Program program)
+					|| !offered.computeIfAbsent(program, p -> exclusion(p, device) == null).booleanValue()) {
+					continue;
+				}
+				for (Variant variant : hardware.getVariants()) {
+					candidates.add(new Candidate(program, programAssignment, variant));
+				}
+			}
+		}
+		List<Candidate> result = preferOrdered(candidates, device);
+		Integer application = device.applicationNumber();
+		if (application != null) {
+			// Stable: the order of the labels stays within both parts.
+			result.sort(Comparator.comparing((Candidate c) -> !application.equals(c.program().getApplicationNumber())));
+		}
+		return result;
 	}
 
 	/**

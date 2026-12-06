@@ -172,8 +172,18 @@ public class ScanRows {
 	 * <code>candidate</code>.
 	 */
 	private static List<Map<String, Object>> candidates(CatalogMatch.Match match) {
+		return candidateRows(match.candidates());
+	}
+
+	/**
+	 * The given candidates as rows of a choice dialog: <code>label</code>, <code>product</code>,
+	 * <code>order</code>, <code>program</code> and the {@link CatalogMatch.Candidate} as
+	 * <code>candidate</code> (<code>projects/scan-choose.view.xml</code>,
+	 * <code>projects/stub-choose.view.xml</code>).
+	 */
+	public static List<Map<String, Object>> candidateRows(List<CatalogMatch.Candidate> candidates) {
 		List<Map<String, Object>> result = new ArrayList<>();
-		for (CatalogMatch.Candidate candidate : match.candidates()) {
+		for (CatalogMatch.Candidate candidate : candidates) {
 			Map<String, Object> row = new LinkedHashMap<>();
 			Product product = (Product) candidate.variant().tContainer();
 			row.put("label", candidate.label());

@@ -4,6 +4,7 @@
 package de.haumacher.ehome.scan;
 
 import java.util.List;
+import java.util.Map;
 
 import com.top_logic.basic.config.ConfigurationException;
 import com.top_logic.basic.config.InstantiationContext;
@@ -22,8 +23,9 @@ import de.haumacher.ehome.exporter.KnxprojExporter;
 /**
  * The TL-Script functions of the stub of a device the catalog does not identify ({@link DeviceStubs},
  * haumacher/ehome #183): the attributes the stub computes, "Assign" in the devices of a project
- * (<code>projects/devices.view.xml</code>) and the note of the export as <code>.knxproj</code>, which
- * leaves the stubs out (<code>projects/export-knxproj.view.xml</code>).
+ * (<code>projects/devices.view.xml</code>) with its choice of product and program
+ * (<code>projects/stub-choose.view.xml</code>, haumacher/ehome #244) and the note of the export as
+ * <code>.knxproj</code>, which leaves the stubs out (<code>projects/export-knxproj.view.xml</code>).
  *
  * <p>
  * Each function is registered in <code>ehomeConf.config.xml</code> under the name of its
@@ -42,6 +44,17 @@ public class DeviceStubFunctions extends GenericMethod {
 		deviceStubOrder(1, true),
 		/** <code>deviceStubAssign(stub)</code>: {@link DeviceStubs#assign(TLObject)}, the device replacing the stub. */
 		deviceStubAssign(1, false),
+		/**
+		 * <code>deviceStubChoice(stub)</code>: what "Assign" offers to choose from
+		 * ({@link DeviceStubs#choice(TLObject)}), as rows of the choice dialog
+		 * ({@link ScanRows#candidateRows(List)}); empty where the stub is assigned directly or refused.
+		 */
+		deviceStubChoice(1, true),
+		/**
+		 * <code>deviceStubChoose(stub, row)</code>: {@link DeviceStubs#assign(TLObject, CatalogMatch.Candidate)}
+		 * with the candidate of a row of the choice dialog, the device replacing the stub.
+		 */
+		deviceStubChoose(2, false),
 		/**
 		 * <code>knxprojLeftOut(project)</code>: the devices the export as <code>.knxproj</code> leaves
 		 * out, named in a text ({@link KnxprojExporter#leftOutNote(TLObject)}); <code>null</code> if it
@@ -104,6 +117,11 @@ public class DeviceStubFunctions extends GenericMethod {
 				return DeviceStubs.isStub(obj) ? DeviceStubs.orderNumber(obj) : null;
 			case deviceStubAssign:
 				return DeviceStubs.assign(obj);
+			case deviceStubChoice:
+				return ScanRows.candidateRows(DeviceStubs.choice(obj));
+			case deviceStubChoose:
+				return DeviceStubs.assign(obj, arguments[1] instanceof Map<?, ?> row
+					&& row.get("candidate") instanceof CatalogMatch.Candidate candidate ? candidate : null);
 			case knxprojLeftOut: {
 				ResKey note = obj == null ? null : KnxprojExporter.leftOutNote(obj);
 				return note == null ? null : Resources.getInstance().getString(note);

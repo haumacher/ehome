@@ -125,9 +125,19 @@ public class InstallationBuilder {
 	 * (<code>ehome.physical:DownloadPart</code>).
 	 */
 	private static Set<Object> loadedFromBus() {
+		return loadedFromBus(true);
+	}
+
+	/**
+	 * What a device found on the bus holds: its individual address, and its program if it runs the
+	 * program of the device (<code>ehome.physical:DownloadPart</code>).
+	 */
+	private static Set<Object> loadedFromBus(boolean programLoaded) {
 		Set<Object> loaded = new LinkedHashSet<>();
 		loaded.add(TLModelUtil.findPart("ehome.physical:DownloadPart#IndividualAddress"));
-		loaded.add(TLModelUtil.findPart("ehome.physical:DownloadPart#ApplicationProgram"));
+		if (programLoaded) {
+			loaded.add(TLModelUtil.findPart("ehome.physical:DownloadPart#ApplicationProgram"));
+		}
 		return loaded;
 	}
 
@@ -141,6 +151,20 @@ public class InstallationBuilder {
 	 * @return The new device.
 	 */
 	public static TLObject replace(TLObject stub, Candidate candidate) {
+		return replace(stub, candidate, true);
+	}
+
+	/**
+	 * Replaces the given stub by a device of the candidate's product variant and program as
+	 * {@link #replace(TLObject, Candidate)}, recording that its program is loaded only if the device
+	 * runs it: a program chosen for the device that it does not report (another version, haumacher/ehome
+	 * #244) is a change of its program, loaded with its next full download.
+	 *
+	 * @param programLoaded
+	 *        Whether the device runs the program of the candidate.
+	 * @return The new device.
+	 */
+	public static TLObject replace(TLObject stub, Candidate candidate, boolean programLoaded) {
 		TLObject container = stub.tContainer();
 		String reference = stub.tContainerReference().getName();
 		List<TLObject> before = ExtIds.list(container, reference);
@@ -153,7 +177,7 @@ public class InstallationBuilder {
 		Object extId = stub.tValueByName(ExtIds.EXT_ID);
 		stub.tDelete();
 
-		Device device = newDevice(number, candidate.variant(), candidate.assignment(), loadedFromBus());
+		Device device = newDevice(number, candidate.variant(), candidate.assignment(), loadedFromBus(programLoaded));
 		device.setTitle(title);
 		device.setSerialNumber(serial);
 		device.setLocation(location);

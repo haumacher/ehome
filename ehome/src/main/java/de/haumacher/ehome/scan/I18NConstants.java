@@ -722,11 +722,6 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey1 ERROR_NO_PRODUCT_DATA__MANUFACTURER;
 
 	/**
-	 * @en The catalog offers {1} products for {0}: take the device over with "Scan the bus" and choose the product there.
-	 */
-	public static ResKey2 ERROR_ASSIGN_CHOICE__DEVICE_COUNT;
-
-	/**
 	 * @en Unidentified device {0} assigned
 	 */
 	public static ResKey1 COMMIT_ASSIGN__DEVICE;

@@ -241,6 +241,8 @@
 					<method name="deviceStubManufacturer" class="de.haumacher.ehome.scan.DeviceStubFunctions$Builder"/>
 					<method name="deviceStubOrder" class="de.haumacher.ehome.scan.DeviceStubFunctions$Builder"/>
 					<method name="deviceStubAssign" class="de.haumacher.ehome.scan.DeviceStubFunctions$Builder"/>
+					<method name="deviceStubChoice" class="de.haumacher.ehome.scan.DeviceStubFunctions$Builder"/>
+					<method name="deviceStubChoose" class="de.haumacher.ehome.scan.DeviceStubFunctions$Builder"/>
 					<method name="knxprojLeftOut" class="de.haumacher.ehome.scan.DeviceStubFunctions$Builder"/>
 					<!-- The device info of a device of the project (de.haumacher.ehome.scan.DeviceInfoFunctions, haumacher/ehome #175). -->
 					<method name="deviceInfoVeto" class="de.haumacher.ehome.scan.DeviceInfoFunctions$Builder"/>
