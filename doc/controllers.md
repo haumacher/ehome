@@ -130,6 +130,21 @@ and reads the devices of the project chosen to be programmed through the control
 (`Project#programmingController`, `doc/programming.md` "Through a controller"). The capability is the
 member `ehome.bus` of the controller's status; one session per controller at a time.
 
+A frame of the session costs a round trip between E-Home and the controller only where its answer
+decides the next step (haumacher/ehome #246): a data unit of the transport layer waits for its
+outcome (`sent`) and for the device's acknowledgement and answer (`frames`), which come within the
+same round trip; the frames sent without waiting for their confirmation (the acknowledgement of the
+device's answer, the disconnect) return as soon as they are on the socket, so the next data unit
+follows at once, behind them in the controller's queue (at most `BusSessionLink.PIPELINE` of them on
+the way; one refused for a full queue is offered again). A verified memory write, the write and its
+read back, takes two round trips, as the transport layer's acknowledgements allow; it took three, and
+each message of the controller another delayed acknowledgement of the server, until the controller's
+socket sent a message's two TLS records at once (homecontrol `doc/ehome.md`, sending). Measured on
+the desk with the MDT actuator 1.3.5 and its download of the parameters (84 operations, 806 bytes):
+16.7 s up to the restart on the LAN before, 11.7 s after; with 50 ms more round trip to the
+controller 45.2 s before, 16.9 s after. The device's restart, which it does not acknowledge, adds
+its 12 s of repetitions on every path (also the gateway's).
+
 A cancelled job on a bus session (whatever reads or programs through the controller)
 ends that session with `close` and nothing else (haumacher/ehome #189): no
 interrupt of a thread reaches a write on the socket. `ControllerConnection` writes with the caller's

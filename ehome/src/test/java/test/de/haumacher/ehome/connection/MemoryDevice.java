@@ -3,6 +3,7 @@
  */
 package test.de.haumacher.ehome.connection;
 
+import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntPredicate;
 
@@ -17,7 +18,7 @@ import de.haumacher.ehome.knx.transport.Tpdu;
  * A device behind the tunnel of a {@link FakeBusController}: answers in a transport connection the
  * reads a comparison makes, the device descriptor, memory (from its memory, zero where nothing was
  * set) and properties (refused, without elements), each with the acknowledgement of the data unit
- * and the answer.
+ * and the answer; takes memory writes into its memory with the acknowledgement alone.
  *
  * <p>
  * A test chooses which memory reads the device leaves without any answer, not even the
@@ -36,6 +37,8 @@ public class MemoryDevice implements FakeBusController.Bus {
 
 	private final AtomicInteger _memoryReads = new AtomicInteger();
 
+	private final AtomicInteger _memoryWrites = new AtomicInteger();
+
 	private volatile IntPredicate _silent = read -> false;
 
 	private int _sequence;
@@ -46,11 +49,32 @@ public class MemoryDevice implements FakeBusController.Bus {
 	}
 
 	/**
+	 * Creates a device of the given raw individual address.
+	 */
+	public MemoryDevice(int address, byte[] descriptor) {
+		this(new IndividualAddress(address), descriptor);
+	}
+
+	/**
 	 * Sets which memory reads (counted from 1) the device does not answer; a read of the descriptor
 	 * or of a property counts as the read 0.
 	 */
 	public void setSilent(IntPredicate silent) {
 		_silent = silent;
+	}
+
+	/**
+	 * The memory writes the device received (each repetition counts).
+	 */
+	public int memoryWrites() {
+		return _memoryWrites.get();
+	}
+
+	/**
+	 * The given bytes of the device's memory.
+	 */
+	public synchronized byte[] memory(int address, int length) {
+		return Arrays.copyOfRange(_memory, address, address + length);
 	}
 
 	/**
@@ -79,6 +103,14 @@ public class MemoryDevice implements FakeBusController.Bus {
 		byte[] asdu = Tpdu.asdu(tpdu);
 		byte[] answer;
 		int read = 0;
+		if (service == Tpdu.MEMORY_WRITE) {
+			int count = asdu[0] & 0x3F;
+			int address = (asdu[1] & 0xFF) << 8 | asdu[2] & 0xFF;
+			System.arraycopy(asdu, 3, _memory, address, count);
+			_memoryWrites.incrementAndGet();
+			controller.frames(reply(request, Tpdu.acknowledgement(Tpdu.ACK, Tpdu.sequence(tpdu))));
+			return "confirmed";
+		}
 		if (service == Tpdu.DESCRIPTOR_READ) {
 			answer = new byte[2 + _descriptor.length];
 			answer[0] = (byte) (Tpdu.DESCRIPTOR_RESPONSE >>> 8);

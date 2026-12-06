@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import com.top_logic.model.TLObject;
@@ -43,6 +44,12 @@ import de.haumacher.ehome.runtime.Json.JsonException;
  * and end the connection ({@link #disconnect(String)}). The answers go back on a thread of their own,
  * in order, as the socket's reading thread delivers them. A monitor subscription is answered
  * <code>subscribed</code>; {@link #reconnect()} connects the same controller again.
+ * </p>
+ *
+ * <p>
+ * With a latency ({@link #setLatency(long)}) the fake handles each bus message of E-Home that long
+ * after it came, in order and without waiting for the one before: the round trip of a controller
+ * far from E-Home, while the messages on the way overlap as on a network.
  * </p>
  *
  * <p>
@@ -76,6 +83,14 @@ public class FakeBusController implements ControllerConnection.Peer {
 		thread.setDaemon(true);
 		return thread;
 	});
+
+	private final ScheduledExecutorService _network = Executors.newSingleThreadScheduledExecutor(runnable -> {
+		Thread thread = new Thread(runnable, "fake-bus-network");
+		thread.setDaemon(true);
+		return thread;
+	});
+
+	private volatile long _latency;
 
 	private final List<Map<String, Object>> _received = new ArrayList<>();
 
@@ -217,6 +232,14 @@ public class FakeBusController implements ControllerConnection.Peer {
 	}
 
 	/**
+	 * Sets the time from E-Home's sending of a bus message to its handling by the fake, in
+	 * milliseconds (default 0): the round trip between E-Home and the controller.
+	 */
+	public void setLatency(long millis) {
+		_latency = millis;
+	}
+
+	/**
 	 * Makes the fake ignore E-Home's <code>open</code> (a controller that does not answer).
 	 */
 	public void setSilent(boolean silent) {
@@ -324,6 +347,7 @@ public class FakeBusController implements ControllerConnection.Peer {
 			disconnect("test end");
 		}
 		_replies.shutdownNow();
+		_network.shutdownNow();
 	}
 
 	// ControllerConnection.Peer
@@ -353,7 +377,12 @@ public class FakeBusController implements ControllerConnection.Peer {
 			return;
 		}
 		if (BusSessionLink.TYPE.equals(message.get("type"))) {
-			_replies.execute(() -> bus(message));
+			long latency = _latency;
+			if (latency > 0) {
+				_network.schedule(() -> _replies.execute(() -> bus(message)), latency, TimeUnit.MILLISECONDS);
+			} else {
+				_replies.execute(() -> bus(message));
+			}
 		}
 		if ("monitor".equals(message.get("type")) && Boolean.TRUE.equals(message.get("subscribe"))) {
 			Map<String, Object> subscribed = new LinkedHashMap<>();

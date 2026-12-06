@@ -16,6 +16,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicLong;
@@ -52,13 +54,23 @@ import tuwien.auto.calimero.link.medium.TPSettings;
  * <p>
  * {@link #open(ControllerConnection, String)} starts the session (<code>open</code>, answered with
  * <code>opened</code>: the tunnel's individual address becomes the link's own address, the longest
- * APDU its maximum). A frame is sent only when the outcome of the one before has come
- * (<code>sent</code>): one frame of the session waits on the controller at a time, in order. The
- * outcome is the confirmation of the link: <code>confirmed</code> is a positive confirmation,
- * <code>negative</code> and <code>no_confirmation</code> fail a send waiting for the confirmation
- * ({@link #sendRequestWait(KNXAddress, tuwien.auto.calimero.Priority, byte[])}) and pass one that does
- * not wait, <code>lost</code> ends the link. A full queue on the controller is waited out briefly;
- * any other refusal of a frame fails its send with the controller's reason. {@link #close()} ends the
+ * APDU its maximum). The outcome of a frame (<code>sent</code>) is the confirmation of the link:
+ * <code>confirmed</code> is a positive confirmation, <code>negative</code> and
+ * <code>no_confirmation</code> fail a send waiting for the confirmation
+ * ({@link #sendRequestWait(KNXAddress, tuwien.auto.calimero.Priority, byte[])}), <code>lost</code>
+ * ends the link. A full queue on the controller is waited out briefly; any other refusal of a frame
+ * fails its send with the controller's reason.
+ * </p>
+ *
+ * <p>
+ * A send waiting for the confirmation returns with its outcome, one round trip to the controller. A
+ * send that does not wait ({@link #sendRequest(KNXAddress, tuwien.auto.calimero.Priority, byte[])}: the
+ * acknowledgements and the disconnect of the transport layer) returns as soon as the frame is handed
+ * to the connection, so that the frame after it follows at once instead of a round trip later
+ * (haumacher/ehome #246); the controller forwards the frames in the order they come. At most
+ * {@value #PIPELINE} such frames are on the way at a time, which keeps them within the controller's
+ * slots for the session; one refused for a full queue is offered again after a pause, any other
+ * outcome than a positive confirmation is logged. {@link #close()} ends the
  * session (<code>close</code>); the session's end by the controller (<code>closed</code>: idle, the
  * tunnel went down, an overflow) or the end of the controller's connection closes the link, and its
  * listeners learn the reason ({@link tuwien.auto.calimero.link.NetworkLinkListener#linkClosed(CloseEvent)}).
@@ -114,6 +126,16 @@ public final class BusSessionLink extends AbstractLink<AutoCloseable> implements
 	/** The pause before a frame refused for a full queue is offered again. */
 	private static final long QUEUE_PAUSE_MILLIS = 50;
 
+	/**
+	 * How many frames sent without waiting for their outcome may be on the way at a time (the
+	 * controller takes 4 frames of a session, one of them for a send waiting for its outcome).
+	 */
+	public static final int PIPELINE = 2;
+
+	/** Offers a frame refused for a full queue again, after the pause. */
+	private static final Executor QUEUE_PAUSE =
+		CompletableFuture.delayedExecutor(QUEUE_PAUSE_MILLIS, TimeUnit.MILLISECONDS);
+
 	/** The sessions open, by the id of their controller. */
 	private static final Map<String, BusSessionLink> SESSIONS = new ConcurrentHashMap<>();
 
@@ -130,6 +152,9 @@ public final class BusSessionLink extends AbstractLink<AutoCloseable> implements
 	private final Object _sendLock = new Object();
 
 	private final Map<String, CompletableFuture<Map<String, Object>>> _waiting = new ConcurrentHashMap<>();
+
+	/** The frames sent without waiting that may still go on the way, see {@link #PIPELINE}. */
+	private final Semaphore _pipeline = new Semaphore(PIPELINE);
 
 	private volatile String _openRef;
 
@@ -384,6 +409,10 @@ public final class BusSessionLink extends AbstractLink<AutoCloseable> implements
 	protected void onSend(CEMILData msg, boolean waitForCon) throws KNXTimeoutException, KNXLinkClosedException {
 		byte[] frame = msg.toByteArray();
 		String hex = HexFormat.of().withUpperCase().formatHex(frame);
+		if (!waitForCon) {
+			sendPipelined(msg.getDestination(), hex);
+			return;
+		}
 		synchronized (_sendLock) {
 			for (int attempt = 0;; attempt++) {
 				Map<String, Object> answer = exchange(hex);
@@ -428,12 +457,109 @@ public final class BusSessionLink extends AbstractLink<AutoCloseable> implements
 		}
 	}
 
-	private Map<String, Object> exchange(String hex) throws KNXTimeoutException, KNXLinkClosedException {
+	/**
+	 * Sends a frame without waiting for its outcome: it is handed to the connection, its outcome is
+	 * handled when it comes, on the socket's thread.
+	 */
+	private void sendPipelined(KNXAddress destination, String hex) throws KNXTimeoutException, KNXLinkClosedException {
+		checkOpen();
+		try {
+			if (!_pipeline.tryAcquire(OUTCOME_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)) {
+				throw new KNXTimeoutException("no outcome of the frames sent before from the controller " + _controller
+					+ " within " + OUTCOME_TIMEOUT.toSeconds() + " s");
+			}
+		} catch (InterruptedException ex) {
+			close();
+			Thread.currentThread().interrupt();
+			throw new KNXLinkClosedException("the bus session through the controller " + _controller
+				+ " was closed (interrupted)", ex);
+		}
+		synchronized (_sendLock) {
+			try {
+				checkOpen();
+			} catch (KNXLinkClosedException ex) {
+				_pipeline.release();
+				throw ex;
+			}
+			offer(destination, hex, 0);
+		}
+	}
+
+	/**
+	 * Hands a frame sent without waiting to the connection (again, after a refusal for a full
+	 * queue); its outcome, or the failure of the connection, releases its place in the
+	 * {@link #PIPELINE}.
+	 */
+	private void offer(KNXAddress destination, String hex, int attempt) throws KNXLinkClosedException {
+		String ref = ref();
+		CompletableFuture<Map<String, Object>> answer = new CompletableFuture<>();
+		_waiting.put(ref, answer);
+		answer.whenComplete((result, failure) -> {
+			_waiting.remove(ref);
+			if (failure == null && pipelinedOutcome(destination, hex, attempt, result)) {
+				return;
+			}
+			_pipeline.release();
+		});
+		Map<String, Object> request = message("send", ref);
+		request.put("frame", hex);
+		try {
+			_connection.send(request);
+		} catch (IOException ex) {
+			answer.completeExceptionally(ex);
+			throw new KNXLinkClosedException("sending through the controller " + _controller + " failed: "
+				+ ex.getMessage(), ex);
+		}
+	}
+
+	/**
+	 * Handles the outcome of a frame sent without waiting.
+	 *
+	 * @return Whether the frame was offered again (it keeps its place in the {@link #PIPELINE}).
+	 */
+	private boolean pipelinedOutcome(KNXAddress destination, String hex, int attempt, Map<String, Object> answer) {
+		String event = String.valueOf(answer.get("event"));
+		if ("sent".equals(event)) {
+			String outcome = String.valueOf(answer.get("outcome"));
+			if (!"confirmed".equals(outcome)) {
+				// "lost": the session's end follows.
+				Logger.info("The frame to " + destination + " through the controller " + _controller + ": " + outcome
+					+ ".", BusSessionLink.class);
+			}
+			return false;
+		}
+		String code = String.valueOf(answer.get("code"));
+		if (CODE_QUEUE_FULL.equals(code) && attempt < QUEUE_RETRIES && _end == null && isOpen()) {
+			QUEUE_PAUSE.execute(() -> {
+				synchronized (_sendLock) {
+					if (_end != null || !isOpen()) {
+						_pipeline.release();
+						return;
+					}
+					try {
+						offer(destination, hex, attempt + 1);
+					} catch (KNXLinkClosedException ex) {
+						// The connection failed: its end closes the link.
+					}
+				}
+			});
+			return true;
+		}
+		Logger.warn("The controller " + _controller + " refused the frame to " + destination + ": "
+			+ Objects.toString(answer.get("error"), code) + " (" + code + ").", BusSessionLink.class);
+		return false;
+	}
+
+	private void checkOpen() throws KNXLinkClosedException {
 		String end = _end;
 		if (end != null || !isOpen()) {
 			throw new KNXLinkClosedException(end == null ? "the bus session through the controller " + _controller
 				+ " is closed" : end);
 		}
+	}
+
+	private Map<String, Object> exchange(String hex) throws KNXTimeoutException, KNXLinkClosedException {
+		checkOpen();
 		String ref = ref();
 		CompletableFuture<Map<String, Object>> answer = new CompletableFuture<>();
 		_waiting.put(ref, answer);

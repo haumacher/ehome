@@ -46,7 +46,8 @@ import de.haumacher.ehome.programming.download.CalimeroReader;
 /**
  * The network link through the bus session of a connected controller (haumacher/ehome #148,
  * homecontrol #85 <code>spec/api.md</code> "Bus session"), over a simulated controller connection
- * ({@link FakeBusController}): the frames out and in, the outcomes as confirmations, every refusal,
+ * ({@link FakeBusController}): the frames out and in, the outcomes as confirmations, the frames sent
+ * without waiting for their outcome (haumacher/ehome #246), every refusal,
  * one session per controller, the end of the session by the controller and by the connection, and a
  * device read through it by E-Home's own transport connection ({@link CalimeroReader}).
  */
@@ -163,6 +164,8 @@ public class TestBusSessionLink extends BasicTestCase {
 				assertThrows(KNXTimeoutException.class, () -> link.sendRequestWait(DEVICE, Priority.SYSTEM, tpdu));
 			assertFalse(timeout instanceof KNXAckTimeoutException);
 			link.sendRequest(DEVICE, Priority.SYSTEM, tpdu);
+			// A send that does not wait returns before the controller handled the frame.
+			_fake.sync();
 
 			_fake.refuseNext("send", BusSessionLink.CODE_QUEUE_FULL, "4 frames of the session wait for their outcome");
 			link.sendRequestWait(DEVICE, Priority.SYSTEM, tpdu);
@@ -174,6 +177,39 @@ public class TestBusSessionLink extends BasicTestCase {
 			assertTrue(closed.getReason(), closed.getReason().contains("bus.tunnel_down"));
 			awaitClosed(link);
 			assertNull("the session ended: another one may open", BusSessionLink.veto(_fake.controller()));
+		} finally {
+			link.close();
+		}
+	}
+
+	/**
+	 * A frame sent without waiting returns at once; refused for a full queue, it is offered again
+	 * after a pause, without the sender waiting for it.
+	 */
+	public void testPipelinedFrameOfferedAgain() throws Exception {
+		long latency = 100;
+		BusSessionLink link = BusSessionLink.open(_fake.connection(), "homecontrol-bus");
+		try {
+			_fake.setLatency(latency);
+			_fake.refuseNext("send", BusSessionLink.CODE_QUEUE_FULL, "the KNX tunnel's queue is full: try again");
+			long start = System.nanoTime();
+			link.sendRequest(DEVICE, Priority.SYSTEM, Tpdu.acknowledgement(Tpdu.ACK, 3));
+			assertTrue("no wait for the outcome", (System.nanoTime() - start) / 1_000_000 < latency / 2);
+			for (int n = 0; n < 50 && _fake.framesSent().size() < 2; n++) {
+				Thread.sleep(latency / 2);
+			}
+			List<String> sent = _fake.framesSent();
+			assertEquals("refused, then offered again", 2, sent.size());
+			// Its outcome comes a round trip after it was offered again.
+			Thread.sleep(2 * latency);
+			assertEquals(sent.get(0), sent.get(1));
+			// The place in the pipeline is free again: further frames go without waiting.
+			start = System.nanoTime();
+			for (int n = 0; n < BusSessionLink.PIPELINE; n++) {
+				link.sendRequest(DEVICE, Priority.SYSTEM, Tpdu.acknowledgement(Tpdu.ACK, n));
+			}
+			assertTrue("the pipeline is not held by the frame offered again",
+				(System.nanoTime() - start) / 1_000_000 < latency / 2);
 		} finally {
 			link.close();
 		}
