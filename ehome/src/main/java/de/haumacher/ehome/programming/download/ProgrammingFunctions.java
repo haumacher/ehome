@@ -171,7 +171,7 @@ public class ProgrammingFunctions extends GenericMethod {
 					: "<pre>" + TagUtil.encodeXML(plan.getImage().dump(Resources.getInstance())) + "</pre>";
 			}
 			case downloadVeto:
-				return waitingOr(device, kind, () -> downloadVeto(device, kind));
+				return waitingOr(device, kind, () -> enqueueVeto(device, kind));
 			case addressVeto:
 				return lockedOr(device, () -> downloadVeto(device, DownloadPlan.Kind.ADDRESS));
 			case compareVeto:
@@ -258,10 +258,24 @@ public class ProgrammingFunctions extends GenericMethod {
 	 * started.
 	 */
 	public static ResKey downloadVeto(TLObject device, DownloadPlan.Kind kind) {
+		return downloadVeto(device, kind, true);
+	}
+
+	/**
+	 * Why the download of the given kind into the device cannot be enqueued, <code>null</code> if it
+	 * can: as {@link #downloadVeto(TLObject, DownloadPlan.Kind)}, but a bus session open through the
+	 * project's controller (the queue's own download, haumacher/ehome #245) does not refuse: the queue
+	 * waits for it.
+	 */
+	public static ResKey enqueueVeto(TLObject device, DownloadPlan.Kind kind) {
+		return downloadVeto(device, kind, false);
+	}
+
+	private static ResKey downloadVeto(TLObject device, DownloadPlan.Kind kind, boolean busy) {
 		if (!CalimeroWriter.writeEnabled()) {
 			return I18NConstants.ERROR_WRITE_DISABLED;
 		}
-		ResKey gateway = gatewayVeto(device);
+		ResKey gateway = busy ? BusPath.veto(device) : BusPath.availabilityVeto(device);
 		if (gateway != null) {
 			return gateway;
 		}

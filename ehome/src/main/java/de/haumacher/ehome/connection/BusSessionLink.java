@@ -195,6 +195,19 @@ public final class BusSessionLink extends AbstractLink<AutoCloseable> implements
 	 * already.
 	 */
 	public static ResKey veto(TLObject controller) {
+		return veto(controller, true);
+	}
+
+	/**
+	 * Why programming through the given controller is refused, <code>null</code> if it can program
+	 * now or once the open session through it ends: as {@link #veto(TLObject)}, without the session
+	 * open already, which is a reason to wait, not to refuse (the download queue waits for it).
+	 */
+	public static ResKey availabilityVeto(TLObject controller) {
+		return veto(controller, false);
+	}
+
+	private static ResKey veto(TLObject controller, boolean busy) {
 		String name = String.valueOf(((Controller) controller).getName());
 		String id = ControllerConnections.controllerId(controller);
 		if (id == null) {
@@ -204,7 +217,7 @@ public final class BusSessionLink extends AbstractLink<AutoCloseable> implements
 		if (connection == null) {
 			return offline(controller);
 		}
-		return veto(connection, name);
+		return veto(connection, name, busy);
 	}
 
 	/**
@@ -212,13 +225,17 @@ public final class BusSessionLink extends AbstractLink<AutoCloseable> implements
 	 * be opened.
 	 */
 	public static ResKey veto(ControllerConnection connection, String name) {
+		return veto(connection, name, true);
+	}
+
+	private static ResKey veto(ControllerConnection connection, String name, boolean busy) {
 		if (connection.status().isEmpty()) {
 			return I18NConstants.ERROR_BUS_NO_STATUS__CONTROLLER.fill(name);
 		}
 		if (!capable(connection)) {
 			return I18NConstants.ERROR_BUS_FIRMWARE__CONTROLLER.fill(name);
 		}
-		if (sessionOpen(connection.controllerId())) {
+		if (busy && sessionOpen(connection.controllerId())) {
 			return I18NConstants.ERROR_BUS_SESSION_OPEN__CONTROLLER.fill(name);
 		}
 		return null;

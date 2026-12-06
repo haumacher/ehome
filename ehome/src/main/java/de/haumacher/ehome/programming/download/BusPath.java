@@ -109,6 +109,20 @@ public sealed interface BusPath permits BusPath.Gateway, BusPath.Controller {
 	 * </p>
 	 */
 	static ResKey veto(TLObject object) {
+		return veto(object, true);
+	}
+
+	/**
+	 * Why the project of the given object cannot reach the bus, <code>null</code> if it can now or
+	 * once an open session through its controller ends: as {@link #veto(TLObject)}, without that
+	 * session ({@link BusSessionLink#availabilityVeto(TLObject)}). For what is enqueued while the
+	 * project's queue downloads.
+	 */
+	static ResKey availabilityVeto(TLObject object) {
+		return veto(object, false);
+	}
+
+	private static ResKey veto(TLObject object, boolean busy) {
 		if (object == null) {
 			return I18NConstants.ERROR_NO_BUS_PATH;
 		}
@@ -119,7 +133,7 @@ public sealed interface BusPath permits BusPath.Gateway, BusPath.Controller {
 			if (foreign != null) {
 				return foreign;
 			}
-			return BusSessionLink.veto(controller);
+			return busy ? BusSessionLink.veto(controller) : BusSessionLink.availabilityVeto(controller);
 		}
 		ResKey localNetwork = OperatorSettings.localNetworkVeto();
 		if (localNetwork != null) {

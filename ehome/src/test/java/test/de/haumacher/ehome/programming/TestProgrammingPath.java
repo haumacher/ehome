@@ -54,6 +54,7 @@ import de.haumacher.ehome.model.runtime.Controller;
 import de.haumacher.ehome.programming.download.BusPath;
 import de.haumacher.ehome.programming.download.CalimeroWriter;
 import de.haumacher.ehome.programming.download.DownloadPlan;
+import de.haumacher.ehome.programming.download.DownloadQueue;
 import de.haumacher.ehome.programming.download.ProgrammingFunctions;
 import de.haumacher.ehome.scan.ScanFunctions;
 import de.haumacher.ehome.scan.ScanTarget;
@@ -199,6 +200,30 @@ public class TestProgrammingPath extends BasicTestCase {
 					ProgrammingFunctions.compareVeto(device));
 				assertEquals(I18NConstants.ERROR_BUS_SESSION_OPEN__CONTROLLER.fill(CONTROLLER),
 					ScanFunctions.scanVeto(project, ScanTarget.LINE, "1.1"));
+				// The open session (the queue's own download) refuses the download now, not its
+				// enqueueing: the queue waits for the bus (haumacher/ehome #245).
+				writing(() -> {
+					assertEquals(I18NConstants.ERROR_BUS_SESSION_OPEN__CONTROLLER.fill(CONTROLLER),
+						ProgrammingFunctions.downloadVeto(device, DownloadPlan.Kind.FULL));
+					assertNull(ProgrammingFunctions.enqueueVeto(device, DownloadPlan.Kind.FULL));
+					assertNull(DownloadQueue.enqueueVeto(project));
+
+					// The queue's worker waits for the bus, showing why, instead of failing the entry.
+					DownloadQueue queue = new DownloadQueue(project, (d, p) -> {
+						throw new AssertionError("Opened while the bus is busy.");
+					}, task -> new Thread(task, "TestProgrammingPath queue").start());
+					assertTrue(queue.enqueue(device, false));
+					DownloadQueue.Entry entry = queue.entries().get(0);
+					long until = System.currentTimeMillis() + 5000;
+					while (entry.details() == null && System.currentTimeMillis() < until) {
+						Thread.sleep(20);
+					}
+					assertEquals(DownloadQueue.State.RUNNING, entry.state());
+					assertEquals(I18NConstants.ERROR_BUS_SESSION_OPEN__CONTROLLER.fill(CONTROLLER), entry.details());
+					assertTrue(queue.abortRunning());
+					assertTrue(queue.awaitIdle(5000));
+					assertEquals(DownloadQueue.State.ABORTED, entry.state());
+				});
 			} finally {
 				session.close();
 			}

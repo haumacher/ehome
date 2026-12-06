@@ -444,7 +444,7 @@ public class DownloadQueue {
 		if (!CalimeroWriter.writeEnabled()) {
 			return I18NConstants.ERROR_WRITE_DISABLED;
 		}
-		return BusPath.veto(object);
+		return BusPath.availabilityVeto(object);
 	}
 
 	/**
@@ -754,7 +754,27 @@ public class DownloadQueue {
 			return;
 		}
 		DownloadPlan.Kind kind = entry.kind();
-		ResKey veto = ProgrammingFunctions.downloadVeto(device, kind);
+		ResKey veto;
+		ResKey shown = null;
+		while ((veto = ProgrammingFunctions.downloadVeto(device, kind)) != null
+			&& ProgrammingFunctions.enqueueVeto(device, kind) == null) {
+			// The bus is busy (a session through the project's controller is open): wait for it.
+			if (entry._abort) {
+				entry.finish(State.ABORTED, I18NConstants.QUEUE_ABORTED, null);
+				return;
+			}
+			if (!veto.equals(shown)) {
+				entry.progress(0, 0, veto);
+				shown = veto;
+			}
+			try {
+				Thread.sleep(LOCK_RETRY_MILLIS);
+			} catch (InterruptedException ex) {
+				Thread.currentThread().interrupt();
+				entry.finish(State.ABORTED, I18NConstants.QUEUE_ABORTED, null);
+				return;
+			}
+		}
 		if (veto != null) {
 			entry.finish(State.FAILED, veto, null);
 			return;
