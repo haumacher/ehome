@@ -122,6 +122,18 @@
 									<de>Installateure und Administratoren</de>
 								</label>
 							</nav-item>
+							<!--
+								Inviting a person by mail to create an account (doc/invitations.md): the engine's
+								page of the invitations, which the technical administrators find in the engine's
+								account administration as well.
+							-->
+							<nav-item id="invitations" icon="css:bi bi-envelope-plus">
+								<view-ref view="admin/access-control/invitations.view.xml"/>
+								<label>
+									<en>Invitations</en>
+									<de>Einladungen</de>
+								</label>
+							</nav-item>
 							<nav-item id="orphanControllers" icon="css:bi bi-cpu">
 								<view-ref view="administration/controllers.view.xml"/>
 								<label>

@@ -191,13 +191,12 @@ accounts are created by administrators, and a project owner adds only existing a
 The user: "Administrators create "initial" users - when self-registration becomes available, we'll
 add it."
 
-Today:
-- The engine's self-service invites a person by mail to create an account (TL #30041, in
-  8.0.0-alpha12.820, modules `tl-security-selfservice-core` and `tl-layout-view-selfservice`); the
-  invitation is an administrator's, and it does not add to an existing account. E-Home does not
-  depend on these modules (`ehome/pom.xml`).
-- Not in a release up to 8.0.0-alpha12.820: the language of an invitation and editable mail texts
-  (TL #30223), open self-registration with approval, account lock and captcha (TL #30183).
+Today (2026-12-08, `doc/invitations.md`):
+- An E-Home administrator invites a person by mail to create an account (the engine's self-service,
+  modules `tl-security-selfservice-core` and `tl-layout-view-selfservice`, page *E-Home
+  administration › Invitations*). The invitation does not add to an existing account and names no
+  project; the new account is an account as every other.
+- The self-registration of the same modules (TL #30183: direct or with approval, captcha) is off.
 - Mail must be configured for either.
 
 Open (proposals, not decided):
@@ -210,7 +209,7 @@ Open (proposals, not decided):
 3. Whether an account that was only invited to a project may create projects of its own (proposed:
    not until an administrator grants it).
 
-Why it waits: an engine upgrade the user asks for, and the access per project first.
+Why it waits: the decisions above.
 
 ## HomeControl: a Docker image of the Linux service
 

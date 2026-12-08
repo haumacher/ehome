@@ -235,6 +235,17 @@ sign-in works with passwords as before, and the passkey buttons are disabled wit
 "Passkeys are not set up for this installation"; opened by another address than `tl_host` (e.g. the
 LAN address over `http`), they are disabled too.
 
+## Mail
+
+E-Home sends mail for the invitations of new users and for "Forgot password?" on the login page
+(`doc/invitations.md`). Set the mail server in `/etc/ehome/ehome.env` (commented lines of the file:
+`smtp_active=true`, `smtp_server`, `smtp_port`, `smtp_protocol`, `smtp_starttls`, `smtp_user`,
+`smtp_pass`, `mail_sender`) and apply it with `dpkg-reconfigure ehome`; like every setting they
+become JNDI entries of E-Home's own context. Set `tl_host` as well: the link in an invitation starts
+with it, and without it with the address the inviting administrator happens to have open. Without
+`smtp_active=true` no mail is sent: an invitation says that it could not be sent, and the login
+page offers no "Forgot password?".
+
 ## Assistant and MCP endpoint
 
 The assistant in the app (`doc/ai.md`) needs the API key of Anthropic, the secret

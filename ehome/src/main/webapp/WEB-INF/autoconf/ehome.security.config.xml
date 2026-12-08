@@ -54,7 +54,12 @@
 	     reads these two groups (the role ehome.GroupReader, held on these two only: every group has
 	     the security root as its role parent, where ehome.Administrator would reach every group) and
 	     the name and mail address of their members (ehome.Collaborator, ehomeAdministratorSeesGroupMembers).
-	  Accounts are created by a technical administrator in the engine's account management.
+	  5. invites people by mail to create an account of their own on the page "Invitations" of the same
+	     sidebar group (the engine's admin/access-control/invitations.view.xml, doc/invitations.md):
+	     Read, Write, Create and Delete on the module tl.security.selfservice. The new account is in the
+	     group "user" only, as every account; the administrator makes it an installer on the page above.
+	  A technical administrator creates accounts in the engine's account management as well, and only
+	  a technical administrator deletes one.
 	- SecurityStructure.user, the engine's role of the group "user" every new account joins: every
 	  account reads the shared master data (manufacturers with their catalogs and application programs,
 	  datapoint types, mask versions, the Zigbee catalog, the device templates), the security root and
@@ -291,6 +296,35 @@
 									inverse="true"
 								/>
 								<script-step expr="g -> if($g.get(`tl.accounts:Group#name`) == 'ehome.installers' || $g.get(`tl.accounts:Group#name`) == 'ehome.administrators', $g, [])"/>
+								<group-with-name name="ehome.administrators"/>
+							</path>
+						</rule>
+						<!--
+							The accounts created from an invitation: the E-Home administrators read their name and
+							mail address, so the page of the invitations names the account of an accepted one.
+						-->
+						<rule id="ehomeAdministratorSeesInvitedAccounts"
+							meta-element="tl.accounts:Person"
+							role="ehome.Collaborator"
+						>
+							<path>
+								<step attribute="tl.security.selfservice:Invitation#account"
+									inverse="true"
+								/>
+								<group-with-name name="ehome.administrators"/>
+							</path>
+						</rule>
+						<rule id="ehomeAdministratorSeesInvitedAccountContacts"
+							meta-element="Contacts:PersonContact"
+							role="ehome.Collaborator"
+						>
+							<path>
+								<step attribute="tl.accounts:Person#contact"
+									inverse="true"
+								/>
+								<step attribute="tl.security.selfservice:Invitation#account"
+									inverse="true"
+								/>
 								<group-with-name name="ehome.administrators"/>
 							</path>
 						</rule>
@@ -534,6 +568,19 @@
 							<script expr="c -> if($c.container() == null, ehomeGroup('ehome.administrators'), $c.container())"/>
 						</access-parent>
 					</class>
+					<!--
+						The invitations to create an account and the records of the self-registration (the engine's
+						module tl.security.selfservice, doc/invitations.md), secured below the security root by the
+						engine: the E-Home administrators invite, send again and revoke on the page "Invitations"
+						of the sidebar group "E-Home administration". The account an accepted invitation creates
+						is deleted by a technical administrator only.
+					-->
+					<module name="tl.security.selfservice">
+						<grant inherit="true" operation="Read" roles="ehome.Administrator"/>
+						<grant inherit="true" operation="Write" roles="ehome.Administrator"/>
+						<grant inherit="true" operation="Create" roles="ehome.Administrator"/>
+						<grant inherit="true" operation="Delete" roles="ehome.Administrator"/>
+					</module>
 					<!-- The two groups of E-Home, read by the E-Home administrators (ehome.GroupReader is held on these two only). -->
 					<class name="tl.accounts:Group">
 						<grant operation="Read" roles="ehome.GroupReader"/>

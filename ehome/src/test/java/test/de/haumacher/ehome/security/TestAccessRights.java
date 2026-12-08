@@ -46,6 +46,8 @@ import com.top_logic.model.TLModule;
 import com.top_logic.model.TLObject;
 import com.top_logic.oauth.server.model.OAuthGrant;
 import com.top_logic.oauth.server.model.TlOauthServerFactory;
+import com.top_logic.security.selfservice.invitation.InvitationModule;
+import com.top_logic.security.selfservice.model.Invitation;
 import com.top_logic.model.TLStructuredTypePart;
 import com.top_logic.model.search.expr.SearchExpression;
 import com.top_logic.model.search.expr.config.SearchBuilder;
@@ -655,6 +657,64 @@ public class TestAccessRights extends BasicTestCase {
 		}
 		assertTrue(users.getMembers().contains(_installer));
 		assertNull(Group.getGroupByName(kb(), "ehome.madeUp"));
+	}
+
+	/**
+	 * An E-Home administrator invites a person to create an account (doc/invitations.md): creates,
+	 * reads, writes and deletes the invitations, nobody else does. The account of an accepted
+	 * invitation is an account as every other: in the group <code>user</code>, no installer, and not
+	 * deleted by the E-Home administrator.
+	 */
+	public void testAdministratorInvites() {
+		TLClass invitationType = type("tl.security.selfservice:Invitation");
+		assertTrue(rights().isAllowedCreate(_admin, invitationType, (TLObject) null));
+		for (Person person : List.of(_installer, _owner, _viewer, _stranger)) {
+			assertFalse(person.getName(), rights().isAllowedCreate(person, invitationType, (TLObject) null));
+		}
+
+		InvitationModule module = InvitationModule.getInstance();
+		Invitation[] invitation = { null };
+		Person[] account = { null };
+		try {
+			inTransaction(() -> invitation[0] = module.createInvitation("invited.access@example.org", null));
+			assertTrue(InvitationModule.isOpen(invitation[0]));
+			for (BoundCommandGroup operation : List.of(READ, WRITE, DELETE)) {
+				assertTrue(operation.getID(), allowed(_admin, invitation[0], operation));
+				for (Person person : List.of(_installer, _owner, _viewer, _stranger)) {
+					assertFalse(person.getName(), allowed(person, invitation[0], operation));
+				}
+			}
+			assertEquals("The administrator lists the invitation.", Boolean.TRUE,
+				as(_admin, () -> eval("i -> all(`tl.security.selfservice:Invitation`).containsElement($i)", invitation[0])));
+			assertEquals(Boolean.FALSE,
+				as(_installer, () -> eval("i -> all(`tl.security.selfservice:Invitation`).containsElement($i)", invitation[0])));
+
+			ThreadContext.withoutSecurityChecks(() -> account[0] =
+				module.acceptInvitation(invitation[0], "Invited", "Ina", "Xk7#pq9!Lm2z-Wv4".toCharArray()));
+			assertTrue(InvitationModule.isAccepted(invitation[0]));
+			assertEquals("invited.access@example.org", account[0].getName());
+			assertTrue("An account as every other.",
+				Group.getGroupByName(kb(), AccountFixture.USERS).getMembers().contains(account[0]));
+			assertTrue("Reads the master data.", allowed(account[0], _manufacturer, READ));
+			assertFalse("No installer.", rights().isAllowedCreate(account[0], type("ehome.project:Project"), (TLObject) null));
+			assertFalse("No project.", allowed(account[0], _project, READ));
+			assertTrue("The page names the account.",
+				rights().isAllowed(_admin, account[0], part("tl.accounts:Person#name"), READ));
+			assertEquals(account[0], as(_admin, () -> eval("i -> $i.get(`tl.security.selfservice:Invitation#account`)", invitation[0])));
+			assertFalse(rights().isAllowed(_installer, account[0], part("tl.accounts:Person#name"), READ));
+			assertFalse(rights().isAllowed(_admin, _stranger, part("tl.accounts:Person#name"), READ));
+			assertFalse("Deleted by a technical administrator only.", allowed(_admin, account[0], DELETE));
+		} finally {
+			inTransaction(() -> {
+				if (account[0] != null) {
+					account[0].tDelete();
+				} else if (invitation[0] != null) {
+					invitation[0].tDelete();
+				}
+			});
+		}
+		assertNull("Deleted with its account.", InvitationModule.findOpenInvitationByEmail("invited.access@example.org"));
+		assertNull(InvitationModule.existingAccount("invited.access@example.org"));
 	}
 
 	/**
@@ -1354,7 +1414,7 @@ public class TestAccessRights extends BasicTestCase {
 			SearchBuilder.Module.INSTANCE, TLSecurityDeviceManager.Module.INSTANCE,
 			InitialRolesManager.Module.INSTANCE, InitialGroupManager.Module.INSTANCE, AccessManager.Module.INSTANCE,
 			SecurityConfigurationService.Module.INSTANCE, CommandGroupRegistry.Module.INSTANCE,
-			ProjectOwners.Module.INSTANCE));
+			ProjectOwners.Module.INSTANCE, InvitationModule.Module.INSTANCE));
 	}
 
 }

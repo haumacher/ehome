@@ -8,7 +8,8 @@
 
 	The page touches these two groups and no other (de.haumacher.ehome.security.Administration refuses
 	any other group): an E-Home administrator gives no account a role of the engine and never the
-	technical administrator's flag. Accounts themselves are created in the engine's account
+	technical administrator's flag. Accounts themselves are created by the persons an E-Home
+	administrator invites (the page "Invitations", doc/invitations.md), or in the engine's account
 	management by a technical administrator.
 -->
 <view>

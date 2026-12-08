@@ -155,6 +155,18 @@
       <artifactId>tl-layout-view-contact</artifactId>
     </dependency>
     <!--
+      Invitations (doc/invitations.md): an E-Home administrator invites a person by mail to create an
+      account of their own (page "Invitations" of the sidebar group "E-Home administration", the
+      engine's admin/access-control/invitations.view.xml), and the invited person does so on the page
+      the link in the mail opens. The module also brings "Forgot password?" to the login page and the
+      self-registration without invitation, which stays off (tl_self_registration). All of it needs
+      mail (tl-mail-smtp, the variables smtp_*).
+    -->
+    <dependency>
+      <groupId>com.top-logic</groupId>
+      <artifactId>tl-layout-view-selfservice</artifactId>
+    </dependency>
+    <!--
       Passkeys (haumacher/ehome #86): passwordless sign-in with a discoverable passkey (usage "login",
       the module's default), managed in the settings (Security) and the account administration. The
       relying party is the public address of the installation, tl_host (doc/debian.md, "Passkeys").
