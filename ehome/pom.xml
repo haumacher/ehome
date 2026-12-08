@@ -11,6 +11,29 @@
   <version>1.16.0-SNAPSHOT</version>
   <!-- The name of the application in its version information (license/version.json): the startup banner, the realm of an HTTP authentication challenge. -->
   <name>E-Home</name>
+  <!--
+    The application's own description, vendor, address, license and developers. Maven inherits each of
+    these elements from the parent when it is missing here, and the parent tl-parent-app carries the
+    engine's (its description, Business Operation Systems GmbH, the engine's dual license): the version
+    information and with it the About dialog would show them as E-Home's.
+  -->
+  <description>Engineering of KNX installations and deployment to the HomeControl controller.</description>
+  <url>https://github.com/haumacher/ehome</url>
+  <organization>
+    <name>Bernhard Haumacher</name>
+    <url>https://github.com/haumacher/ehome</url>
+  </organization>
+  <licenses>
+    <license>
+      <name>AGPL-3.0-only</name>
+      <url>https://www.gnu.org/licenses/agpl-3.0.txt</url>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <name>Bernhard Haumacher</name>
+    </developer>
+  </developers>
   <properties>
     <!-- The context path of the app: in development mode (exec:java) and the name of the deployable war (target/ehome.war). -->
     <tl.contextPath>ehome</tl.contextPath>
