@@ -3,8 +3,8 @@
 	The build of E-Home (haumacher/ehome #28): an aggregator of its modules, not their parent (each
 	module imports the TopLogic BOM and has the TopLogic packaging it needs).
 
-	- ehome: the app (artifact de.haumacher.ehome, war ehome.war, context path ehome).
-	- ehome-virtual: the development tooling (artifact de.haumacher.ehome.virtual), a TopLogic web
+	- ehome: the app (artifact ehome, war ehome.war, context path ehome).
+	- ehome-virtual: the development tooling (artifact ehome-virtual), a TopLogic web
 	  fragment depending on the app: the programmable virtual device and the recorder of ETS downloads.
 
 	The profile "development" (active unless another profile of this POM is chosen) builds both; the
@@ -15,7 +15,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <groupId>de.haumacher</groupId>
-  <artifactId>de.haumacher.ehome.build</artifactId>
+  <artifactId>ehome-build</artifactId>
   <version>1.16.0-SNAPSHOT</version>
   <packaging>pom</packaging>
 

@@ -50,7 +50,7 @@ if [ -z "$VERSION" ]; then
 	if [ -n "$TAG" ]; then
 		VERSION=${TAG#v}
 	else
-		POM_VERSION=$(grep -m1 -A1 '<artifactId>de.haumacher.ehome</artifactId>' "$ROOT/ehome/pom.xml" \
+		POM_VERSION=$(grep -m1 -A1 '<artifactId>ehome</artifactId>' "$ROOT/ehome/pom.xml" \
 			| sed -n 's:.*<version>\(.*\)</version>.*:\1:p')
 		# The commit time in UTC, to the second: two snapshots of one day are ordered by it, not by
 		# the hash (an older package with only the date, 1.0.0~git20261103.<hash>, sorts below it).

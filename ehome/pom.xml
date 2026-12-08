@@ -7,7 +7,7 @@
     from a parent (description, vendor, license, developers) is E-Home's own this way.
   -->
   <groupId>de.haumacher</groupId>
-  <artifactId>de.haumacher.ehome</artifactId>
+  <artifactId>ehome</artifactId>
   <version>1.16.0-SNAPSHOT</version>
   <packaging>tl-app</packaging>
   <!-- The name of the application in its version information (license/version.json): the startup banner, the realm of an HTTP authentication challenge. -->
