@@ -1,22 +1,18 @@
 <?xml version="1.0"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <parent>
-    <groupId>com.top-logic</groupId>
-    <artifactId>tl-parent-app</artifactId>
-    <version>8.0.0-alpha13.838</version>
-    <relativePath/>
-  </parent>
+  <!--
+    No TopLogic parent: the versions come from the imported BOM tl-bom, the build configuration from the
+    packaging tl-app of the tl-maven-plugin (engine article application-project). What Maven inherits
+    from a parent (description, vendor, license, developers) is E-Home's own this way.
+  -->
+  <groupId>com.top-logic</groupId>
   <artifactId>de.haumacher.ehome</artifactId>
   <version>1.16.0-SNAPSHOT</version>
+  <packaging>tl-app</packaging>
   <!-- The name of the application in its version information (license/version.json): the startup banner, the realm of an HTTP authentication challenge. -->
   <name>E-Home</name>
-  <!--
-    The application's own description, vendor, address, license and developers. Maven inherits each of
-    these elements from the parent when it is missing here, and the parent tl-parent-app carries the
-    engine's (its description, Business Operation Systems GmbH, the engine's dual license): the version
-    information and with it the About dialog would show them as E-Home's.
-  -->
+  <!-- The application's own description, vendor, address, license and developers, shown by the About dialog. -->
   <description>Engineering of KNX installations and deployment to the HomeControl controller.</description>
   <url>https://github.com/haumacher/ehome</url>
   <organization>
@@ -35,6 +31,9 @@
     </developer>
   </developers>
   <properties>
+    <!-- The TopLogic version: of the BOM tl-bom and of the tl-maven-plugin, which must be the same. -->
+    <tl.version>8.0.0-alpha13.838</tl.version>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- The context path of the app: in development mode (exec:java) and the name of the deployable war (target/ehome.war). -->
     <tl.contextPath>ehome</tl.contextPath>
   </properties>
@@ -52,6 +51,32 @@
       <snapshots><enabled>true</enabled></snapshots>
     </repository>
   </repositories>
+  <pluginRepositories>
+    <!-- The packaging is an extension of the tl-maven-plugin, which comes from the TopLogic repositories as well. -->
+    <pluginRepository>
+      <id>tl-releases</id>
+      <url>https://dev.top-logic.com/nexus/repository/toplogic/</url>
+      <releases><enabled>true</enabled></releases>
+      <snapshots><enabled>false</enabled></snapshots>
+    </pluginRepository>
+    <pluginRepository>
+      <id>tl-snapshots</id>
+      <url>https://dev.top-logic.com/nexus/repository/toplogic-snapshots/</url>
+      <releases><enabled>false</enabled></releases>
+      <snapshots><enabled>true</enabled></snapshots>
+    </pluginRepository>
+  </pluginRepositories>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.top-logic</groupId>
+        <artifactId>tl-bom</artifactId>
+        <version>${tl.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
   <dependencies>
 
 		<dependency>
@@ -308,6 +333,9 @@
       <plugin>
         <groupId>com.top-logic</groupId>
         <artifactId>tl-maven-plugin</artifactId>
+        <version>${tl.version}</version>
+        <!-- Provides the packaging tl-app of this project. -->
+        <extensions>true</extensions>
         <!--
           generate-java is not bound to the lifecycle: run "../mvnw tl:generate-java" in this module when
           the model changes. The header is fixed, so a run does not rewrite the year of every generated file.

@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!--
 	The build of E-Home (haumacher/ehome #28): an aggregator of its modules, not their parent (each
-	module has the TopLogic parent it needs).
+	module imports the TopLogic BOM and has the TopLogic packaging it needs).
 
 	- ehome: the app (artifact de.haumacher.ehome, war ehome.war, context path ehome).
 	- ehome-virtual: the development tooling (artifact de.haumacher.ehome.virtual), a TopLogic web

@@ -25,7 +25,7 @@ Work is a pipeline, not a pile:
 
 0. **Engine upgrade — only when the user asks for it.** Do not look for a newer TopLogic version
    or poll the TL tickets at the start of a session. When the user requests an upgrade, it is a
-   package of its own: set the new version in the parents of `ehome/pom.xml` and `ehome-virtual/pom.xml`, go through every entry of
+   package of its own: set the new version in the property `tl.version` of `ehome/pom.xml` and `ehome-virtual/pom.xml`, go through every entry of
    `doc/tl-todo.md` (§8) and check whether its ticket has shipped, undo the
    workarounds that have, re-run the gate, and tell the user which entries remain. What a build
    contains is its Gitea release page (tag `PREVIEW/TL_<version>` of `TopLogic/tl-engine-7`, also
@@ -144,7 +144,7 @@ contains, in order:
     on the same machine roughly double the time. If it suddenly takes minutes, check that the
     single-branch configuration is still in `metaConf.txt` (TL #29876), then the slowest tests. Run the full suite as the gate; while iterating on
     one area, `-Dtest=<Class>` is fine, but the gate before a commit is always the full suite. Without `-DskipTests=false` **nothing runs
-    and the build is green** (the TopLogic parent skips tests by default).
+    and the build is green** (the TopLogic build configuration skips tests by default).
   - `./mvnw checkstyle:check` in the root after every Java edit (both modules; not bound to the build).
   - Where a change goes: the product (including the rules simulation and its virtual
     installation) is the app `ehome/`; the programmable virtual device and the ETS recorder are the

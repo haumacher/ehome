@@ -9,14 +9,34 @@
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <parent>
-    <groupId>com.top-logic</groupId>
-    <artifactId>tl-parent-core</artifactId>
-    <version>8.0.0-alpha13.838</version>
-    <relativePath/>
-  </parent>
+  <groupId>com.top-logic</groupId>
   <artifactId>de.haumacher.ehome.virtual</artifactId>
   <version>1.16.0-SNAPSHOT</version>
+  <!-- No TopLogic parent, as the app: the BOM tl-bom and the packaging tl-fragment of the tl-maven-plugin. -->
+  <packaging>tl-fragment</packaging>
+  <name>E-Home development tooling</name>
+  <description>The programmable virtual KNX device and the recorder of ETS downloads.</description>
+  <url>https://github.com/haumacher/ehome</url>
+  <organization>
+    <name>Bernhard Haumacher</name>
+    <url>https://github.com/haumacher/ehome</url>
+  </organization>
+  <licenses>
+    <license>
+      <name>AGPL-3.0-only</name>
+      <url>https://www.gnu.org/licenses/agpl-3.0.txt</url>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <name>Bernhard Haumacher</name>
+    </developer>
+  </developers>
+  <properties>
+    <!-- The TopLogic version, the same as the app's. -->
+    <tl.version>8.0.0-alpha13.838</tl.version>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
   <repositories>
     <repository>
       <id>tl-releases</id>
@@ -31,6 +51,32 @@
       <snapshots><enabled>true</enabled></snapshots>
     </repository>
   </repositories>
+  <pluginRepositories>
+    <!-- The packaging is an extension of the tl-maven-plugin, which comes from the TopLogic repositories as well. -->
+    <pluginRepository>
+      <id>tl-releases</id>
+      <url>https://dev.top-logic.com/nexus/repository/toplogic/</url>
+      <releases><enabled>true</enabled></releases>
+      <snapshots><enabled>false</enabled></snapshots>
+    </pluginRepository>
+    <pluginRepository>
+      <id>tl-snapshots</id>
+      <url>https://dev.top-logic.com/nexus/repository/toplogic-snapshots/</url>
+      <releases><enabled>false</enabled></releases>
+      <snapshots><enabled>true</enabled></snapshots>
+    </pluginRepository>
+  </pluginRepositories>
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>com.top-logic</groupId>
+        <artifactId>tl-bom</artifactId>
+        <version>${tl.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
   <dependencies>
 
     <!-- The app; the group ID is written out, the workspace resolver of TopLogic reads it from this file. -->
@@ -83,6 +129,13 @@
 
   <build>
     <plugins>
+      <plugin>
+        <groupId>com.top-logic</groupId>
+        <artifactId>tl-maven-plugin</artifactId>
+        <version>${tl.version}</version>
+        <!-- Provides the packaging tl-fragment of this project. -->
+        <extensions>true</extensions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-checkstyle-plugin</artifactId>
