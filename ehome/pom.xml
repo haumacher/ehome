@@ -6,7 +6,7 @@
     packaging tl-app of the tl-maven-plugin (engine article application-project). What Maven inherits
     from a parent (description, vendor, license, developers) is E-Home's own this way.
   -->
-  <groupId>com.top-logic</groupId>
+  <groupId>de.haumacher</groupId>
   <artifactId>de.haumacher.ehome</artifactId>
   <version>1.16.0-SNAPSHOT</version>
   <packaging>tl-app</packaging>

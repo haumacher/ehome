@@ -9,7 +9,7 @@
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>com.top-logic</groupId>
+  <groupId>de.haumacher</groupId>
   <artifactId>de.haumacher.ehome.virtual</artifactId>
   <version>1.16.0-SNAPSHOT</version>
   <!-- No TopLogic parent, as the app: the BOM tl-bom and the packaging tl-fragment of the tl-maven-plugin. -->
@@ -81,14 +81,14 @@
 
     <!-- The app; the group ID is written out, the workspace resolver of TopLogic reads it from this file. -->
     <dependency>
-      <groupId>com.top-logic</groupId>
+      <groupId>de.haumacher</groupId>
       <artifactId>de.haumacher.ehome</artifactId>
       <version>${project.version}</version>
     </dependency>
 
     <!-- The test harness of the app (TestEtsImport, SharedData, MockDevice, LoopbackEndpoints) and its test settings. -->
     <dependency>
-      <groupId>com.top-logic</groupId>
+      <groupId>de.haumacher</groupId>
       <artifactId>de.haumacher.ehome</artifactId>
       <version>${project.version}</version>
       <type>test-jar</type>
