@@ -34,6 +34,8 @@
     <!-- The TopLogic version: of the BOM tl-bom and of the tl-maven-plugin, which must be the same. -->
     <tl.version>8.0.0-alpha13.838</tl.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- The maintainer of the engine's Debian packaging (switched off, bin/build-deb.sh builds the package); its default is info@<groupId>. -->
+    <tl.deb.maintainer>play@haumacher.de</tl.deb.maintainer>
     <!-- The context path of the app: in development mode (exec:java) and the name of the deployable war (target/ehome.war). -->
     <tl.contextPath>ehome</tl.contextPath>
   </properties>
