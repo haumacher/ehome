@@ -374,6 +374,14 @@ resize it and without a size option. No workaround in E-Home (an engine control)
 
 **When fixed:** nothing to remove; check that the dock can be resized and keeps its size.
 
+## The assistant shows no token usage without a price (TL #30800)
+
+A run of the docked assistant shows its cost only for a model with a price; for the local
+(OpenAI-compatible) model it shows nothing of its input, output and cached tokens, though the run
+records them. No workaround in E-Home (an engine control).
+
+**When fixed:** nothing to remove; check that a run of the local model shows its tokens.
+
 ## Upstream tickets to follow
 
 - TL #29797: see above (XML import into a transient candidate; `<versioned-master-data>`).
@@ -387,3 +395,4 @@ resize it and without a size option. No workaround in E-Home (an engine control)
 - TL #30795, #30796, #30797: see above (the assistant's model tools mislead a smaller model).
 - TL #30798: see above (a chat of the assistant cannot be deleted).
 - TL #30799: see above (the assistant's dock has a fixed size).
+- TL #30800: see above (the assistant shows no token usage without a price).
