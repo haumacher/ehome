@@ -367,6 +367,13 @@ server has it (`deleteSession`), the UI never calls it. No workaround in E-Home 
 
 **When fixed:** nothing to remove; check that a chat of the dock can be deleted.
 
+## The assistant's dock has a fixed size (TL #30799)
+
+The docked assistant (`<chat-dock>`) opens as a card of at most 1100 × 800 px without a handle to
+resize it and without a size option. No workaround in E-Home (an engine control).
+
+**When fixed:** nothing to remove; check that the dock can be resized and keeps its size.
+
 ## Upstream tickets to follow
 
 - TL #29797: see above (XML import into a transient candidate; `<versioned-master-data>`).
@@ -379,3 +386,4 @@ server has it (`deleteSession`), the UI never calls it. No workaround in E-Home 
 - TL #30729: see above (the reason of a disabled command on the page of secrets).
 - TL #30795, #30796, #30797: see above (the assistant's model tools mislead a smaller model).
 - TL #30798: see above (a chat of the assistant cannot be deleted).
+- TL #30799: see above (the assistant's dock has a fixed size).
