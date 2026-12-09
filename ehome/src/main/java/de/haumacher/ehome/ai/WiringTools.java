@@ -39,6 +39,7 @@ import com.top_logic.ai.tool.api.ToolResult;
 import com.top_logic.util.Resources;
 import com.top_logic.util.error.TopLogicException;
 
+import de.haumacher.ehome.ai.logic.RuleTools;
 import de.haumacher.ehome.knx.ExtIds;
 import de.haumacher.ehome.knx.GA;
 import de.haumacher.ehome.knx.GroupAddressStyle;
@@ -644,7 +645,10 @@ public class WiringTools {
 		+ " or set the parameter that switches the object on.",
 		mode = ToolMode.READ, group = ToolGroups.DATA_READ)
 	public ToolResult deviceObjects(
-			@P("The device") TLObject device) {
+			@P("The device") TLObject device,
+			@P(value = "Words separated by blanks; an object is listed when one of them is part of its text,"
+				+ " its function or the name of a group address it is connected to (case ignored), e.g."
+				+ " \"Kanal K\" or \"Treppe\"; omit for every object", required = false) String filter) {
 		if (!ExtIds.isA(device, DEVICE)) {
 			return failure("'" + id(device) + "' is no device.");
 		}
@@ -654,6 +658,7 @@ public class WiringTools {
 				+ " runs no application program of the catalog; it has no communication objects.");
 		}
 		Resources resources = Resources.getInstance();
+		List<String> words = RuleTools.words(filter);
 		List<Object> objects = new ArrayList<>();
 		for (Interface placed : DeviceSettings.interfaces(device)) {
 			Map<String, Object> entry = new LinkedHashMap<>();
@@ -678,6 +683,7 @@ public class WiringTools {
 			}
 			entry.put("defaultDirection", DeviceSettings.defaultKind(device, placed).getName());
 			List<Object> connections = new ArrayList<>();
+			List<String> targets = new ArrayList<>();
 			for (TLObject connection : DeviceSettings.connections(device, placed)) {
 				Map<String, Object> link = new LinkedHashMap<>();
 				link.put("id", id(connection));
@@ -685,8 +691,14 @@ public class WiringTools {
 				link.put("groupAddress", target == null ? null : ref(target, DatapointNames.name(target)));
 				link.put("direction", direction(connection));
 				connections.add(link);
+				if (target != null) {
+					targets.add(DatapointNames.name(target));
+				}
 			}
 			entry.put("connections", connections);
+			if (!RuleTools.matches(words, (String) entry.get("text"), (String) entry.get("function"), null, targets)) {
+				continue;
+			}
 			objects.add(entry);
 		}
 		Map<String, Object> result = new LinkedHashMap<>();

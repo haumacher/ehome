@@ -119,6 +119,12 @@ public class TestLogicTools extends BasicTestCase {
 		assertEquals(1, rules.size());
 		TLObject rule = rules.get(0);
 
+		ToolResult found = read(_fixture.installer(), () -> _rules.automation(project, "xyz FROST"));
+		assertTrue(found.text(), found.text().contains("\"frost\""));
+		ToolResult none = read(_fixture.installer(), () -> _rules.automation(project, "Treppenlicht"));
+		assertFalse(none.text(), none.text().contains("\"frost\""));
+		assertFalse("The filter leaves out the datapoints it does not name.", none.text().contains("1/0/0"));
+
 		ToolResult explained = read(_fixture.installer(), () -> _rules.explainRule(rule));
 		assertTrue(explained.text(), explained.text().contains("Außentemperatur (1/0/0)"));
 		assertTrue(explained.text(), explained.text().contains("Frostschutz Heizung (1/0/1)"));

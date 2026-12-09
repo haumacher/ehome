@@ -50,6 +50,7 @@ import de.haumacher.ehome.model.operational.ParameterType;
 import de.haumacher.ehome.model.operational.ParameterView;
 import de.haumacher.ehome.model.operational.TextType;
 import de.haumacher.ehome.model.operational.TimeType;
+import de.haumacher.ehome.model.operational.VoidType;
 import de.haumacher.ehome.model.physical.BusDevice;
 import de.haumacher.ehome.model.physical.Device;
 import de.haumacher.ehome.model.physical.Line;
@@ -420,6 +421,12 @@ public class DeviceTools {
 				entry.put("text", DeviceTexts.label(device, placed));
 			} else if (item instanceof ParameterView view) {
 				ParameterType type = ParameterValues.valueType(view);
+				if (type instanceof VoidType) {
+					// A text of the dialog without a value (a headline, a spacer): its text only.
+					entry.put("label", DeviceTexts.label(device, view));
+					result.add(entry);
+					continue;
+				}
 				entry.put("id", ModuleParts.partId(view));
 				entry.put("title", DeviceTexts.label(device, view));
 				entry.put("value", display(type, ParameterValues.value(configuration.effectiveHolder(view))));

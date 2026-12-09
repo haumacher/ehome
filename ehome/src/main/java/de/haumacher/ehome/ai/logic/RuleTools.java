@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -108,40 +109,58 @@ public class RuleTools {
 		+ " addresses by their identifier, else as \"1/2/3\", application datapoints, rule parameters \"rule/<rule>/<parameter>\","
 		+ " adjustable schedule times) with label, value type and whether they are writable (by the user; rules"
 		+ " also write the application datapoints that are not). Read it before you"
-		+ " write or change a rule: rules name datapoints by these ids.",
+		+ " write or change a rule: rules name datapoints by these ids. With 'filter' only the rules,"
+		+ " schedule entries and datapoints whose name, identifier, description or outline contain one of"
+		+ " its words (case ignored), e.g. \"Treppe stairs\": the answer for a question about one topic.",
 		mode = ToolMode.READ, group = ToolGroups.DATA_READ)
 	public ToolResult automation(
-			@P("The project, or any object of it") TLObject project) {
+			@P("The project, or any object of it") TLObject project,
+			@P(value = "Words separated by blanks; an item is listed when one of them is part of its name,"
+				+ " identifier, description or outline; omit for everything", required = false) String filter) {
 		TLObject owner = project(project);
 		if (owner == null) {
 			return failure("'" + id(project) + "' belongs to no project.");
 		}
+		List<String> words = words(filter);
 		Map<String, Object> result = new LinkedHashMap<>();
 		result.put("project", ref(owner));
 		List<Object> rules = new ArrayList<>();
 		for (TLObject rule : RuleExport.orderedRules(owner)) {
+			Rule typed = (Rule) rule;
+			List<String> outline = outline(rule);
+			if (!matches(words, label(rule), typed.getIdentifier(), typed.getDescription(), outline)) {
+				continue;
+			}
 			Map<String, Object> entry = new LinkedHashMap<>();
 			entry.put("id", id(rule));
-			entry.put("identifier", ((Rule) rule).getIdentifier());
+			entry.put("identifier", typed.getIdentifier());
 			entry.put("name", label(rule));
-			entry.put("enabled", ((Rule) rule).getEnabled());
-			entry.put("outline", outline(rule));
+			entry.put("enabled", typed.getEnabled());
+			entry.put("outline", outline);
 			rules.add(entry);
 		}
 		result.put("rules", rules);
 		List<Object> schedules = new ArrayList<>();
 		for (TLObject entry : AutomationChange.objects(((Project) owner).getSchedules())) {
+			String summary = RuleFunctions.summary(entry);
+			String identifier = ((ScheduleEntry) entry).getIdentifier();
+			if (!matches(words, label(entry), identifier, summary, List.of())) {
+				continue;
+			}
 			Map<String, Object> item = new LinkedHashMap<>();
 			item.put("id", id(entry));
-			item.put("identifier", ((ScheduleEntry) entry).getIdentifier());
+			item.put("identifier", identifier);
 			item.put("label", label(entry));
-			item.put("entry", RuleFunctions.summary(entry));
+			item.put("entry", summary);
 			schedules.add(item);
 		}
 		result.put("schedules", schedules);
 		List<Object> datapoints = new ArrayList<>();
 		for (Object item : RuleFunctions.datapoints(owner)) {
 			Map<?, ?> datapoint = (Map<?, ?>) item;
+			if (!matches(words, (String) datapoint.get("id"), (String) datapoint.get("label"), null, List.of())) {
+				continue;
+			}
 			Map<String, Object> entry = new LinkedHashMap<>();
 			for (String key : new String[] { "id", "label", "type", "unit", "writable", "binding" }) {
 				if (datapoint.get(key) != null) {
@@ -152,6 +171,40 @@ public class RuleTools {
 		}
 		result.put("datapoints", datapoints);
 		return answer("The logic of the project:", result);
+	}
+
+	/**
+	 * The words of a filter in lower case; empty for no filter.
+	 */
+	public static List<String> words(String filter) {
+		if (filter == null || filter.isBlank()) {
+			return List.of();
+		}
+		return List.of(filter.trim().toLowerCase(Locale.ROOT).split("\\s+"));
+	}
+
+	/**
+	 * Whether one of the words is part of one of the texts; always with no words.
+	 */
+	public static boolean matches(List<String> words, String a, String b, String c, List<String> more) {
+		if (words.isEmpty()) {
+			return true;
+		}
+		for (String word : words) {
+			if (contains(a, word) || contains(b, word) || contains(c, word)) {
+				return true;
+			}
+			for (String text : more) {
+				if (contains(text, word)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private static boolean contains(String text, String word) {
+		return text != null && text.toLowerCase(Locale.ROOT).contains(word);
 	}
 
 	/**
