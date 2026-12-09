@@ -360,6 +360,13 @@ assistant's prompt (`ehome.ai.config.xml`), which names the qualified member att
 
 **When fixed:** nothing to remove; ask the question again with a smaller model.
 
+## A chat of the assistant cannot be deleted (TL #30798)
+
+The docked assistant (`tl-chat`) creates and lists chats, but offers no command to delete one; the
+server has it (`deleteSession`), the UI never calls it. No workaround in E-Home (an engine control).
+
+**When fixed:** nothing to remove; check that a chat of the dock can be deleted.
+
 ## Upstream tickets to follow
 
 - TL #29797: see above (XML import into a transient candidate; `<versioned-master-data>`).
@@ -371,3 +378,4 @@ assistant's prompt (`ehome.ai.config.xml`), which names the qualified member att
 - TL #30728: see above (the annotations of a model element in a table cell).
 - TL #30729: see above (the reason of a disabled command on the page of secrets).
 - TL #30795, #30796, #30797: see above (the assistant's model tools mislead a smaller model).
+- TL #30798: see above (a chat of the assistant cannot be deleted).
