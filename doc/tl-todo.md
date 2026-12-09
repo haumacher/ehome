@@ -349,6 +349,17 @@ E-Home (an engine page).
 **When fixed:** nothing to remove; check that a key in `ehome.env` disables "Set secret" with the
 reason that the environment holds the name.
 
+## The assistant's model tools mislead a smaller model (TL #30795, #30796, #30797)
+
+With a smaller model (GLM-5.3-Flash) the assistant failed the question who works in the user's
+projects, through three defects of the engine's tools: `getInstance` silently leaves out the members
+the user sees only by attribute grants, which `query` lists (TL #30795); the cut in the middle of a long
+tool result drops whole modules from `outlineModel`, here `ehome.project` (TL #30796); `searchModel`
+finds nothing for several words that each find a hit (TL #30797). No workaround in E-Home beyond the
+assistant's prompt (`ehome.ai.config.xml`), which names the qualified member attributes of a project.
+
+**When fixed:** nothing to remove; ask the question again with a smaller model.
+
 ## Upstream tickets to follow
 
 - TL #29797: see above (XML import into a transient candidate; `<versioned-master-data>`).
@@ -359,3 +370,4 @@ reason that the environment holds the name.
 - TL #30666: see above (`<data-grid>` replaces the grid of parameter blocks).
 - TL #30728: see above (the annotations of a model element in a table cell).
 - TL #30729: see above (the reason of a disabled command on the page of secrets).
+- TL #30795, #30796, #30797: see above (the assistant's model tools mislead a smaller model).
