@@ -108,6 +108,10 @@
 						<de>Datenpunkt</de>
 					</label>
 					<value>$row['datapoint']</value>
+					<display class="com.top_logic.layout.view.element.ResourceDisplayByExpression"
+						label="datapointName($value)"
+						link="true"
+					/>
 				</computed-column>
 				<computed-column name="device"
 					multiple="true"

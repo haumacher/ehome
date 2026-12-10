@@ -110,6 +110,12 @@ chart ranges `6h` and `10y`), which added the image cases `images/cases/accept-h
 `.bin` is compared by `test.de.haumacher.ehome.runtime.binary.TestImageCorpus`) and
 `images/cases/refuse-history-meter.json` and changed `images/cases/refuse-ui-charts.json` (the ranges in
 the refusal of an unknown range); the rule and block fixtures did not change.
+Synced again with homecontrol#124 (haumacher/ehome #248: schema 1.11, binary format 1.4, the member
+`initial` also on a datapoint with `persist`), which added the image case
+`images/cases/accept-initial-values-persist.json` (its `.bin` is compared by
+`test.de.haumacher.ehome.runtime.binary.TestImageCorpus`) and changed
+`images/cases/refuse-initial-values.json` (the refusal `only a datapoint with virtual or persist has an
+initial value` and four datapoints more); the rule and block fixtures did not change.
 The formats are `spec/runtime-image.md` (schema 1.0), `spec/rules.md` and `spec/schedules.md` of
 that commit.
 

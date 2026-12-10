@@ -4,9 +4,10 @@
 	Dialog choosing the fix applied to the selected open points (haumacher/ehome #247,
 	de.haumacher.ehome.runtime.OpenPoints): for a single point its fixes, each naming what it changes
 	(one per sender where several objects send on a datapoint a rule reads); for several points the
-	kinds of fix they offer, with the number of points offering each. "Apply" applies the chosen fix
-	to the selected points only: a kind to each point offering exactly one fix of it. The points left
-	alone (without such a fix, or with several to choose from point by point) are named afterwards.
+	kinds of fix they offer, with the number of points offering each; a single choice is chosen
+	already. "Apply" applies the chosen fix to the selected points only: a kind to each point offering
+	exactly one fix of it. The points left alone (without such a fix, or with several to choose from
+	point by point) are named afterwards.
 
 	"points" carries the selected points, "project" their project.
 -->
@@ -14,7 +15,11 @@
 	<channels>
 		<channel name="points"/>
 		<channel name="project"/>
-		<channel name="choice"/>
+		<!-- A single fix offered is chosen already (haumacher/ehome #250). -->
+		<channel name="choice"
+			init="{ choices = openPointChoices($points); if($choices.size() == 1, $choices.firstElement(), null); }"
+			inputs="points"
+		/>
 	</channels>
 	<window width="720px">
 		<title>

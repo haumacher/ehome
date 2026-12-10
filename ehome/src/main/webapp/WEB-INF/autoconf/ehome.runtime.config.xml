@@ -138,6 +138,7 @@
 					<method name="runtimeLabelProblem" class="de.haumacher.ehome.runtime.RuntimeFunctions$Builder"/>
 					<method name="runtimeUnitProblem" class="de.haumacher.ehome.runtime.RuntimeFunctions$Builder"/>
 					<method name="runtimeInitialProblem" class="de.haumacher.ehome.runtime.RuntimeFunctions$Builder"/>
+					<method name="runtimeInitialPersistProblem" class="de.haumacher.ehome.runtime.RuntimeFunctions$Builder"/>
 					<method name="runtimeInitialNeutral" class="de.haumacher.ehome.runtime.RuntimeFunctions$Builder"/>
 					<!-- The histories of the datapoints, from their recordings (haumacher/ehome #73, #221, de.haumacher.ehome.runtime.HistoryFunctions). -->
 					<method name="runtimeHistoryEffective" class="de.haumacher.ehome.runtime.HistoryFunctions$Builder"/>
@@ -181,6 +182,7 @@
 					<method name="openPointCount" class="de.haumacher.ehome.runtime.OpenPointFunctions$Builder"/>
 					<method name="openPointChoices" class="de.haumacher.ehome.runtime.OpenPointFunctions$Builder"/>
 					<method name="openPointApply" class="de.haumacher.ehome.runtime.OpenPointFunctions$Builder"/>
+					<method name="datapointName" class="de.haumacher.ehome.runtime.OpenPointFunctions$Builder"/>
 					<!-- The control pages (haumacher/ehome #72, de.haumacher.ehome.runtime.PageFunctions). -->
 					<method name="pageOptions" class="de.haumacher.ehome.runtime.PageFunctions$Builder"/>
 					<method name="pageChildren" class="de.haumacher.ehome.runtime.PageFunctions$Builder"/>

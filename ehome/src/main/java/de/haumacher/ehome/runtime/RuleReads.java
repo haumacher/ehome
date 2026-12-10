@@ -13,10 +13,10 @@ import java.util.Set;
 
 import com.top_logic.basic.util.ResKey;
 import com.top_logic.model.TLObject;
-import com.top_logic.model.util.TLModelUtil;
 import com.top_logic.util.Resources;
 
 import de.haumacher.ehome.model.logical.GroupAddress;
+import de.haumacher.ehome.model.physical.Connection;
 import de.haumacher.ehome.model.runtime.Rule;
 import de.haumacher.ehome.programming.GroupAddressConnections;
 import de.haumacher.ehome.programming.ObjectFlags;
@@ -36,15 +36,23 @@ import de.haumacher.ehome.programming.ObjectFlags;
  * </p>
  * <ul>
  * <li>an object that has the read flag but does not send on the address is reported, and no second
- * read flag is added;</li>
+ * read flag is added: the fixes remove its flag ({@link #removeReadFlag(TLObject)}) or, where exactly
+ * one object sends on the address, move it there ({@link #moveReadFlag(TLObject, TLObject)},
+ * haumacher/ehome #250);</li>
  * <li>the only object sending on the address, without the read flag: the fix of the problem sets
  * the flag ({@link Problem#fixes()}), which goes out with the device's next download;</li>
  * <li>several objects sending on the address, none with the read flag: the user picks the one that
  * answers, among the fixes of the problem, one per sender ({@link Problem#fixes()},
  * {@link #choose(TLObject)});</li>
- * <li>objects connected without sending on the address, or no object at all: the user changes the
- * project.</li>
+ * <li>objects connected without sending on the address, or no object at all: no device can answer.</li>
  * </ul>
+ * <p>
+ * Where no object has the read flag (the causes but {@link Cause#READ_FLAG_NOT_SENDING}), the
+ * controller may own the value instead (haumacher/ehome #248, {@link #keep(TLObject)}): it keeps the
+ * value across restarts, answers the reads of the address and starts with an initial value, the
+ * neutral value of the address's type, which the user edits at the address. Where the controller
+ * answers reads of the address already, no read flag is offered or set: exactly one answers.
+ * </p>
  * <p>
  * An address whose read on start or persistence is set by the user is left alone.
  * </p>
@@ -90,20 +98,49 @@ public final class RuleReads {
 	public record Problem(TLObject rule, TLObject address, Cause cause, List<TLObject> connections) {
 
 		/**
-		 * The changes that remove the problem, each naming exactly what it changes: for the only
-		 * sender without the read flag, setting its flag; where several send, setting the flag of one
-		 * of them, one fix each, of which the user picks one; none for another cause.
+		 * The changes that remove the problem, each naming exactly what it changes, of which the user
+		 * picks one: for the only sender without the read flag, setting its flag; where several send,
+		 * setting the flag of one of them, one fix each (none where the controller answers the reads
+		 * of the address); for an object with the read flag that does not send on the address,
+		 * removing its flag and, where exactly one object sends on it, moving the flag there; for
+		 * every cause where no object has the read flag, the controller keeping the value.
 		 */
 		public List<OpenPoints.Fix> fixes() {
-			if (cause != Cause.NO_READ_FLAG && cause != Cause.SEVERAL_SENDERS) {
-				return List.of();
-			}
 			List<OpenPoints.Fix> result = new ArrayList<>();
-			for (TLObject connection : connections()) {
-				result.add(new OpenPoints.Fix(READ_FLAG,
-					I18NConstants.FIX_READ_FLAG__OBJECT_DEVICE.fill(objectName(connection),
-						GroupAddressConnections.addressText(GroupAddressConnections.device(connection))),
-					() -> choose(connection)));
+			switch (cause) {
+				case NO_READ_FLAG:
+				case SEVERAL_SENDERS:
+					if (!DatapointSettings.readable(address)) {
+						for (TLObject connection : connections()) {
+							result.add(new OpenPoints.Fix(READ_FLAG,
+								I18NConstants.FIX_READ_FLAG__OBJECT_DEVICE.fill(objectName(connection),
+									deviceAddress(connection)),
+								() -> choose(connection)));
+						}
+					}
+					result.add(keepFix(address));
+					break;
+				case NOT_SENDING:
+				case NO_OBJECT:
+					result.add(keepFix(address));
+					break;
+				case READ_FLAG_NOT_SENDING: {
+					TLObject reader = connections().get(0);
+					result.add(new OpenPoints.Fix(REMOVE_READ_FLAG,
+						I18NConstants.FIX_REMOVE_READ_FLAG__OBJECT_DEVICE.fill(objectName(reader), deviceAddress(reader)),
+						() -> removeReadFlag(reader)));
+					List<TLObject> senders = senders(address);
+					if (senders.size() == 1 && !DatapointSettings.readable(address)) {
+						TLObject sender = senders.get(0);
+						result.add(new OpenPoints.Fix(MOVE_READ_FLAG,
+							I18NConstants.FIX_MOVE_READ_FLAG__OBJECT_DEVICE_SENDER_SENDERDEVICE.fill(objectName(reader),
+								deviceAddress(reader), objectName(sender), deviceAddress(sender)),
+							() -> moveReadFlag(reader, sender)));
+					}
+					break;
+				}
+				default:
+					break;
 			}
 			return result;
 		}
@@ -145,6 +182,27 @@ public final class RuleReads {
 	 * ({@link Problem#fixes()}).
 	 */
 	public static final OpenPoints.FixKind READ_FLAG = new OpenPoints.FixKind("readFlag", I18NConstants.FIX_READ_FLAG);
+
+	/**
+	 * The kind of the fixes letting the controller own the value of the address read
+	 * ({@link #keep(TLObject)}, haumacher/ehome #248).
+	 */
+	public static final OpenPoints.FixKind CONTROLLER_KEEPS =
+		new OpenPoints.FixKind("controllerKeeps", I18NConstants.FIX_CONTROLLER_KEEPS);
+
+	/**
+	 * The kind of the fixes removing the read flag of an object that does not send on the address
+	 * ({@link #removeReadFlag(TLObject)}, haumacher/ehome #250).
+	 */
+	public static final OpenPoints.FixKind REMOVE_READ_FLAG =
+		new OpenPoints.FixKind("removeReadFlag", I18NConstants.FIX_REMOVE_READ_FLAG);
+
+	/**
+	 * The kind of the fixes moving the read flag of an object that does not send on the address to
+	 * the only object that does ({@link #moveReadFlag(TLObject, TLObject)}, haumacher/ehome #250).
+	 */
+	public static final OpenPoints.FixKind MOVE_READ_FLAG =
+		new OpenPoints.FixKind("moveReadFlag", I18NConstants.FIX_MOVE_READ_FLAG);
 
 	private static final String KEY = RuleReads.class.getName();
 
@@ -189,14 +247,91 @@ public final class RuleReads {
 		if (connection == null || !connection.tValid() || !DatapointSettings.transmits(connection)) {
 			return 0;
 		}
-		// ehome.physical has no Java binding yet (haumacher/ehome #198): the target through its part.
-		Object target = connection.tValue(TLModelUtil.findPart("ehome.physical:Connection#target"));
-		if (!(target instanceof TLObject address) || !readers(address).isEmpty()) {
+		TLObject address = ((Connection) connection).getTarget();
+		if (address == null || !readers(address).isEmpty() || DatapointSettings.readable(address)) {
 			return 0;
 		}
 		ObjectFlags.set(GroupAddressConnections.device(connection), GroupAddressConnections.object(connection),
 			"canRead", Boolean.TRUE);
 		return 1;
+	}
+
+	/**
+	 * Removes the read flag of the object of the given connection (haumacher/ehome #250). Must run in
+	 * a transaction.
+	 *
+	 * @param connection
+	 *        The connection of the object to the address (<code>ehome.physical:Connection</code>).
+	 * @return 1 where the flag was removed, else 0.
+	 */
+	public static int removeReadFlag(TLObject connection) {
+		if (connection == null || !connection.tValid() || !DatapointSettings.enabled("canRead",
+			connection.tContainer(), GroupAddressConnections.object(connection))) {
+			return 0;
+		}
+		ObjectFlags.set(GroupAddressConnections.device(connection), GroupAddressConnections.object(connection),
+			"canRead", Boolean.FALSE);
+		return 1;
+	}
+
+	/**
+	 * Moves the read flag of the object of the first connection, which does not send on the address,
+	 * to the object of the second, which does (haumacher/ehome #250): removes the first one's flag and
+	 * sets the second one's where no other object of the address keeps the read flag
+	 * ({@link #choose(TLObject)}). Must run in a transaction.
+	 *
+	 * @return The number of flags changed.
+	 */
+	public static int moveReadFlag(TLObject reader, TLObject sender) {
+		return removeReadFlag(reader) + choose(sender);
+	}
+
+	/**
+	 * Lets the controller own the value of the address (haumacher/ehome #248): it keeps the value
+	 * across restarts, answers the reads of the address where no object has the read flag, and starts
+	 * with the neutral value of the address's type where no initial value is entered. Must run in a
+	 * transaction.
+	 *
+	 * @param address
+	 *        The group address (<code>ehome.logical:GroupAddress</code>).
+	 * @return 1 where something was changed, else 0.
+	 */
+	public static int keep(TLObject address) {
+		if (!(address instanceof GroupAddress settings) || !address.tValid()) {
+			return 0;
+		}
+		int result = 0;
+		if (!settings.getRuntimePersist()) {
+			settings.setRuntimePersist(true);
+			result = 1;
+		}
+		if (!settings.getRuntimeReadable() && readers(address).isEmpty()) {
+			settings.setRuntimeReadable(true);
+			result = 1;
+		}
+		String initial = settings.getRuntimeInitial();
+		String type = DatapointSettings.valueType(address);
+		if ((initial == null || initial.isBlank()) && type != null) {
+			settings.setRuntimeInitial(ApplicationDatapoints.neutralInitial(type));
+			result = 1;
+		}
+		return result;
+	}
+
+	private static OpenPoints.Fix keepFix(TLObject address) {
+		return new OpenPoints.Fix(CONTROLLER_KEEPS,
+			I18NConstants.FIX_CONTROLLER_KEEPS__DATAPOINT.fill(DatapointNames.name(address)), () -> keep(address));
+	}
+
+	/** The connections to the address of the objects sending on it. */
+	private static List<TLObject> senders(TLObject address) {
+		List<TLObject> result = new ArrayList<>();
+		for (TLObject connection : GroupAddressConnections.connections(address)) {
+			if (DatapointSettings.transmits(connection)) {
+				result.add(connection);
+			}
+		}
+		return result;
 	}
 
 	/**
@@ -263,13 +398,8 @@ public final class RuleReads {
 			return List.of();
 		}
 		List<TLObject> connections = GroupAddressConnections.connections(address);
-		List<TLObject> senders = new ArrayList<>();
-		for (TLObject connection : connections) {
-			if (DatapointSettings.transmits(connection)) {
-				// Without the read flag, else the derivation would read it on start.
-				senders.add(connection);
-			}
-		}
+		// Without the read flag, else the derivation would read it on start.
+		List<TLObject> senders = senders(address);
 		List<Problem> result = new ArrayList<>();
 		for (TLObject reader : readers(address)) {
 			if (!senders.contains(reader)) {
@@ -323,6 +453,10 @@ public final class RuleReads {
 	private static String objectName(TLObject connection) {
 		String text = GroupAddressConnections.objectText(connection);
 		return text == null ? "?" : text;
+	}
+
+	private static String deviceAddress(TLObject connection) {
+		return GroupAddressConnections.addressText(GroupAddressConnections.device(connection));
 	}
 
 	private static String deviceName(TLObject connection) {

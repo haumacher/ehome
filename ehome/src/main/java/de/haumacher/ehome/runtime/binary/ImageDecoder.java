@@ -540,10 +540,11 @@ public final class ImageDecoder {
 			}
 			if ((flags & ImageCompiler.VIRTUAL) != 0) {
 				json.put("virtual", new LinkedHashMap<>());
-				if ((i(dp, "init") & Layout.INIT_INITIAL) != 0) {
-					// The initial value (9.7, format 1.2): the constant in the source's literal form.
-					json.put("initial", Values.toJson(constant(i(dp, "initial"))));
-				}
+			}
+			if ((i(dp, "init") & Layout.INIT_INITIAL) != 0) {
+				// The initial value (9.7, format 1.2; of a persisted datapoint format 1.4): the constant in
+				// the source's literal form.
+				json.put("initial", Values.toJson(constant(i(dp, "initial"))));
 			}
 			result.add(json);
 		}

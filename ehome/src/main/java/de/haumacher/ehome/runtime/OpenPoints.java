@@ -29,6 +29,7 @@ import com.top_logic.model.annotate.TLConstraints;
 import com.top_logic.model.annotate.util.ConstraintCheck;
 import com.top_logic.util.Resources;
 
+import de.haumacher.ehome.model.logical.GroupAddress;
 import de.haumacher.ehome.model.project.Project;
 import de.haumacher.ehome.programming.GroupAddressConnections;
 
@@ -49,7 +50,8 @@ import de.haumacher.ehome.programming.GroupAddressConnections;
  * {@link ConstraintCheck.ConstraintType#WARNING}), with the same message;</li>
  * <li>a datapoint a rule reads that nobody can be asked for after a restart ({@link RuleReads},
  * haumacher/ehome #216), a warning with the datapoint, the objects meant and the cause;</li>
- * <li>a note of the image build (what the export left out).</li>
+ * <li>a note of the image build (what the export left out), about the group address it names where
+ * it names one (haumacher/ehome #250).</li>
  * </ul>
  * <p>
  * A refusal at an object that has warnings at its fields is not listed again: the loader stops at
@@ -257,18 +259,22 @@ public final class OpenPoints {
 		notes.addAll(report.getNotes());
 		for (String note : notes) {
 			if (!readTexts.contains(note)) {
-				result.add(new Point(Kind.NOTE, project, null, ResKey.text(note), null, List.of(), null, List.of()));
+				// A note about a group address is about it (haumacher/ehome #250).
+				TLObject subject = image.noteSubject(note);
+				result.add(new Point(Kind.NOTE, subject == null ? project : subject, null, ResKey.text(note),
+					subject instanceof GroupAddress ? subject : null, List.of(), null, List.of()));
 			}
 		}
 		return Collections.unmodifiableList(result);
 	}
 
 	/**
-	 * The warnings at the fields of the runtime objects of the project and their parts.
+	 * The warnings at the fields of the runtime objects of the project and their parts, and of its
+	 * group addresses (the initial value of one the controller does not keep, haumacher/ehome #248).
 	 */
 	private static List<Point> warnings(TLObject project) {
 		Project typed = (Project) project;
-		List<TLObject> roots = new ArrayList<>();
+		List<TLObject> roots = new ArrayList<>(RuntimeFunctions.groupAddresses(project));
 		roots.addAll(typed.getRules());
 		roots.addAll(typed.getSchedules());
 		roots.addAll(typed.getFunctions());
@@ -308,7 +314,8 @@ public final class OpenPoints {
 			for (ConstraintCheck check : checks.computeIfAbsent(part, OpenPoints::warningChecks)) {
 				ResKey problem = check.check(obj, part);
 				if (problem != null) {
-					result.add(new Point(Kind.WARNING, obj, part, problem, null, List.of(), null, List.of()));
+					result.add(new Point(Kind.WARNING, obj, part, problem, obj instanceof GroupAddress ? obj : null,
+						List.of(), null, List.of()));
 				}
 			}
 		}

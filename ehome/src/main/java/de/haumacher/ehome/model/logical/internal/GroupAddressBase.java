@@ -142,6 +142,15 @@ public interface GroupAddressBase extends de.haumacher.ehome.model.logical.Group
 	String RUNTIME_FLAGS_SOURCE_ATTR = "runtimeFlagsSource";
 
 	/**
+	 * Part <code>runtimeInitial</code> of <code>GroupAddress</code>
+	 * 
+	 * <p>
+	 * Declared as <code>tl.core:String</code> in configuration.
+	 * </p>
+	 */
+	String RUNTIME_INITIAL_ATTR = "runtimeInitial";
+
+	/**
 	 * Part <code>runtimePersist</code> of <code>GroupAddress</code>
 	 * 
 	 * <p>
@@ -358,6 +367,20 @@ public interface GroupAddressBase extends de.haumacher.ehome.model.logical.Group
 	 */
 	default String getRuntimeFlagsSource() {
 		return (String) tValueByName(RUNTIME_FLAGS_SOURCE_ATTR);
+	}
+
+	/**
+	 * Getter for part {@link #RUNTIME_INITIAL_ATTR}.
+	 */
+	default String getRuntimeInitial() {
+		return (String) tValueByName(RUNTIME_INITIAL_ATTR);
+	}
+
+	/**
+	 * Setter for part {@link #RUNTIME_INITIAL_ATTR}.
+	 */
+	default void setRuntimeInitial(String newValue) {
+		tUpdateByName(RUNTIME_INITIAL_ATTR, newValue);
 	}
 
 	/**

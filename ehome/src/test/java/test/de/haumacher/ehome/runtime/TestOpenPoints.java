@@ -8,6 +8,7 @@ import static test.de.haumacher.ehome.importer.TestEtsImport.importSample;
 import static test.de.haumacher.ehome.importer.TestEtsImport.instances;
 import static test.de.haumacher.ehome.runtime.TestFunctionProposal.address;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -35,6 +36,7 @@ import com.top_logic.util.Resources;
 import com.top_logic.util.TLContext;
 import com.top_logic.util.model.ModelService;
 
+import de.haumacher.ehome.model.logical.GroupAddress;
 import de.haumacher.ehome.model.logical.ProjectDatapoint;
 import de.haumacher.ehome.model.operational.Interface;
 import de.haumacher.ehome.model.physical.Connection;
@@ -48,13 +50,17 @@ import de.haumacher.ehome.programming.DeviceSettings;
 import de.haumacher.ehome.programming.GroupAddressConnections;
 import de.haumacher.ehome.programming.ObjectFlags;
 import de.haumacher.ehome.programming.download.DownloadQueue;
+import de.haumacher.ehome.runtime.ApplicationDatapoints;
+import de.haumacher.ehome.runtime.DatapointNames;
 import de.haumacher.ehome.runtime.DatapointSettings;
+import de.haumacher.ehome.runtime.Deployer;
 import de.haumacher.ehome.runtime.FunctionProposal;
 import de.haumacher.ehome.runtime.GroupAddressIds;
 import de.haumacher.ehome.runtime.OpenPoints;
 import de.haumacher.ehome.runtime.RuleFunctions;
 import de.haumacher.ehome.runtime.RuleReads;
 import de.haumacher.ehome.runtime.RuntimeFunctions;
+import de.haumacher.ehome.runtime.RuntimeImage;
 
 /**
  * The open points of a project and their fixes (haumacher/ehome #247), on the KNX test system.
@@ -117,8 +123,9 @@ public class TestOpenPoints extends BasicTestCase {
 			List<OpenPoints.Point> selected = new ArrayList<>();
 			for (OpenPoints.Point point : reads) {
 				assertSame(rule, point.object());
-				assertEquals(1, point.fixes().size());
-				assertEquals(RuleReads.READ_FLAG.id(), point.fixes().get(0).kind().id());
+				// The read flag of the sender, and the controller keeping the value (haumacher/ehome #248).
+				assertEquals(List.of(RuleReads.READ_FLAG.id(), RuleReads.CONTROLLER_KEEPS.id()),
+					point.fixes().stream().map(f -> f.kind().id()).toList());
 				if (!point.connections().contains(unselected)) {
 					selected.add(point);
 				}
@@ -138,11 +145,13 @@ public class TestOpenPoints extends BasicTestCase {
 					order.stream().filter(d -> d == device).count());
 			}
 
-			// One choice for the selected points: the kind, offered by all five.
+			// The kinds for the selected points, each offered by all five.
 			List<Map<String, Object>> choices = OpenPoints.choices(selected);
-			assertEquals(1, choices.size());
+			assertEquals(2, choices.size());
 			assertEquals(Integer.valueOf(5), choices.get(0).get("points"));
 			assertEquals(RuleReads.READ_FLAG, choices.get(0).get("choice"));
+			assertEquals(Integer.valueOf(5), choices.get(1).get("points"));
+			assertEquals(RuleReads.CONTROLLER_KEEPS, choices.get(1).get("choice"));
 
 			// The devices as if their configuration had been downloaded long ago.
 			Date longAgo = new Date(0);
@@ -221,8 +230,9 @@ public class TestOpenPoints extends BasicTestCase {
 			assertEquals(1, reads.size());
 			OpenPoints.Point point = reads.get(0);
 			assertEquals(List.of(one, two), point.connections());
-			assertEquals(2, point.fixes().size());
+			assertEquals(3, point.fixes().size());
 			assertEquals(2, point.fixes(RuleReads.READ_FLAG).size());
+			assertEquals(1, point.fixes(RuleReads.CONTROLLER_KEEPS).size());
 
 			// The kind applied to the point: several fixes to choose from, nothing set, the point named.
 			try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
@@ -235,7 +245,7 @@ public class TestOpenPoints extends BasicTestCase {
 
 			// For the single point, its fixes are the choice; the second one sets the flag of key 2 alone.
 			List<Map<String, Object>> choices = OpenPoints.choices(List.of(point));
-			assertEquals(2, choices.size());
+			assertEquals(3, choices.size());
 			try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
 				assertNull(OpenPoints.apply(List.of(point), choices.get(1)));
 				tx.commit();
@@ -277,6 +287,208 @@ public class TestOpenPoints extends BasicTestCase {
 		} finally {
 			SharedData.deleteProjects(projects);
 		}
+	}
+
+	/**
+	 * The controller keeps the value (haumacher/ehome #248): offered beside the read flag on a sender
+	 * without it, alone where no object sends; applied by kind to two selected points it sets
+	 * persistence, the read answer and the neutral value of the type, the points are gone and the
+	 * read-flag fix was not applied. The image carries the initial value (schema 1.11), validates and
+	 * compiles to format 1.4, which a controller of 1.3 refuses before sending. Without persistence
+	 * the image leaves it out and a warning at the field names it; the controller answering reads,
+	 * no read flag is offered or set (one answerer).
+	 */
+	public void testControllerKeepsTheValue() throws Exception {
+		List<TLObject> before = instances("ehome.project:Project");
+		importSample("samples/KNX-Testsystem.knxproj");
+		List<TLObject> projects = SharedData.newProjects(before);
+		try {
+			TLObject project = projects.get(0);
+			List<TLObject> single = singleSenders(project);
+			assertTrue(single.toString(), single.size() >= 2);
+			TLObject flagless = single.get(0);
+			TLObject removed = single.get(1);
+			TLObject owned = target(flagless);
+			TLObject orphan = target(removed);
+			update(() -> {
+				clearReadFlag(flagless);
+				// The type stays the address's own when its only object is gone.
+				((GroupAddress) orphan).setDatapointTypes(List.of(((GroupAddress) orphan).getEffectiveDatapointType()));
+				DeviceSettings.disconnect(removed);
+			});
+
+			Rule rule = rule(project, "keep", "Keep", List.of(flagless));
+			update(() -> reaction(rule).setCondition("@\"" + GroupAddressIds.datapointId(orphan) + "\""));
+			List<OpenPoints.Point> reads = reads(OpenPoints.pointsOf(rule));
+			assertEquals(2, reads.size());
+			OpenPoints.Point noReadFlag = point(reads, owned);
+			OpenPoints.Point noObject = point(reads, orphan);
+			// The read flag and the controller keeping the value: the user picks.
+			assertEquals(2, noReadFlag.fixes().size());
+			assertEquals(1, noReadFlag.fixes(RuleReads.READ_FLAG).size());
+			assertEquals(1, noReadFlag.fixes(RuleReads.CONTROLLER_KEEPS).size());
+			assertEquals(List.of(RuleReads.CONTROLLER_KEEPS.id()), noObject.fixes().stream().map(f -> f.kind().id()).toList());
+			assertEquals(en(() -> "The controller keeps the value of \"" + DatapointNames.name(orphan) + "\""),
+				en(() -> text(noObject.fixes().get(0).label())));
+
+			List<Map<String, Object>> choices = OpenPoints.choices(List.of(noReadFlag, noObject));
+			assertEquals(2, choices.size());
+			Map<String, Object> keep = choices.stream()
+				.filter(c -> c.get("choice") == RuleReads.CONTROLLER_KEEPS).findFirst().orElseThrow();
+			assertEquals(Integer.valueOf(2), keep.get("points"));
+			try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+				assertNull(OpenPoints.apply(List.of(noReadFlag, noObject), keep));
+				tx.commit();
+			}
+			assertEquals(List.of(), reads(OpenPoints.pointsOf(rule)));
+			for (TLObject address : List.of(owned, orphan)) {
+				GroupAddress settings = (GroupAddress) address;
+				assertTrue(settings.getRuntimePersist());
+				assertTrue(settings.getRuntimeReadable());
+				assertEquals(ApplicationDatapoints.neutralInitial(DatapointSettings.valueType(address)),
+					settings.getRuntimeInitial());
+			}
+			// The read flag was not set.
+			assertEquals(List.of(), RuleReads.readers(owned));
+
+			// The image: the initial value of the persisted, readable datapoint, schema 1.11, format 1.4.
+			update(() -> ((GroupAddress) owned).setRuntimeInitial("true"));
+			RuntimeImage image = RuntimeImage.build(project, 1, Instant.EPOCH);
+			Map<?, ?> datapoint = datapoint(image, owned);
+			assertEquals(Boolean.TRUE, datapoint.get("persist"));
+			assertEquals(Boolean.TRUE, datapoint.get("readable"));
+			assertEquals(Boolean.TRUE, datapoint.get("initial"));
+			assertNotNull(((Map<?, ?>) datapoint.get("knx")).get("send"));
+			assertEquals("1.11", ((Map<?, ?>) image.getJson().get("image")).get("schemaVersion"));
+			assertTrue(image.validate().toString(), image.validate().isValid());
+			byte[] bytes = image.compile(null);
+			assertEquals(4, (bytes[6] & 0xFF) | (bytes[7] & 0xFF) << 8);
+			ResKey refusal = Deployer.formatRefusal("1.3", "C", image.getJson());
+			assertNotNull(refusal);
+			assertEquals("The controller C reads format 1.3; this project needs 1.4 (the initial values of persisted"
+				+ " group addresses): update the firmware.", en(() -> text(refusal)));
+			assertNull(Deployer.formatRefusal("1.4", "C", image.getJson()));
+
+			// The controller answers the reads: no read flag besides it.
+			assertEquals(0, RuleReads.choose(flagless));
+			update(() -> ((GroupAddress) owned).setRuntimePersist(false));
+			OpenPoints.Point again = point(reads(OpenPoints.pointsOf(rule)), owned);
+			assertEquals(List.of(RuleReads.CONTROLLER_KEEPS.id()), again.fixes().stream().map(f -> f.kind().id()).toList());
+
+			// Without persistence: no initial value in the image, a warning at the field.
+			RuntimeImage without = RuntimeImage.build(project, 2, Instant.EPOCH);
+			assertFalse(datapoint(without, owned).containsKey("initial"));
+			OpenPoints.Point warning = only(OpenPoints.points(project), OpenPoints.Kind.WARNING, owned);
+			assertEquals("runtimeInitial", warning.field().getName());
+			assertSame(owned, warning.datapoint());
+			assertEquals("Only a datapoint kept across restarts has an initial value.", en(() -> text(warning.message())));
+		} finally {
+			SharedData.deleteProjects(projects);
+		}
+	}
+
+	/**
+	 * The fixes of the points without one before haumacher/ehome #250: the read flag of an object
+	 * that does not send on the address is removed, or moved to the only sender; an object connected
+	 * without sending is offered the controller keeping the value. A note of the image build about a
+	 * group address is about it.
+	 */
+	public void testReadFlagNotSendingAndNotes() throws Exception {
+		List<TLObject> before = instances("ehome.project:Project");
+		importSample("samples/KNX-Testsystem.knxproj");
+		List<TLObject> projects = SharedData.newProjects(before);
+		try {
+			TLObject project = projects.get(0);
+			List<TLObject> single = singleSenders(project);
+			assertTrue(single.toString(), single.size() >= 3);
+			TLObject sender = single.get(0);
+			TLObject address = target(sender);
+			TLObject other = single.get(1);
+			TLObject untyped = target(single.get(2));
+			// The object of another address listens on the address with its read flag; the sender has none.
+			TLObject[] reader = new TLObject[1];
+			update(() -> {
+				clearReadFlag(sender);
+				reader[0] = DeviceSettings.connect(GroupAddressConnections.device(other),
+					GroupAddressConnections.object(other), address,
+					((TLEnumeration) TLModelUtil.findType("ehome.physical:ConnectionType")).getClassifier("receive"));
+				ObjectFlags.set(GroupAddressConnections.device(other), GroupAddressConnections.object(other), "canRead",
+					Boolean.TRUE);
+			});
+			Rule rule = rule(project, "moved", "Moved", List.of(sender));
+			OpenPoints.Point point = point(reads(OpenPoints.pointsOf(rule)), address);
+			assertEquals(List.of(reader[0]), point.connections());
+			assertEquals(List.of(RuleReads.REMOVE_READ_FLAG.id(), RuleReads.MOVE_READ_FLAG.id()),
+				point.fixes().stream().map(f -> f.kind().id()).toList());
+			String readerName = GroupAddressConnections.objectText(other) + "\" ("
+				+ GroupAddressConnections.addressText(GroupAddressConnections.device(other)) + ")";
+			assertEquals(en(() -> "Remove the read flag of \"" + readerName),
+				en(() -> text(point.fixes().get(0).label())));
+			assertEquals(en(() -> "Move the read flag of \"" + readerName + " to \""
+				+ GroupAddressConnections.objectText(sender) + "\" ("
+				+ GroupAddressConnections.addressText(GroupAddressConnections.device(sender)) + ")"),
+				en(() -> text(point.fixes().get(1).label())));
+			try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+				assertNull(OpenPoints.apply(List.of(point), OpenPoints.choices(List.of(point)).get(1)));
+				tx.commit();
+			}
+			assertEquals(List.of(sender), RuleReads.readers(address));
+			assertEquals(List.of(), reads(OpenPoints.pointsOf(rule)));
+
+			// Connected without sending: the sender gone, the listener left; the controller keeps the value.
+			update(() -> {
+				clearReadFlag(sender);
+				DeviceSettings.disconnect(sender);
+			});
+			OpenPoints.Point notSending = point(reads(OpenPoints.pointsOf(rule)), address);
+			assertEquals(List.of(reader[0]), notSending.connections());
+			assertEquals(List.of(RuleReads.CONTROLLER_KEEPS.id()),
+				notSending.fixes().stream().map(f -> f.kind().id()).toList());
+
+			// A group address without a datapoint type: the note is about it.
+			update(() -> {
+				for (TLObject connection : GroupAddressConnections.connections(untyped)) {
+					DeviceSettings.disconnect(connection);
+				}
+				((GroupAddress) untyped).setDatapointTypes(List.of());
+			});
+			OpenPoints.Point note = only(OpenPoints.points(project), OpenPoints.Kind.NOTE, untyped);
+			assertSame(untyped, note.datapoint());
+			Map<String, Object> row = OpenPoints.rows(List.of(note)).get(0);
+			assertSame(untyped, row.get("datapoint"));
+		} finally {
+			SharedData.deleteProjects(projects);
+		}
+	}
+
+	/** The connections of the only senders of addresses with no other connection, in address order. */
+	private static List<TLObject> singleSenders(TLObject project) {
+		List<TLObject> result = new ArrayList<>();
+		for (TLObject address : RuntimeFunctions.groupAddresses(project)) {
+			List<TLObject> senders = senders(address);
+			if (senders.size() == 1 && GroupAddressConnections.connections(address).size() == 1
+				&& DatapointSettings.valueType(address) != null && RuntimeImage.timeMasterId(project, address) == null) {
+				result.add(senders.get(0));
+			}
+		}
+		return result;
+	}
+
+	/** The point about the given datapoint; fails unless there is one. */
+	private static OpenPoints.Point point(List<OpenPoints.Point> points, TLObject datapoint) {
+		return points.stream().filter(p -> p.datapoint() == datapoint).findFirst()
+			.orElseThrow(() -> new AssertionError("No point about " + datapoint));
+	}
+
+	/** The datapoint of the image of the given group address. */
+	private static Map<?, ?> datapoint(RuntimeImage image, TLObject address) {
+		String id = GroupAddressIds.datapointId(address);
+		for (Object entry : (List<?>) image.getJson().get("datapoints")) {
+			if (entry instanceof Map<?, ?> dp && id.equals(dp.get("id"))) {
+				return dp;
+			}
+		}
+		throw new AssertionError("No datapoint " + id);
 	}
 
 	/** The point of the given kind about the given object; fails unless there is one. */

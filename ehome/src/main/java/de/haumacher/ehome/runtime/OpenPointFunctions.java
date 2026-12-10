@@ -53,7 +53,12 @@ public class OpenPointFunctions extends GenericMethod {
 		 * what was left alone, for the user, or nothing ({@link OpenPoints#apply(java.util.Collection,
 		 * Object)}); must run in a transaction.
 		 */
-		openPointApply(2, false);
+		openPointApply(2, false),
+		/**
+		 * <code>datapointName(datapoint)</code>: the display text of a datapoint, <code>Name (id)</code>
+		 * ({@link DatapointNames#name(TLObject)}, haumacher/ehome #250).
+		 */
+		datapointName(1, true);
 
 		private final int _arity;
 
@@ -117,6 +122,8 @@ public class OpenPointFunctions extends GenericMethod {
 				ResKey left = OpenPoints.apply(OpenPoints.points(arguments[0]), arguments[1]);
 				return left == null ? null : Resources.getInstance().getString(left);
 			}
+			case datapointName:
+				return arguments[0] instanceof TLObject datapoint ? DatapointNames.name(datapoint) : null;
 			default:
 				return null;
 		}

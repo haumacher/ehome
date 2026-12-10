@@ -53,12 +53,16 @@ final class ImageWriter {
 	 *        The private installation key (its seed, 64 hex digits) to sign with, <code>null</code> for
 	 *        an unsigned image.
 	 */
-	/** Whether a datapoint of the tables has an initial value (9.7, format 1.2). */
-	private static boolean hasInitial(SortedMap<Integer, List<Map<String, Object>>> tables) {
+	/**
+	 * Whether a datapoint of the tables has an initial value (9.7, format 1.2), with <code>all</code>
+	 * <code>false</code> one without the flag <code>virtual</code> (format 1.4).
+	 */
+	private static boolean hasInitial(SortedMap<Integer, List<Map<String, Object>>> tables, boolean all) {
 		List<Map<String, Object>> datapoints = tables.get(Integer.valueOf(Layout.DATAPOINTS));
 		if (datapoints != null) {
 			for (Map<String, Object> rec : datapoints) {
-				if (rec.get("init") instanceof Number init && (init.intValue() & Layout.INIT_INITIAL) != 0) {
+				if (rec.get("init") instanceof Number init && (init.intValue() & Layout.INIT_INITIAL) != 0
+					&& (all || !(rec.get("flags") instanceof Number flags) || (flags.intValue() & ImageCompiler.VIRTUAL) == 0)) {
 					return true;
 				}
 			}
@@ -164,9 +168,10 @@ final class ImageWriter {
 		ByteBuffer out = ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN);
 		out.put(0, Layout.MAGIC);
 		out.putShort(4, (short) Layout.MAJOR);
-		// The oldest minor version with what the image uses (spec/runtime-image.md 8): 1.3 a meter, 1.2
-		// an initial value of a datapoint, 1.1 the sections of the anonymous pages.
-		out.putShort(6, (short) (hasMeter(tables) ? 3 : hasInitial(tables) ? 2
+		// The oldest minor version with what the image uses (spec/runtime-image.md 8): 1.4 an initial
+		// value of a datapoint without virtual, 1.3 a meter, 1.2 an initial value of a datapoint, 1.1 the
+		// sections of the anonymous pages.
+		out.putShort(6, (short) (hasInitial(tables, false) ? 4 : hasMeter(tables) ? 3 : hasInitial(tables, true) ? 2
 			: byteSections.containsKey(Integer.valueOf(Layout.UI_ANONYMOUS)) ? 1 : 0));
 		out.putInt(8, total);
 		out.putInt(16, signed ? Layout.FLAG_SIGNED : 0);

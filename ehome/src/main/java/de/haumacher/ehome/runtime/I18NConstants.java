@@ -252,6 +252,11 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey2 DEPLOY_REFUSED_CHART_RANGES__CONTROLLER_FORMAT;
 
 	/**
+	 * @en The controller {0} reads format {1}; this project needs 1.4 (the initial values of persisted group addresses): update the firmware.
+	 */
+	public static ResKey2 DEPLOY_REFUSED_PERSISTED_INITIAL__CONTROLLER_FORMAT;
+
+	/**
 	 * @en An identifier has 1 to 32 letters, digits and the characters _ . -
 	 */
 	public static ResKey INVALID_IDENTIFIER;
@@ -1368,9 +1373,9 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey IMAGE_KNX_OR_ZIGBEE;
 
 	/**
-	 * @en Only an application datapoint has an initial value.
+	 * @en Only an application datapoint or a persisted datapoint has an initial value.
 	 */
-	public static ResKey IMAGE_INITIAL_WITHOUT_VIRTUAL;
+	public static ResKey IMAGE_INITIAL_WITHOUT_VIRTUAL_OR_PERSIST;
 
 	/**
 	 * @en The initial value is not a value of the type {0}.
@@ -2583,6 +2588,41 @@ public class I18NConstants extends I18NConstantsBase {
 	 * @en Set the read flag of "{0}" ({1})
 	 */
 	public static ResKey2 FIX_READ_FLAG__OBJECT_DEVICE;
+
+	/**
+	 * @en The controller keeps the value
+	 */
+	public static ResKey FIX_CONTROLLER_KEEPS;
+
+	/**
+	 * @en The controller keeps the value of "{0}"
+	 */
+	public static ResKey1 FIX_CONTROLLER_KEEPS__DATAPOINT;
+
+	/**
+	 * @en Remove the read flag
+	 */
+	public static ResKey FIX_REMOVE_READ_FLAG;
+
+	/**
+	 * @en Remove the read flag of "{0}" ({1})
+	 */
+	public static ResKey2 FIX_REMOVE_READ_FLAG__OBJECT_DEVICE;
+
+	/**
+	 * @en Move the read flag to the sender
+	 */
+	public static ResKey FIX_MOVE_READ_FLAG;
+
+	/**
+	 * @en Move the read flag of "{0}" ({1}) to "{2}" ({3})
+	 */
+	public static ResKey4 FIX_MOVE_READ_FLAG__OBJECT_DEVICE_SENDER_SENDERDEVICE;
+
+	/**
+	 * @en Only a datapoint kept across restarts has an initial value.
+	 */
+	public static ResKey INITIAL_VALUE_WITHOUT_PERSIST;
 
 	/**
 	 * @en Refusal

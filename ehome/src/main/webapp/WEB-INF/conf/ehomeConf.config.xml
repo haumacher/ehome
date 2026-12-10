@@ -402,6 +402,8 @@
 						<show view="projects/rules.view.xml">
 							<bind channel="rule"/>
 						</show>
+						<!-- On the tab "Rule", with its fields and its open points (haumacher/ehome #250). -->
+						<show view="projects/rule-detail.view.xml"/>
 					</target>
 					<!-- A schedule entry in the schedule of its project. -->
 					<target type="ehome.runtime:ScheduleEntry">

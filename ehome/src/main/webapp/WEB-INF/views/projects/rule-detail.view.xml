@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+	The tab "Rule" of a rule (rules.view.xml): its own fields and its open points (haumacher/ehome
+	#247, open-points-table.view.xml). A view of its own, so that a rule shown through a link lands on
+	this tab (the display target of ehome.runtime:Rule in ehomeConf.config.xml, haumacher/ehome #250).
+
+	"project" carries the project, "rule" the rule.
+-->
+<view>
+	<channels>
+		<channel name="project"/>
+		<channel name="rule"/>
+		<!--
+			The open points of the selected rule and its parts (haumacher/ehome #216, #247): among them the
+			datapoints it reads that nobody can be asked for after a restart, with their fixes; every
+			change the runtime image is built from recomputes them.
+		-->
+		<derived-channel name="rulePoints"
+			expr="if($rule == null, [], openPointsOf($rule))"
+			inputs="rule"
+			observed-types="ehome.project:Project,ehome.logical:GroupAddress,ehome.physical:Connection,ehome.physical:Connector,ehome.physical:ParameterSetting,ehome.building:Building,ehome.building:Location,ehome.zigbee:ZigbeeDevice,ehome.zigbee:ZigbeeEndpoint,ehome.zigbee:ZigbeeFunction,ehome.runtime:Function,ehome.runtime:Control,ehome.runtime:ApplicationDatapoint,ehome.runtime:Rule,ehome.runtime:RuleTimeline,ehome.runtime:TimelinePlan,ehome.runtime:TimelinePoint,ehome.runtime:TimelineAssignment,ehome.runtime:RuleParameter,ehome.runtime:RuleChoice,ehome.runtime:RuleTimer,ehome.runtime:RuleState,ehome.runtime:Reaction,ehome.runtime:Trigger,ehome.runtime:Action,ehome.runtime:ScheduleEntry,ehome.runtime:Page,ehome.runtime:PageSection,ehome.runtime:PageElement,ehome.runtime:ChartSeries,ehome.runtime:ChartReference,ehome.runtime:BlockInstance,ehome.runtime:BlockPort,ehome.runtime:BlockBinding,ehome.runtime:BlockParameter"
+		/>
+	</channels>
+	<panel>
+		<title>
+			<en>Rule</en>
+			<de>Regel</de>
+		</title>
+		<stack>
+			<form
+				input="rule"
+				with-inset="true"
+			>
+				<field attribute="name"/>
+				<field attribute="identifier"/>
+				<field attribute="order"/>
+				<field attribute="enabled"/>
+				<field attribute="enabledAdjustable"/>
+				<field attribute="initialState"/>
+				<field attribute="description"/>
+			</form>
+			<visible-if
+				expr="!$rulePoints.isEmpty()"
+				input="rulePoints"
+			>
+				<view-ref view="projects/open-points-table.view.xml">
+					<bind
+						channel="project"
+						to="project"
+					/>
+					<bind
+						channel="points"
+						to="rulePoints"
+					/>
+				</view-ref>
+			</visible-if>
+		</stack>
+	</panel>
+</view>

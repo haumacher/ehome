@@ -269,6 +269,13 @@ public class EhomeLogicalFactory extends com.top_logic.element.meta.kbbased.Abst
 	}
 
 	/**
+	 * Lookup {@link GroupAddress#RUNTIME_INITIAL_ATTR} of {@link GroupAddress}.
+	 */
+	public static com.top_logic.model.TLProperty getRuntimeInitialGroupAddressAttr() {
+		return (com.top_logic.model.TLProperty) getGroupAddressType().getPart(GroupAddress.RUNTIME_INITIAL_ATTR);
+	}
+
+	/**
 	 * Lookup {@link GroupAddress#RUNTIME_PERSIST_ATTR} of {@link GroupAddress}.
 	 */
 	public static com.top_logic.model.TLProperty getRuntimePersistGroupAddressAttr() {

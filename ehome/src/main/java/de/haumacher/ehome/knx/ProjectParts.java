@@ -168,6 +168,7 @@ public final class ProjectParts {
 		"ehome.logical:GroupAddress#runtimeReadOnStart",
 		"ehome.logical:GroupAddress#runtimeReadable",
 		"ehome.logical:GroupAddress#runtimePersist",
+		"ehome.logical:GroupAddress#runtimeInitial",
 		"ehome.logical:GroupAddress#runtimeUnit",
 		"ehome.logical:GroupAddress#recording",
 		"ehome.logical:GroupAddress#meter");

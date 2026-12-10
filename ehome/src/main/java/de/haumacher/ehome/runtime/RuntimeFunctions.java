@@ -176,6 +176,12 @@ public class RuntimeFunctions extends GenericMethod {
 		 */
 		runtimeInitialProblem,
 		/**
+		 * <code>runtimeInitialPersistProblem(text, persist)</code>: the warning at the initial value of a
+		 * group address the controller does not keep across restarts
+		 * ({@link ApplicationDatapoints#initialPersistProblem(Object, Object)}, haumacher/ehome #248).
+		 */
+		runtimeInitialPersistProblem,
+		/**
 		 * <code>runtimeInitialNeutral(datapoint)</code>: the neutral value of the application
 		 * datapoint's type, its initial value while none is entered
 		 * ({@link ApplicationDatapoints#neutralInitial(String)}, haumacher/ehome #217).
@@ -288,6 +294,8 @@ public class RuntimeFunctions extends GenericMethod {
 				return problem(argument, ApplicationDatapoints::unitProblem);
 			case runtimeInitialProblem:
 				return ApplicationDatapoints.initialProblem(argument, arguments[1]);
+			case runtimeInitialPersistProblem:
+				return ApplicationDatapoints.initialPersistProblem(argument, arguments[1]);
 			default:
 				break;
 		}
@@ -569,7 +577,7 @@ public class RuntimeFunctions extends GenericMethod {
 			int arity = _function == Function.runtimeTimeMasterProblem ? 3
 				: _function == Function.runtimeDatapointIdProblem || _function == Function.runtimeParameterIdProblem
 					|| _function == Function.groupAddressIdentifierProblem || _function == Function.runtimeLabelProblem
-					|| _function == Function.runtimeInitialProblem
+					|| _function == Function.runtimeInitialProblem || _function == Function.runtimeInitialPersistProblem
 					|| _function == Function.redeploymentVeto || _function == Function.redeploymentConfirmation ? 2
 					: 1;
 			checkArgs(expr, args, arity, arity);

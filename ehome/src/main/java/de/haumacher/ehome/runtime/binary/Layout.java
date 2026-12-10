@@ -26,11 +26,13 @@ public final class Layout {
 	/**
 	 * The newest minor version of the format this layout describes (1.1: the anonymous pages,
 	 * homecontrol #91, haumacher/ehome #184; 1.2: the initial values of datapoints, homecontrol #107,
-	 * haumacher/ehome #217; 1.3: the meter flag of a history, homecontrol #115, haumacher/ehome #221). An
-	 * image is written in the oldest minor version that has what it uses: 3 with a meter, else 2 with an
-	 * initial value, else 1 with the anonymous pages, else 0.
+	 * haumacher/ehome #217; 1.3: the meter flag of a history, homecontrol #115, haumacher/ehome #221; 1.4:
+	 * the initial value of a persisted datapoint without <code>virtual</code>, homecontrol #124,
+	 * haumacher/ehome #248). An image is written in the oldest minor version that has what it uses: 4
+	 * with an initial value of a datapoint without <code>virtual</code>, else 3 with a meter, else 2 with
+	 * an initial value, else 1 with the anonymous pages, else 0.
 	 */
-	public static final int MINOR = 3;
+	public static final int MINOR = 4;
 
 	/** The bit of a history's <code>flags</code>: the datapoint is a meter reading (9.9, format 1.3). */
 	public static final int HISTORY_METER = 0x01;

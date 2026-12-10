@@ -115,9 +115,12 @@ public class TestRuleReads extends BasicTestCase {
 			assertEquals(
 				"Regel „Rollläden Tag/Nacht“ liest den Datenpunkt „KanalA (0/0/34)“, den nach einem Neustart niemand abfragen kann: Das Objekt „Kanal A“ von „AKK-0416.03 Schaltaktor 4fach, 2TE, 16A (1.3.5)“ sendet darauf ohne das Lesen-Flag.",
 				de(() -> text(rule)));
-			assertEquals(1, fixes(rule).size());
+			assertEquals(2, fixes(rule).size());
 			assertEquals("Set the read flag of \"Channel A\" (1.3.5)", en(() -> label(fixes(rule).get(0))));
 			assertEquals("Lesen-Flag von „Kanal A“ (1.3.5) setzen", de(() -> label(fixes(rule).get(0))));
+			// Or the controller owns the value (haumacher/ehome #248).
+			assertEquals("The controller keeps the value of \"KanalA (0/0/34)\"", en(() -> label(fixes(rule).get(1))));
+			assertEquals("Der Controller behält den Wert von „KanalA (0/0/34)“", de(() -> label(fixes(rule).get(1))));
 			// Also a note of the image.
 			List<String> imageNotes = en(() -> RuntimeImage.build(project, 1, NOW).getNotes());
 			assertEquals(notes + 1, imageNotes.size());
@@ -147,7 +150,10 @@ public class TestRuleReads extends BasicTestCase {
 			problems = RuleReads.ofRule(rule);
 			assertEquals(1, problems.size());
 			assertEquals(RuleReads.Cause.READ_FLAG_NOT_SENDING, problems.get(0).cause());
-			assertEquals(List.of(), fixes(rule));
+			// Its flag removed (haumacher/ehome #250); nobody sends, so there is no sender to move it to.
+			assertEquals(List.of(RuleReads.REMOVE_READ_FLAG.id()), kinds(rule));
+			assertEquals("Remove the read flag of \"Channel A\" (1.3.5)", en(() -> label(fixes(rule).get(0))));
+			assertEquals("Lesen-Flag von „Kanal A“ (1.3.5) entfernen", de(() -> label(fixes(rule).get(0))));
 			assertEquals(
 				"Rule \"Shutters day/night\" reads \"KanalA (0/0/34)\", which nobody can be asked for after a restart: the object \"Channel A\" of \"AKK-0416.03 Switch Actuator 4fold, 2SU, 16A (1.3.5)\" has the read flag but does not send on it.",
 				en(() -> text(rule)));
@@ -160,7 +166,8 @@ public class TestRuleReads extends BasicTestCase {
 			problems = RuleReads.ofRule(rule);
 			assertEquals(1, problems.size());
 			assertEquals(RuleReads.Cause.NOT_SENDING, problems.get(0).cause());
-			assertEquals(List.of(), fixes(rule));
+			// No device can answer: the controller keeps the value (haumacher/ehome #248, #250).
+			assertEquals(List.of(RuleReads.CONTROLLER_KEEPS.id()), kinds(rule));
 			assertEquals(
 				"Rule \"Shutters day/night\" reads \"KanalA (0/0/34)\", which nobody can be asked for after a restart: the object \"Channel A\" of \"AKK-0416.03 Switch Actuator 4fold, 2SU, 16A (1.3.5)\" is connected to it but does not send on it.",
 				en(() -> text(rule)));
@@ -186,7 +193,7 @@ public class TestRuleReads extends BasicTestCase {
 			assertEquals(
 				"Regel „Rollläden Tag/Nacht“ liest den Datenpunkt „Tür verriegelt (0/0/62)“, den nach einem Neustart niemand abfragen kann: Kein Objekt des Projekts sendet darauf.",
 				de(() -> text(rule)));
-			assertEquals(List.of(), fixes(rule));
+			assertEquals(List.of(RuleReads.CONTROLLER_KEEPS.id()), kinds(rule));
 			assertOneReaderAtMost(project);
 		} finally {
 			SharedData.deleteProjects(projects);
@@ -251,9 +258,10 @@ public class TestRuleReads extends BasicTestCase {
 
 			// One fix per sender, each naming it; nothing is set before the user chooses one.
 			List<OpenPoints.Fix> fixes = fixes(rule);
-			assertEquals(2, fixes.size());
+			assertEquals(3, fixes.size());
 			assertEquals(en(() -> List.of("Set the read flag of \"" + objectText(one) + "\" (" + addressText(one) + ")",
-				"Set the read flag of \"" + objectText(two) + "\" (" + addressText(two) + ")")),
+				"Set the read flag of \"" + objectText(two) + "\" (" + addressText(two) + ")",
+				"The controller keeps the value of \"Taste1 (0/0/1)\"")),
 				en(() -> fixes.stream().map(fix -> label(fix)).toList()));
 			assertEquals(List.of(), RuleReads.readers(key1));
 
@@ -289,6 +297,11 @@ public class TestRuleReads extends BasicTestCase {
 	/** The fixes of the problems of the rule. */
 	private static List<OpenPoints.Fix> fixes(TLObject rule) {
 		return RuleReads.ofRule(rule).stream().flatMap(problem -> problem.fixes().stream()).toList();
+	}
+
+	/** The kinds of the fixes of the problems of the rule. */
+	private static List<String> kinds(TLObject rule) {
+		return fixes(rule).stream().map(fix -> fix.kind().id()).toList();
 	}
 
 	private static String label(OpenPoints.Fix fix) {

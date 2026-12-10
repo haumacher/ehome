@@ -39,6 +39,7 @@ import de.haumacher.ehome.programming.GroupAddressTypes;
 import de.haumacher.ehome.runtime.binary.CompileException;
 import de.haumacher.ehome.runtime.binary.ImageCompiler;
 import de.haumacher.ehome.rules.RuleLoader;
+import de.haumacher.ehome.rules.RuleText.SyntaxError;
 import de.haumacher.ehome.rules.Schedule;
 
 /**
@@ -137,6 +138,13 @@ public final class RuntimeImage {
 	public static final String SCHEMA_VERSION_METER = "1.10";
 
 	/**
+	 * The version of the schema of an image with an initial value of a persisted datapoint without
+	 * <code>virtual</code> (homecontrol <code>spec/runtime-image.md</code> 3.3, homecontrol #124,
+	 * haumacher/ehome #248): a group address the controller owns, binary format 1.4.
+	 */
+	public static final String SCHEMA_VERSION_PERSISTED_INITIAL = "1.11";
+
+	/**
 	 * The <code>presses</code> E-Home writes for a button whose press is the action of a Zigbee remote
 	 * (homecontrol <code>spec/runtime-image.md</code> 3.5, 1.4; haumacher/ehome #70): the toggle a press,
 	 * on and off, dim up and down, the dim stop a release.
@@ -191,6 +199,9 @@ public final class RuntimeImage {
 	private TLObject _project;
 
 	private final List<String> _notes = new ArrayList<>();
+
+	/** The objects the notes about one are about (a group address), by the text of the note. */
+	private final Map<String, TLObject> _noteSubjects = new HashMap<>();
 
 	/** The datapoints the rules read that nobody can be asked for after a restart, also in {@link #_notes}. */
 	private List<RuleReads.Problem> _readProblems = List.of();
@@ -315,6 +326,20 @@ public final class RuntimeImage {
 	 */
 	public List<String> getNotes() {
 		return _notes;
+	}
+
+	/**
+	 * The object the given note is about (a group address left out, haumacher/ehome #250);
+	 * <code>null</code> for a note about the project as a whole.
+	 */
+	public TLObject noteSubject(String note) {
+		return _noteSubjects.get(note);
+	}
+
+	private void note(ResKey key, TLObject subject) {
+		String text = message(key);
+		_notes.add(text);
+		_noteSubjects.put(text, subject);
 	}
 
 	/**
@@ -608,7 +633,7 @@ public final class RuntimeImage {
 
 	private Map<String, Object> datapoint(TLObject address) {
 		if (!(((GroupAddress) address).getAddress() instanceof GA ga)) {
-			_notes.add(message(I18NConstants.NOTE_NO_ADDRESS__NAME.fill(String.valueOf(((GroupAddress) address).getName()))));
+			note(I18NConstants.NOTE_NO_ADDRESS__NAME.fill(String.valueOf(((GroupAddress) address).getName())), address);
 			return null;
 		}
 		// The datapoint is named by the address's identifier where it has one (haumacher/ehome #130); the
@@ -617,14 +642,14 @@ public final class RuntimeImage {
 		String id = GroupAddressIds.datapointId(address);
 		Dpt dpt = GroupAddressTypes.effective(address);
 		if (dpt == null) {
-			_notes.add(message(I18NConstants.NOTE_NO_DATAPOINT_TYPE__ADDRESS.fill(DatapointNames.name(address))));
+			note(I18NConstants.NOTE_NO_DATAPOINT_TYPE__ADDRESS.fill(DatapointNames.name(address)), address);
 			return null;
 		}
 		int sub = dpt.isMainType() ? 0 : dpt.sub();
 		String type = ValueTypes.valueType(dpt.main(), sub);
 		if (type == null || ValueTypes.unsupported(dpt.main(), sub) != null) {
-			_notes.add(message(I18NConstants.NOTE_UNSUPPORTED_DATAPOINT_TYPE__ADDRESS_TYPE.fill(
-				DatapointNames.name(address), dpt.code())));
+			note(I18NConstants.NOTE_UNSUPPORTED_DATAPOINT_TYPE__ADDRESS_TYPE.fill(DatapointNames.name(address), dpt.code()),
+				address);
 			return null;
 		}
 
@@ -667,6 +692,16 @@ public final class RuntimeImage {
 			knx.put("listen", List.of(knxAddress));
 		}
 		result.put("knx", knx);
+		// The initial value of a datapoint the controller owns (haumacher/ehome #248, schema 1.11): only
+		// with persist; a text that is no value of the type as it is, which the validation refuses.
+		String initial = DatapointSettings.initial(address);
+		if (initial != null) {
+			try {
+				result.put("initial", ApplicationDatapoints.initialValue(initial, type));
+			} catch (SyntaxError ex) {
+				result.put("initial", initial);
+			}
+		}
 		return result;
 	}
 
@@ -815,13 +850,13 @@ public final class RuntimeImage {
 				continue;
 			}
 			if (!(address.getAddress() instanceof GA ga)) {
-				_notes.add(message(I18NConstants.NOTE_NO_ADDRESS__NAME.fill(String.valueOf(address.getName()))));
+				note(I18NConstants.NOTE_NO_ADDRESS__NAME.fill(String.valueOf(address.getName())), address);
 				continue;
 			}
 			Dpt dpt = GroupAddressTypes.effective(address);
 			if (dpt != null && dpt.main() != member.mainType()) {
-				_notes.add(message(I18NConstants.NOTE_TIME_MASTER_TYPE__ADDRESS_TYPE_EXPECTED.fill(
-					DatapointNames.name(address), dpt.code(), member.mainType() + ".001")));
+				note(I18NConstants.NOTE_TIME_MASTER_TYPE__ADDRESS_TYPE_EXPECTED.fill(
+					DatapointNames.name(address), dpt.code(), member.mainType() + ".001"), address);
 			}
 			timeMaster.put(member.member(), threeLevel(ga.getValue()));
 		}
@@ -1130,14 +1165,17 @@ public final class RuntimeImage {
 
 	/**
 	 * The schema the image is written in: the oldest whose members it uses
-	 * ({@link #SCHEMA_VERSION_METER}, {@link #SCHEMA_VERSION_INITIAL_VALUES},
+	 * ({@link #SCHEMA_VERSION_PERSISTED_INITIAL}, {@link #SCHEMA_VERSION_METER},
+	 * {@link #SCHEMA_VERSION_INITIAL_VALUES},
 	 * {@link #SCHEMA_VERSION_ANONYMOUS_PAGES}), so an image without them stays the image it was.
 	 */
 	@SuppressWarnings("unchecked")
 	private void schemaVersion() {
 		int minor = ImageCompiler.formatMinor(_json);
 		String version;
-		if (minor >= 3 || ImageCompiler.usesRanges13(_json)) {
+		if (minor >= 4) {
+			version = SCHEMA_VERSION_PERSISTED_INITIAL;
+		} else if (minor >= 3 || ImageCompiler.usesRanges13(_json)) {
 			version = SCHEMA_VERSION_METER;
 		} else if (minor == 2) {
 			version = SCHEMA_VERSION_INITIAL_VALUES;

@@ -565,6 +565,7 @@
 													<field attribute="effectiveReadOnStart"/>
 													<field attribute="runtimeReadable"/>
 													<field attribute="runtimePersist"/>
+													<field attribute="runtimeInitial"/>
 													<field attribute="recording"/>
 													<field attribute="meter"/>
 													<field attribute="effectiveMeter"/>

@@ -228,6 +228,33 @@ public final class DatapointSettings {
 	}
 
 	/**
+	 * The value type of the datapoint of the address in the image (homecontrol
+	 * <code>spec/runtime-image.md</code> 3.3, {@link ValueTypes}), from its effective datapoint type;
+	 * <code>null</code> for an address without a datapoint type or with one the image does not carry.
+	 */
+	public static String valueType(TLObject address) {
+		Dpt dpt = GroupAddressTypes.effective(address);
+		if (dpt == null) {
+			return null;
+		}
+		int sub = dpt.isMainType() ? 0 : dpt.sub();
+		return ValueTypes.unsupported(dpt.main(), sub) != null ? null : ValueTypes.valueType(dpt.main(), sub);
+	}
+
+	/**
+	 * The initial value of the datapoint of the address as a literal of the rule language
+	 * (haumacher/ehome #248): the one entered where the controller keeps the value across restarts,
+	 * <code>null</code> otherwise (the datapoint starts without a value).
+	 */
+	public static String initial(TLObject address) {
+		if (!(address instanceof GroupAddress typed) || !typed.getRuntimePersist()) {
+			return null;
+		}
+		String text = typed.getRuntimeInitial();
+		return text == null || text.isBlank() ? null : text.trim();
+	}
+
+	/**
 	 * The unit of the datapoint: the setting, else the one of its datapoint type;
 	 * <code>null</code> for none (or one longer than the image allows). For an application datapoint
 	 * (a role of a function may refer to one, haumacher/ehome #61) its unit.

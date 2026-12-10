@@ -41,14 +41,17 @@
 	is stored before "Create". A new timeline is asked for its first day plan. A reaction, which has
 	no value of its own, is added at once.
 
-	The tab "Rule" lists the open points of the rule (haumacher/ehome #247, open-points-table.view.xml,
+	The tab "Rule" (rule-detail.view.xml, where a rule shown through a link lands, haumacher/ehome #250)
+	lists the open points of the rule (haumacher/ehome #247, open-points-table.view.xml,
 	the same list as the project's tab "Open points"), among them the datapoints the rule reads that
 	nobody can be asked for after a restart (haumacher/ehome #216, de.haumacher.ehome.runtime.RuleReads):
 	the only object sending on the address has no read flag, several send on it and none has the read
 	flag, an object has the read flag without sending on it, an object is connected without sending on
-	it, or no object sends on it. Exactly one object answers the reads of a group address: each point
-	offers setting the read flag of a sender as its fixes, one per sender; "Fix" applies the fix the
-	user chooses to the selected points only; the devices take the flag with their next download.
+	it, or no object sends on it. Exactly one object answers the reads of a group address: a point
+	offers setting the read flag of a sender as its fixes, one per sender, removing or moving the read
+	flag of an object that does not send, and the controller keeping the value (haumacher/ehome #248,
+	#250); "Fix" applies the fix the user chooses to the selected points only; the devices take a flag
+	with their next download.
 -->
 <view>
 	<channels>
@@ -83,16 +86,6 @@
 		<derived-channel name="exitList"
 			expr="'exit'"
 			inputs="state"
-		/>
-		<!--
-			The open points of the selected rule and its parts (haumacher/ehome #216, #247): among them the
-			datapoints it reads that nobody can be asked for after a restart, with their fixes; every
-			change the runtime image is built from recomputes them.
-		-->
-		<derived-channel name="rulePoints"
-			expr="if($rule == null, [], openPointsOf($rule))"
-			inputs="rule"
-			observed-types="ehome.project:Project,ehome.logical:GroupAddress,ehome.physical:Connection,ehome.physical:Connector,ehome.physical:ParameterSetting,ehome.building:Building,ehome.building:Location,ehome.zigbee:ZigbeeDevice,ehome.zigbee:ZigbeeEndpoint,ehome.zigbee:ZigbeeFunction,ehome.runtime:Function,ehome.runtime:Control,ehome.runtime:ApplicationDatapoint,ehome.runtime:Rule,ehome.runtime:RuleTimeline,ehome.runtime:TimelinePlan,ehome.runtime:TimelinePoint,ehome.runtime:TimelineAssignment,ehome.runtime:RuleParameter,ehome.runtime:RuleChoice,ehome.runtime:RuleTimer,ehome.runtime:RuleState,ehome.runtime:Reaction,ehome.runtime:Trigger,ehome.runtime:Action,ehome.runtime:ScheduleEntry,ehome.runtime:Page,ehome.runtime:PageSection,ehome.runtime:PageElement,ehome.runtime:ChartSeries,ehome.runtime:ChartReference,ehome.runtime:BlockInstance,ehome.runtime:BlockPort,ehome.runtime:BlockBinding,ehome.runtime:BlockParameter"
 		/>
 		<!-- The name of this page for the assistant (app.view.xml, <page-selection> below). -->
 		<derived-channel name="assistantPage"
@@ -244,41 +237,16 @@
 								<en>Rule</en>
 								<de>Regel</de>
 							</label>
-							<panel>
-								<title>
-									<en>Rule</en>
-									<de>Regel</de>
-								</title>
-								<stack>
-									<form
-										input="rule"
-										with-inset="true"
-									>
-										<field attribute="name"/>
-										<field attribute="identifier"/>
-										<field attribute="order"/>
-										<field attribute="enabled"/>
-										<field attribute="enabledAdjustable"/>
-										<field attribute="initialState"/>
-										<field attribute="description"/>
-									</form>
-									<visible-if
-										expr="!$rulePoints.isEmpty()"
-										input="rulePoints"
-									>
-										<view-ref view="projects/open-points-table.view.xml">
-											<bind
-												channel="project"
-												to="project"
-											/>
-											<bind
-												channel="points"
-												to="rulePoints"
-											/>
-										</view-ref>
-									</visible-if>
-								</stack>
-							</panel>
+							<view-ref view="projects/rule-detail.view.xml">
+								<bind
+									channel="project"
+									to="project"
+								/>
+								<bind
+									channel="rule"
+									to="rule"
+								/>
+							</view-ref>
 						</tab>
 						<tab id="reactions"
 							icon="css:bi bi-arrow-right-circle"

@@ -66,9 +66,11 @@ public final class ImageValidator {
 	 * not writable, haumacher/ehome #134, #136, #138; 1.7: the timelines of rules with states, the
 	 * labels of states, the datapoints of the rules' states, haumacher/ehome #140; 1.8: the minimum
 	 * role of a control page, homecontrol #91, haumacher/ehome #184; 1.9: the initial value of an
-	 * application datapoint, homecontrol #107, haumacher/ehome #217).
+	 * application datapoint, homecontrol #107, haumacher/ehome #217; 1.10: the meter flag of a history and
+	 * the chart ranges 6h and 10y, homecontrol #115, haumacher/ehome #221; 1.11: the initial value of a
+	 * persisted datapoint, homecontrol #124, haumacher/ehome #248).
 	 */
-	public static final int SCHEMA_MINOR = 9;
+	public static final int SCHEMA_MINOR = 11;
 
 	/** The largest image in bytes. */
 	public static final int MAX_IMAGE_BYTES = 262144;
@@ -1020,7 +1022,7 @@ public final class ImageValidator {
 		boolean writable = flag(dp, "writable");
 		boolean transmit = flag(dp, "transmit");
 		flag(dp, "readOnStart");
-		flag(dp, "persist");
+		boolean persist = flag(dp, "persist");
 		_writable.set(index, Boolean.valueOf(writable));
 		if (dp.containsKey("history")) {
 			enter(".history");
@@ -1044,10 +1046,12 @@ public final class ImageValidator {
 			_application.add(Integer.valueOf(index));
 		}
 		if (dp.containsKey("initial")) {
-			// The initial value (schema 1.9, spec/runtime-image.md 3.3, haumacher/ehome #217).
+			// The initial value (schema 1.9, spec/runtime-image.md 3.3, haumacher/ehome #217; with persist
+			// schema 1.11, haumacher/ehome #248).
 			enter(".initial");
-			if (!hasVirtual) {
-				refuse("only a datapoint with virtual has an initial value", I18NConstants.IMAGE_INITIAL_WITHOUT_VIRTUAL);
+			if (!hasVirtual && !persist) {
+				refuse("only a datapoint with virtual or persist has an initial value",
+					I18NConstants.IMAGE_INITIAL_WITHOUT_VIRTUAL_OR_PERSIST);
 			} else if (type != null && !initialFits(dp.get("initial"), type)) {
 				refuse("not a value of type " + type, I18NConstants.IMAGE_INITIAL_NOT_OF_TYPE__TYPE.fill(type));
 			}

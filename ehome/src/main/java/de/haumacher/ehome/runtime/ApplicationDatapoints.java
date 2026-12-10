@@ -14,6 +14,7 @@ import com.top_logic.model.TLClassifier;
 import com.top_logic.model.TLFormObjectBase;
 import com.top_logic.model.TLObject;
 
+import de.haumacher.ehome.model.logical.GroupAddress;
 import de.haumacher.ehome.model.project.Project;
 import de.haumacher.ehome.model.runtime.ApplicationDatapoint;
 import de.haumacher.ehome.model.zigbee.ZigbeeFunction;
@@ -280,24 +281,46 @@ public final class ApplicationDatapoints {
 
 	/**
 	 * Why the text cannot be the initial value of the given application datapoint (haumacher/ehome
-	 * #217); <code>null</code> if it can, or is empty (the neutral value of its type applies).
+	 * #217) or group address (haumacher/ehome #248); <code>null</code> if it can, or is empty (the
+	 * neutral value of its type applies, or the address starts without a value), or the address has no
+	 * type the image carries.
 	 *
 	 * @param value
 	 *        The text entered.
 	 * @param obj
-	 *        The application datapoint, in a form the form's object.
+	 *        The application datapoint or group address, in a form the form's object.
 	 */
 	public static ResKey initialProblem(Object value, Object obj) {
 		if (value == null || value.toString().isBlank() || !(obj instanceof TLObject datapoint)) {
 			return null;
 		}
-		String type = valueType(datapoint);
+		String type = datapoint instanceof GroupAddress ? DatapointSettings.valueType(datapoint) : valueType(datapoint);
+		if (type == null) {
+			return null;
+		}
 		try {
 			initialValue(value.toString().trim(), type);
 			return null;
 		} catch (SyntaxError ex) {
 			return I18NConstants.INITIAL_VALUE_INVALID__TYPE_REASON.fill(type, ex.getOffset() < 0 ? ex.getMessage() : ex.describe());
 		}
+	}
+
+	/**
+	 * Why the initial value of a group address is not given to its datapoint (haumacher/ehome #248):
+	 * only a datapoint the controller keeps across restarts has one; <code>null</code> without an
+	 * initial value or with persistence.
+	 *
+	 * @param value
+	 *        The initial value entered.
+	 * @param persist
+	 *        Whether the controller keeps the value across restarts.
+	 */
+	public static ResKey initialPersistProblem(Object value, Object persist) {
+		if (value == null || value.toString().isBlank() || Boolean.TRUE.equals(persist)) {
+			return null;
+		}
+		return I18NConstants.INITIAL_VALUE_WITHOUT_PERSIST;
 	}
 
 	/**

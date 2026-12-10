@@ -193,6 +193,25 @@
 				<property name="runtimePersist"
 					type="tl.core:Boolean"
 				/>
+				<!--
+					The value the controller gives the datapoint while it has none persisted (haumacher/ehome #248):
+					a literal of the rule language of the address's type (true, 21.5, 06:30, "Text"); only with
+					runtimePersist, which the warning at the field says. Empty: the datapoint starts without a value.
+				-->
+				<property name="runtimeInitial"
+					type="tl.core:String"
+				>
+					<annotations>
+						<constraints>
+							<constraint-by-expression>
+								<check><![CDATA[value -> obj -> runtimeInitialProblem($value, $obj)]]></check>
+							</constraint-by-expression>
+							<constraint-by-expression type="warning">
+								<check><![CDATA[value -> obj -> runtimeInitialPersistProblem($value, $obj.get(`ehome.logical:GroupAddress#runtimePersist`))]]></check>
+							</constraint-by-expression>
+						</constraints>
+					</annotations>
+				</property>
 				<!-- How far back the controller records the datapoint (haumacher/ehome #221); its stores follow from it. -->
 				<reference name="recording"
 					kind="forwards"

@@ -351,9 +351,10 @@ public final class ImageCompiler {
 			}
 			if (virtual) {
 				flags |= VIRTUAL;
-				if (dp.containsKey("initial")) {
-					result._initial = initialConstant(dp, _dps.size());
-				}
+			}
+			if ((virtual || (flags & PERSIST) != 0) && dp.containsKey("initial")) {
+				// With persist from format 1.4 (homecontrol #124, haumacher/ehome #248).
+				result._initial = initialConstant(dp, _dps.size());
 			}
 			result._flags = flags;
 			add(result);
@@ -1662,12 +1663,16 @@ public final class ImageCompiler {
 
 	/**
 	 * The minor version of the binary format the image of the given source is written in (section 8):
-	 * 3 with a history that is a meter reading (3.3, homecontrol #115, haumacher/ehome #221), else 2 with
+	 * 4 with an initial value of a datapoint without <code>virtual</code> (a persisted group address,
+	 * homecontrol #124, haumacher/ehome #248), else 3 with a history that is a meter reading (3.3, homecontrol #115, haumacher/ehome #221), else 2 with
 	 * an initial value of a datapoint (3.3, homecontrol #107, haumacher/ehome #217), else 1 with a control
 	 * page of minimum role <code>anonymous</code> (3.9, I12, homecontrol #91, haumacher/ehome #184), else
 	 * 0.
 	 */
 	public static int formatMinor(Map<?, ?> source) {
+		if (persistedInitial(source)) {
+			return 4;
+		}
 		for (Map<?, ?> dp : maps(source.get("datapoints"))) {
 			if (dp.get("history") instanceof Map<?, ?> history && Boolean.TRUE.equals(history.get("meter"))) {
 				return 3;
@@ -1679,6 +1684,19 @@ public final class ImageCompiler {
 			}
 		}
 		return anonymousPages(source).isEmpty() ? 0 : 1;
+	}
+
+	/**
+	 * Whether a datapoint of the source without <code>virtual</code> has an initial value (3.3, format
+	 * 1.4: a persisted datapoint, homecontrol #124, haumacher/ehome #248).
+	 */
+	public static boolean persistedInitial(Map<?, ?> source) {
+		for (Map<?, ?> dp : maps(source.get("datapoints"))) {
+			if (!dp.containsKey("virtual") && dp.containsKey("initial")) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** The chart ranges of format 1.3 (schema 1.10, homecontrol #115, haumacher/ehome #221). */

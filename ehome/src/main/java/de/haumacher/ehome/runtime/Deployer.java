@@ -602,7 +602,8 @@ public final class Deployer {
 	 * for the anonymous pages, haumacher/ehome #184, 1.2 for the initial values; the meter flags of 1.3
 	 * are left out for a controller before 1.3, {@link ImageCompiler#forFormat(Map, int)}) a firmware
 	 * that does not know its sections, one before 1.3 a firmware whose pages do not draw the chart
-	 * ranges 6h and 10y (haumacher/ehome #221); <code>null</code> when it reads the image. There is no
+	 * ranges 6h and 10y (haumacher/ehome #221), one before 1.4 a firmware that refuses the initial value
+	 * of a persisted group address (haumacher/ehome #248); <code>null</code> when it reads the image. There is no
 	 * JSON fallback: every controller is flashed with a firmware reading the binary image.
 	 */
 	public static ResKey formatRefusal(String reported, Object controller, Map<?, ?> source) {
@@ -611,6 +612,9 @@ public final class Deployer {
 		}
 		int minor = reportedMinor(reported);
 		int imageMinor = ImageCompiler.formatMinor(ImageCompiler.forFormat(source, minor));
+		if (minor >= 0 && minor < 4 && ImageCompiler.persistedInitial(source)) {
+			return I18NConstants.DEPLOY_REFUSED_PERSISTED_INITIAL__CONTROLLER_FORMAT.fill(controller, reported.trim());
+		}
 		if (minor < 0 || minor < imageMinor) {
 			return I18NConstants.DEPLOY_REFUSED_FORMAT__CONTROLLER_FORMAT_IMAGE.fill(controller, reported.trim(),
 				Layout.MAJOR + "." + imageMinor);
