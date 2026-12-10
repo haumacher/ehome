@@ -80,7 +80,8 @@ public class RuleTools {
 		+ " parameter \"default\": \"3min\", schedule \"time\": \"06:30\", \"dates\": [\"2026-12-24\"],"
 		+ " log \"message\": \"Frost at {@outdoor.temp}\". A rule: {\"id\", \"name\", \"description\"?,"
 		+ " \"enabled\"?, \"parameters\"?: [{\"id\", \"label\", \"type\", \"default\", \"min\"?, \"max\"?, \"step\"?,"
-		+ " \"unit\"?}], \"timers\"?: [{\"id\", \"duration\"}], \"states\"?: [{\"id\", \"entry\"?, \"exit\"?}],"
+		+ " \"unit\"?}], \"timers\"?: [{\"id\", \"duration\", \"description\"?}], \"states\"?: [{\"id\","
+		+ " \"description\"?, \"entry\"?, \"exit\"?}],"
 		+ " \"initialState\"?, \"reactions\": [{\"triggers\": [...], \"condition\"?, \"actions\": [...],"
 		+ " \"elseActions\"?, \"from\"?, \"to\"?}]}. Triggers: {\"kind\": \"datapoint\", \"datapoint\": id,"
 		+ " \"on\"?: change|update, \"origin\"?: any|report|command}, {\"kind\": \"match\", \"condition\"},"
@@ -248,8 +249,8 @@ public class RuleTools {
 		List<Object> timers = new ArrayList<>();
 		for (TLObject obj : AutomationChange.objects(typed.getTimers())) {
 			RuleTimer timer = (RuleTimer) obj;
-			timers.add(timer.getIdentifier() + " = "
-				+ names.expression(rule, timer.getDuration()));
+			String timerText = timer.getIdentifier() + " = " + names.expression(rule, timer.getDuration());
+			timers.add(timer.getDescription() == null ? timerText : timerText + " (" + timer.getDescription() + ")");
 		}
 		result.put("timers", timers);
 		List<Object> states = new ArrayList<>();
@@ -257,6 +258,9 @@ public class RuleTools {
 			RuleState state = (RuleState) obj;
 			Map<String, Object> entry = new LinkedHashMap<>();
 			entry.put("state", state.getIdentifier());
+			if (state.getDescription() != null) {
+				entry.put("description", state.getDescription());
+			}
 			entry.put("entry", summaries(state.getEntry()));
 			entry.put("exit", summaries(state.getExit()));
 			states.add(entry);

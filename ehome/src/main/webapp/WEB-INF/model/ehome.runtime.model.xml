@@ -2172,6 +2172,10 @@
 						</value-normalizer>
 					</annotations>
 				</property>
+				<!-- What the timer is for, for people; exported, ignored by the controller. -->
+				<property name="description"
+					type="tl.core:Text"
+				/>
 			</attributes>
 		</class>
 		<!-- A state of a rule with states (spec/rules.md 2.6). -->
@@ -2205,6 +2209,10 @@
 						</constraints>
 					</annotations>
 				</property>
+				<!-- What the state means, for people; exported, ignored by the controller. -->
+				<property name="description"
+					type="tl.core:Text"
+				/>
 				<!-- The actions run when the rule enters the state. -->
 				<reference name="entry"
 					composite="true"

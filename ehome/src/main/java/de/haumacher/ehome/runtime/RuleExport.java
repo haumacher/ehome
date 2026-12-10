@@ -386,10 +386,7 @@ public final class RuleExport {
 		result.put("id", orEmpty(text(rule, "identifier")));
 		source(path + ".name", rule, "name");
 		result.put("name", label(rule, "name", null));
-		String description = text(rule, "description");
-		if (description != null && _chain == null) {
-			result.put("description", description);
-		}
+		description(result, rule);
 		if (!flag(rule, "enabled", true)) {
 			result.put("enabled", Boolean.FALSE);
 		}
@@ -592,6 +589,7 @@ public final class RuleExport {
 		if (duration != null) {
 			result.put("duration", duration);
 		}
+		description(result, timer);
 		return result;
 	}
 
@@ -600,6 +598,17 @@ public final class RuleExport {
 		result.put("id", orEmpty(text(timer, "identifier")));
 		result.put("duration", RuleText.literal("duration", Long.valueOf(100)));
 		return result;
+	}
+
+	/**
+	 * The member <code>description</code> of a rule, a timer or a state: for people, ignored by the
+	 * controller (homecontrol <code>spec/rules.md</code> 2); not in the check of drafts.
+	 */
+	private void description(Map<String, Object> result, TLObject obj) {
+		String description = text(obj, "description");
+		if (description != null && _chain == null) {
+			result.put("description", description);
+		}
 	}
 
 	private Map<String, Object> state(TLObject state, String path) {
@@ -613,6 +622,7 @@ public final class RuleExport {
 			// Schema 1.7 (homecontrol spec/rules.md 2.6): the label of the state on the controller.
 			result.put("label", label);
 		}
+		description(result, state);
 		for (String member : new String[] { "entry", "exit" }) {
 			List<Object> actions = actions(state, member, path + "." + member);
 			if (!actions.isEmpty()) {

@@ -2058,6 +2058,13 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	}
 
 	/**
+	 * Lookup {@link RuleTimer#DESCRIPTION_ATTR} of {@link RuleTimer}.
+	 */
+	public static com.top_logic.model.TLProperty getDescriptionRuleTimerAttr() {
+		return (com.top_logic.model.TLProperty) getRuleTimerType().getPart(RuleTimer.DESCRIPTION_ATTR);
+	}
+
+	/**
 	 * Lookup {@link RuleTimer#DURATION_ATTR} of {@link RuleTimer}.
 	 */
 	public static com.top_logic.model.TLProperty getDurationRuleTimerAttr() {
@@ -2076,6 +2083,13 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	 */
 	public static com.top_logic.model.TLClass getRuleStateType() {
 		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_RUNTIME_MODULE).getType(RuleState.RULE_STATE_TYPE);
+	}
+
+	/**
+	 * Lookup {@link RuleState#DESCRIPTION_ATTR} of {@link RuleState}.
+	 */
+	public static com.top_logic.model.TLProperty getDescriptionRuleStateAttr() {
+		return (com.top_logic.model.TLProperty) getRuleStateType().getPart(RuleState.DESCRIPTION_ATTR);
 	}
 
 	/**

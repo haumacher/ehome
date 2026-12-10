@@ -1397,6 +1397,7 @@
 														<suggestions>self -> text -> caret -> ruleSuggestions($self, $text, $caret)</suggestions>
 													</input-control>
 												</field>
+												<field attribute="description"/>
 											</form>
 										</pane>
 									</panes>
@@ -1556,6 +1557,7 @@
 														>
 															<field attribute="identifier"/>
 															<field attribute="label"/>
+															<field attribute="description"/>
 														</form>
 													</pane>
 												</panes>

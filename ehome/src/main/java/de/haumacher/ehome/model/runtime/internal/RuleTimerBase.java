@@ -16,6 +16,15 @@ public interface RuleTimerBase extends com.top_logic.model.TLObject {
 	String RULE_TIMER_TYPE = "RuleTimer";
 
 	/**
+	 * Part <code>description</code> of <code>RuleTimer</code>
+	 * 
+	 * <p>
+	 * Declared as <code>tl.core:Text</code> in configuration.
+	 * </p>
+	 */
+	String DESCRIPTION_ATTR = "description";
+
+	/**
 	 * Part <code>duration</code> of <code>RuleTimer</code>
 	 * 
 	 * <p>
@@ -37,6 +46,20 @@ public interface RuleTimerBase extends com.top_logic.model.TLObject {
 	 * Name of the table storing {@link #RULE_TIMER_TYPE} objects.
 	 */
 	String TABLE_NAME = "GenericObject";
+
+	/**
+	 * Getter for part {@link #DESCRIPTION_ATTR}.
+	 */
+	default String getDescription() {
+		return (String) tValueByName(DESCRIPTION_ATTR);
+	}
+
+	/**
+	 * Setter for part {@link #DESCRIPTION_ATTR}.
+	 */
+	default void setDescription(String newValue) {
+		tUpdateByName(DESCRIPTION_ATTR, newValue);
+	}
 
 	/**
 	 * Getter for part {@link #DURATION_ATTR}.

@@ -530,7 +530,8 @@ public final class RuleImport {
 			RuleTimer result = create("RuleTimer");
 			result.setIdentifier((String) timer.get("id"));
 			result.setDuration(text(timer.get("duration")));
-			notes(timer, "timer " + timer.get("id"));
+			result.setDescription((String) timer.get("description"));
+			notes(timer, "timer " + timer.get("id"), "description");
 			timers.add(result);
 		}
 		rule.setTimers(timers);
@@ -545,7 +546,8 @@ public final class RuleImport {
 			}
 			result.setEntry(actions(state.get("entry")));
 			result.setExit(actions(state.get("exit")));
-			notes(state, "state " + state.get("id"));
+			result.setDescription((String) state.get("description"));
+			notes(state, "state " + state.get("id"), "description");
 			states.add(result);
 		}
 		rule.setStates(states);

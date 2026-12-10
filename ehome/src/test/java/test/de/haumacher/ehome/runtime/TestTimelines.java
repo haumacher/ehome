@@ -51,6 +51,7 @@ import de.haumacher.ehome.model.runtime.Page;
 import de.haumacher.ehome.model.runtime.Rule;
 import de.haumacher.ehome.model.runtime.RuleState;
 import de.haumacher.ehome.model.runtime.RuleTimeline;
+import de.haumacher.ehome.model.runtime.RuleTimer;
 import de.haumacher.ehome.model.runtime.TimelineAssignment;
 import de.haumacher.ehome.model.runtime.TimelinePlan;
 import de.haumacher.ehome.model.runtime.TimelinePoint;
@@ -63,6 +64,7 @@ import de.haumacher.ehome.runtime.Json;
 import de.haumacher.ehome.runtime.Pages;
 import de.haumacher.ehome.runtime.RuleFunctions;
 import de.haumacher.ehome.runtime.RuleExport;
+import de.haumacher.ehome.runtime.RuleImport;
 import de.haumacher.ehome.runtime.RuleReferences;
 import de.haumacher.ehome.runtime.RuntimeImage;
 import de.haumacher.ehome.runtime.StateDatapoints;
@@ -202,6 +204,47 @@ public class TestTimelines extends BasicTestCase {
 		((Map<?, ?>) actual.get("image")).remove("generatedAt");
 		((Map<?, ?>) actual.get("image")).remove("generator");
 		assertEquals(Json.write(normalize(expected)), Json.write(normalize(actual)));
+	}
+
+	/**
+	 * The descriptions of a timer and of a state are for people: the image carries them as the member
+	 * <code>description</code>, which the controller ignores, the image stays valid, and the rule
+	 * import keeps them without a note.
+	 */
+	public void testTimerAndStateDescriptions() throws Exception {
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			RuleTimer timer = (RuleTimer) RuleFunctions.create(_rule, "timers", runtime("RuleTimer"));
+			timer.setIdentifier("boost");
+			timer.setDuration("30min");
+			timer.setDescription("How long a boost holds comfort.");
+			_night.setDescription("Lowered temperature while everybody sleeps.");
+			tx.commit();
+		}
+		RuntimeImage image = RuntimeImage.build(_project, 1, NOW);
+		ImageReport report = image.validate();
+		assertTrue(report.toString(), report.isValid());
+		Map<?, ?> rule = (Map<?, ?>) ((List<?>) image.getJson().get("rules")).get(0);
+		Map<?, ?> timerJson = (Map<?, ?>) ((List<?>) rule.get("timers")).get(0);
+		assertEquals("How long a boost holds comfort.", timerJson.get("description"));
+		List<?> states = (List<?>) rule.get("states");
+		assertEquals("Lowered temperature while everybody sleeps.", ((Map<?, ?>) states.get(2)).get("description"));
+		assertFalse("A state without a description has none in the image.",
+			((Map<?, ?>) states.get(0)).containsKey("description"));
+
+		Map<String, Object> copy = mutable(Json.parse(Json.write(rule), 100));
+		copy.put("id", "heatingCopy");
+		RuleImport importer = new RuleImport();
+		Rule imported;
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			imported = (Rule) importer.importRules(_project, List.of(copy)).get(0);
+			tx.commit();
+		}
+		assertEquals(List.of(), importer.getNotes());
+		assertEquals("How long a boost holds comfort.",
+			((RuleTimer) RuleFunctions.objects(imported, "timers").get(0)).getDescription());
+		assertEquals("Lowered temperature while everybody sleeps.",
+			((RuleState) RuleFunctions.objects(imported, "states").get(2)).getDescription());
+		assertNull(((RuleState) RuleFunctions.objects(imported, "states").get(0)).getDescription());
 	}
 
 	/**

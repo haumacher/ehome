@@ -16,6 +16,15 @@ public interface RuleStateBase extends com.top_logic.model.TLObject {
 	String RULE_STATE_TYPE = "RuleState";
 
 	/**
+	 * Part <code>description</code> of <code>RuleState</code>
+	 * 
+	 * <p>
+	 * Declared as <code>tl.core:Text</code> in configuration.
+	 * </p>
+	 */
+	String DESCRIPTION_ATTR = "description";
+
+	/**
 	 * Part <code>entry</code> of <code>RuleState</code>
 	 * 
 	 * <p>
@@ -55,6 +64,20 @@ public interface RuleStateBase extends com.top_logic.model.TLObject {
 	 * Name of the table storing {@link #RULE_STATE_TYPE} objects.
 	 */
 	String TABLE_NAME = "GenericObject";
+
+	/**
+	 * Getter for part {@link #DESCRIPTION_ATTR}.
+	 */
+	default String getDescription() {
+		return (String) tValueByName(DESCRIPTION_ATTR);
+	}
+
+	/**
+	 * Setter for part {@link #DESCRIPTION_ATTR}.
+	 */
+	default void setDescription(String newValue) {
+		tUpdateByName(DESCRIPTION_ATTR, newValue);
+	}
 
 	/**
 	 * Getter for part {@link #ENTRY_ATTR}.
