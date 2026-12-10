@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+	E-Home's overlay of the chat page of tl-chat, which the dock of the shell embeds (app.view.xml):
+	each turn tells the agent which page of E-Home is open. The pages write their name into the shell
+	channel pageView (<page-selection>), the dock binds it over the channel of the same name declared
+	here, which stays empty on the page of its own.
+-->
+<view xmlns:config="http://www.top-logic.com/ns/config/6.0">
+	<channels>
+		<channel name="pageView"/>
+	</channels>
+	<chat-conversation config:ref="conversation">
+		<context>
+			<inputs>
+				<input channel="pageView"/>
+			</inputs>
+			<fact name="Open page"
+				stable="false"
+			>
+				<value>view -> if(isEmpty($view), "none", $view)</value>
+			</fact>
+		</context>
+	</chat-conversation>
+</view>

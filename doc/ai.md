@@ -13,8 +13,10 @@ rules, functions, schedules and pages follow in #128.
   OAuth sign-in at the endpoint, its consent page and the list of the authorized clients). Not `tl-ai-views` (agents rewriting views have no
   place in an end-user product) and not A2A.
 - **The chat** (`WEB-INF/views/app.view.xml`): a launcher in the corner of the shell opens the
-  conversation over the page; the rail beside it lists the account's conversations and shows what
-  the agent presents (tables, charts, forms). Every turn tells the agent the open page and what is
+  chat page of `tl-chat` (`tl-chat/albert.view.xml`) over the page: the account's chats (new,
+  rename, delete), the conversation, and a rail with what the agent presents (tables, charts, forms),
+  its plan, its sources and what it remembers. E-Home's overlay of that page
+  (`WEB-INF/views/tl-chat/albert.view.xml`) only adds the open page to the context of each turn. Every turn tells the agent the open page and what is
   selected on it (`<turn-context>`): each page writes its name and its selection into the shell's
   channels `pageView` and `pageSelection` (`<page-selection>`), so "this device" and "this project"
   work.

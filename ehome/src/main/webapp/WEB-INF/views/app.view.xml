@@ -14,8 +14,9 @@
 	policy lets it run no agent. Each turn tells the agent which page is
 	open and what is selected on it: the pages write their name into the shell channel pageView and
 	their selection into pageSelection (<page-selection> in each page, published to the pages by
-	<chat-channels>); what the agent shows with its present tool opens in the rail beside the
-	conversation, and the rail lists the account's conversations.
+	<chat-channels>). The dock shows the chat page of tl-chat (tl-chat/albert.view.xml: the list of
+	the account's chats, the conversation, the rail with what the agent presents); E-Home's overlay of
+	that page (WEB-INF/views/tl-chat/albert.view.xml) adds the open page to the context of each turn.
 -->
 <view xmlns:config="http://www.top-logic.com/ns/config/6.0">
 	<channels>
@@ -23,16 +24,10 @@
 		<derived-channel name="assistantAllowed"
 			expr="canRead(`SecurityStructure#ROOT`)"
 		/>
-		<!-- The conversation the dock shows; empty for a new one. -->
-		<channel name="assistantSession"/>
-		<!-- What the agent shows with its present tool, in the rail of the dock. -->
-		<channel name="assistantPane"/>
 		<!--
-			Whether the rail of the dock is open; what is new in it, the badge of the launcher and of the
-			rail's button; and whether the dock is open, so that the rail counts nothing as seen while it
-			is closed.
+			What is new in the rail of the dock, the badge of the launcher; and whether the dock is open, so
+			that the rail counts nothing as seen while it is closed.
 		-->
-		<channel name="assistantRailOpen"/>
 		<channel name="assistantBadge"/>
 		<channel name="assistantOpen"/>
 		<!-- The page on screen and its selection, written by the pages (<page-selection>). -->
@@ -158,8 +153,7 @@
 			<chat-channels channels="pageView, pageSelection"/>
 			<switch input="assistantAllowed">
 				<case test="$assistantAllowed">
-					<chat-dock chat-id="assistant"
-						badge="assistantBadge"
+					<chat-dock badge="assistantBadge"
 						icon="css:bi bi-stars"
 						open-channel="assistantOpen"
 					>
@@ -167,120 +161,12 @@
 							<en>Assistant</en>
 							<de>Assistent</de>
 						</label>
-						<chat chat-id="assistant">
-							<split-panel orientation="horizontal"
-								resizable="true"
-							>
-								<panes>
-									<pane size="100"
-										unit="%"
-									>
-										<panel fill="true">
-											<chat-conversation input="assistantSession"
-												present="assistantPane"
-											>
-												<!-- Opens and closes the rail, with what is new in it as its badge. -->
-												<commands>
-													<generic-command
-														active-expr="$assistantRailOpen"
-														badge="assistantBadge"
-														image="css:bi bi-layout-sidebar-reverse"
-														inputs="assistantRailOpen"
-													>
-														<label>
-															<en>Side panel</en>
-															<de>Seitenleiste</de>
-														</label>
-														<execute-script function="!$assistantRailOpen">
-															<with-result>
-																<write-channel name="assistantRailOpen"/>
-															</with-result>
-														</execute-script>
-													</generic-command>
-												</commands>
-												<context>
-													<inputs>
-														<input channel="pageView"/>
-													</inputs>
-													<fact name="Open page"
-														stable="false"
-													>
-														<value>view -> if(isEmpty($view), "none", $view)</value>
-													</fact>
-												</context>
-												<selection channel="pageSelection"
-													name="Selected on the page"
-												/>
-											</chat-conversation>
-										</panel>
-									</pane>
-									<pane size="300"
-										unit="px"
-									>
-										<side-rail badge-channel="assistantBadge"
-											open="false"
-											open-channel="assistantRailOpen"
-											shown="assistantOpen"
-											side="right"
-											width="300"
-										>
-											<!-- What the agent shows with its present tool, in place of the other sections. -->
-											<section name="presented"
-												header="false"
-												icon="css:bi bi-easel"
-												reveal="true"
-												width="420"
-											>
-												<label>
-													<en>Presented</en>
-													<de>Gezeigt</de>
-												</label>
-												<visibility expr="!isEmpty($assistantPane)"
-													inputs="assistantPane"
-												/>
-												<presentation-pane input="assistantPane"/>
-											</section>
-											<section name="conversations"
-												icon="css:bi bi-chat-left-text"
-											>
-												<label>
-													<en>Conversations</en>
-													<de>Unterhaltungen</de>
-												</label>
-												<visibility expr="isEmpty($assistantPane)"
-													inputs="assistantPane"
-												/>
-												<data-list observed-types="tl.ai.execution:AgentSession"
-													search="false"
-													selection="assistantSession"
-												>
-													<rows>currentUser().referers(`tl.ai.execution:AgentSession#owner`)
-	.filter(s -> $s.get(`tl.ai.execution:AgentSession#kind`) == `tl.ai.execution:SessionKind#CHAT`)
-	.sort((s -> $s.get(`tl.ai.execution:AgentSession#createdAt`)).comparator().desc())</rows>
-													<lines>
-														<line attribute="title"/>
-														<line attribute="createdAt"/>
-													</lines>
-													<commands>
-														<command class="com.top_logic.layout.view.command.GenericViewCommand"
-															image="css:bi bi-plus-lg"
-														>
-															<label>
-																<en>New conversation</en>
-																<de>Neue Unterhaltung</de>
-															</label>
-															<write-channel clear="true"
-																name="assistantSession"
-															/>
-														</command>
-													</commands>
-												</data-list>
-											</section>
-										</side-rail>
-									</pane>
-								</panes>
-							</split-panel>
-						</chat>
+						<view-ref view="tl-chat/albert.view.xml">
+							<bind channel="pageView" to="pageView"/>
+							<bind channel="pageSelection" to="pageSelection"/>
+							<bind channel="railBadge" to="assistantBadge"/>
+							<bind channel="chatShown" to="assistantOpen"/>
+						</view-ref>
 					</chat-dock>
 				</case>
 			</switch>
