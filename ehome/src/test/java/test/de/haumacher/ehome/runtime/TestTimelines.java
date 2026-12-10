@@ -385,8 +385,8 @@ public class TestTimelines extends BasicTestCase {
 		assertEquals("none", none.get("id"));
 		assertEquals(List.of(), none.get("points"));
 		assertEquals(Map.of("en", "No switching", "de", "Kein Schaltpunkt"), none.get("label"));
-		assertEquals(Json.write(List.of(Map.of("plan", "none"), Map.of("days", List.of(1L), "plan", "workday"))),
-			Json.write(normalizeOrder(timeline.get("assignments"))));
+		assertEquals(List.of(Map.of("plan", "none"), Map.of("days", List.of(1L), "plan", "workday")),
+			normalizeOrder(timeline.get("assignments")));
 
 		// Booted Monday 05:00 local: night from the Monday before (22:00); comfort at 06:00; Tuesday has
 		// no plan, so night from Monday 22:00 holds through it.
@@ -506,8 +506,8 @@ public class TestTimelines extends BasicTestCase {
 		assertEquals(days("tuesday", "wednesday", "thursday", "friday"), _workday.getDays());
 		Map<?, ?> rule = (Map<?, ?>) ((List<?>) RuntimeImage.build(_project, 1, NOW).getJson().get("rules")).get(0);
 		Map<?, ?> timeline = (Map<?, ?>) rule.get("timeline");
-		assertEquals(Json.write(List.of(Map.of("plan", "weekend"), Map.of("days", List.of(2L, 3L, 4L, 5L), "plan", "workday"))),
-			Json.write(normalizeOrder(timeline.get("assignments"))));
+		assertEquals(List.of(Map.of("plan", "weekend"), Map.of("days", List.of(2L, 3L, 4L, 5L), "plan", "workday")),
+			normalizeOrder(timeline.get("assignments")));
 	}
 
 	/**
