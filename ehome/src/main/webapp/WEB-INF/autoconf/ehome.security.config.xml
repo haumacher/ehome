@@ -459,7 +459,6 @@
 					<class name="ehome.runtime:RuleTimeline"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:RuleTimer"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:ScheduleEntry"><access-parent><container/></access-parent></class>
-					<class name="ehome.runtime:TimelineAssignment"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:TimelinePlan"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:TimelinePoint"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:Trigger"><access-parent><container/></access-parent></class>

@@ -36,7 +36,7 @@ import de.haumacher.ehome.model.runtime.RuleTimeline;
  * ({@link #reference(TLObject)}), and the field checks put it there ({@link RuleExport}). The dialog
  * asks only for the fields that make the object meaningful ({@link #fields(TLObject)}); the others
  * keep their defaults and are edited in the detail form. A new timeline is a draft as a whole, with
- * its first day plan and the plan's assignment; its dialog asks for the plan.
+ * its first day plan on every weekday; its dialog asks for the plan.
  * </p>
  */
 public final class RuleDrafts {
@@ -54,9 +54,8 @@ public final class RuleDrafts {
 		Map.entry("RuleChoice", List.of("value", "title")),
 		Map.entry("RuleTimer", List.of("identifier", "duration")),
 		Map.entry("RuleState", List.of("identifier", "label")),
-		Map.entry("TimelinePlan", List.of("identifier", "label")),
+		Map.entry("TimelinePlan", List.of("identifier", "label", "days")),
 		Map.entry("TimelinePoint", List.of("time", "sun", "offset", "state")),
-		Map.entry("TimelineAssignment", List.of("plan", "days")),
 		Map.entry("DatapointTrigger", List.of("datapoint")),
 		Map.entry("SilenceTrigger", List.of("datapoint", "after")),
 		Map.entry("ScheduleTrigger", List.of("schedule")),
@@ -97,7 +96,7 @@ public final class RuleDrafts {
 	 * owner: created in the owner, with a unique id and the defaults of its kind
 	 * ({@link RuleFunctions#initialize(TLObject, TLObject, TLClass, List)}), without a name or label.
 	 * Of a timeline the result is the draft of its first day plan, created in the draft of the
-	 * timeline with the plan's assignment. Nothing is stored.
+	 * timeline. Nothing is stored.
 	 */
 	public static TLObject draft(TLObject owner, String reference, TLClass type) {
 		TLObject result = TransientObjectFactory.INSTANCE.createObject(type, owner);
@@ -194,7 +193,7 @@ public final class RuleDrafts {
 	/**
 	 * Stores the draft at its place, as the dialog shows it (haumacher/ehome #205): a part becomes
 	 * persistent with the draft's values, at the end of its owner's reference (a timeline with its
-	 * plan and assignment, the result then its plan); a node of the pages is added where the pages
+	 * plan, the result then its plan); a node of the pages is added where the pages
 	 * insert one for the node selected when the dialog opened and takes the values of the dialog's
 	 * fields. A field left empty stays empty. The caller provides the transaction.
 	 *

@@ -29,13 +29,15 @@
 
 	A rule with states may have a timeline (tab "Timeline", haumacher/ehome #140, homecontrol
 	spec/rules.md 2.8): day plans of switching points (a clock time or a sun event with an offset and
-	an earliest and a latest time, and the state the rule goes to) and the assignment of the plans to
-	weekdays, one without weekdays the default. The timeline is the image's; where it is adjustable
+	an earliest and a latest time, and the state the rule goes to), each with the weekdays it applies
+	on (haumacher/ehome #251): a day belongs to at most one plan, choosing it in one plan takes it from
+	the plan that had it; a day without plan switches nothing, the timeline's form shows these days.
+	The timeline is the image's; where it is adjustable
 	the inhabitant replaces it on the controller as a whole. The states have labels, which the
 	controller shows and which are the choices of the datapoint of the rule's state (rule/<id>/state).
 
 	Each "New" (a rule, a trigger, a parameter, a choice, a timer, a state, a timeline, a day plan, a
-	switching point, an assignment) opens the create
+	switching point) opens the create
 	dialog projects/create-part.view.xml (haumacher/ehome #91) over a draft that goes to the end of its
 	list, asking for the fields that define it, a name or label empty (haumacher/ehome #205); nothing
 	is stored before "Create". A new timeline is asked for its first day plan. A reaction, which has
@@ -61,14 +63,13 @@
 		<channel name="choice"/>
 		<channel name="timer"/>
 		<channel name="state"/>
-		<!-- The timeline of the rule (haumacher/ehome #140): its day plans, their points, its assignments. -->
+		<!-- The timeline of the rule (haumacher/ehome #140): its day plans with their weekdays and points. -->
 		<derived-channel name="timeline"
 			expr="if($rule == null, null, $rule.get(`ehome.runtime:Rule#timeline`))"
 			inputs="rule"
 		/>
 		<channel name="plan"/>
 		<channel name="point"/>
-		<channel name="assignment"/>
 		<channel name="reaction"/>
 		<channel name="trigger"/>
 		<derived-channel name="thenList"
@@ -1002,6 +1003,7 @@
 															<field attribute="step"/>
 															<field attribute="unit"/>
 															<field attribute="adjustable"/>
+															<field attribute="unplannedDays"/>
 														</form>
 													</pane>
 													<pane
@@ -1552,8 +1554,8 @@
 														<de>Neues Zeitprogramm</de>
 													</label>
 													<tooltip>
-														<en>Gives the rule a timeline with one day plan without switching points, assigned to every day.</en>
-														<de>Gibt der Regel ein Zeitprogramm mit einem Tagesplan ohne Schaltpunkte, der jedem Tag zugeordnet ist.</de>
+														<en>Gives the rule a timeline with one day plan without switching points on every weekday.</en>
+														<de>Gibt der Regel ein Zeitprogramm mit einem Tagesplan ohne Schaltpunkte an jedem Wochentag.</de>
 													</tooltip>
 													<access>
 														<operation name="Write"
@@ -1565,7 +1567,7 @@
 														<null-input-disabled/>
 														<disabled-if expr="$rule.get(`ehome.runtime:Rule#timeline`) != null"/>
 													</executability>
-													<!-- The dialog asks for the first day plan; timeline, plan and assignment are stored on "Create" (#205). -->
+													<!-- The dialog asks for the first day plan; timeline and plan are stored on "Create" (#205). -->
 													<execute-script function="ruleDraft($rule, 'timeline', `ehome.runtime:RuleTimeline`)">
 														<with-result>
 															<open-dialog
@@ -1707,6 +1709,7 @@
 															with-inset="true"
 														>
 															<field attribute="adjustable"/>
+															<field attribute="unplannedDays"/>
 														</form>
 													</pane>
 													<pane
@@ -1724,6 +1727,7 @@
 															<columns>
 																<column attribute="identifier"/>
 																<column attribute="label"/>
+																<column attribute="days"/>
 															</columns>
 															<rows>if($timeline == null, [], $timeline.get(`ehome.runtime:RuleTimeline#plans`))</rows>
 														</table>
@@ -1743,6 +1747,7 @@
 															>
 																<field attribute="identifier"/>
 																<field attribute="label"/>
+																<field attribute="days"/>
 															</form>
 														</panel>
 													</pane>
@@ -1908,108 +1913,6 @@
 																		<field attribute="notBefore"/>
 																		<field attribute="notAfter"/>
 																		<field attribute="state"/>
-																	</form>
-																</pane>
-															</panes>
-														</split-panel>
-													</panel>
-												</tab>
-												<tab id="assignments"
-													icon="css:bi bi-calendar-check"
-												>
-													<label>
-														<en>Assignments</en>
-														<de>Zuordnungen</de>
-													</label>
-													<panel>
-														<title>
-															<en>Day plans by weekday</en>
-															<de>Tagespläne nach Wochentag</de>
-														</title>
-														<commands>
-															<generic-command
-																image="css:bi bi-plus-lg"
-																inputs="timeline"
-																placement="TOOLBAR"
-															>
-																<label>
-																	<en>New assignment</en>
-																	<de>Neue Zuordnung</de>
-																</label>
-																<access>
-																	<operation name="Write"
-																		object="$timeline"
-																		type="ehome.runtime:RuleTimeline"
-																	/>
-																</access>
-																<executability>
-																	<null-input-disabled/>
-																</executability>
-																<execute-script function="ruleDraft($timeline, 'assignments', `ehome.runtime:TimelineAssignment`)">
-																	<with-result>
-																		<open-dialog
-																			bind-input-to="model"
-																			dialog-view="projects/create-part.view.xml"
-																		>
-																			<bind
-																				channel="selection"
-																				to="assignment"
-																			/>
-																		</open-dialog>
-																	</with-result>
-																</execute-script>
-															</generic-command>
-															<generic-command
-																image="css:bi bi-trash"
-																inputs="assignment"
-																placement="TOOLBAR"
-															>
-																<label>
-																	<en>Delete</en>
-																	<de>Löschen</de>
-																</label>
-																<executability>
-																	<null-input-disabled/>
-																</executability>
-																<confirm expr="#('Delete the assignment?'@en, 'Die Zuordnung löschen?'@de)"/>
-																<delete-object/>
-																<write-channel name="assignment" clear="true"/>
-															</generic-command>
-														</commands>
-														<split-panel
-															orientation="vertical"
-															resizable="true"
-														>
-															<panes>
-																<pane
-																	size="50"
-																	unit="%"
-																>
-																	<table
-																		observed-types="ehome.runtime:TimelineAssignment,ehome.runtime:RuleTimeline,ehome.runtime:TimelinePlan"
-																		selection="assignment"
-																		types="ehome.runtime:TimelineAssignment"
-																	>
-																		<inputs>
-																			<input channel="timeline"/>
-																		</inputs>
-																		<columns>
-																			<column attribute="plan"/>
-																			<column attribute="days"/>
-																		</columns>
-																		<rows>if($timeline == null, [], $timeline.get(`ehome.runtime:RuleTimeline#assignments`))</rows>
-																	</table>
-																</pane>
-																<pane
-																	size="50"
-																	unit="%"
-																>
-																	<form
-																		input="assignment"
-																		with-inset="true"
-																	>
-																		<field attribute="plan"/>
-																		<field attribute="days"/>
 																	</form>
 																</pane>
 															</panes>

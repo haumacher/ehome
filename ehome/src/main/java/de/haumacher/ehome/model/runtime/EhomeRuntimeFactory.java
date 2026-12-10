@@ -1813,13 +1813,6 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	}
 
 	/**
-	 * Lookup {@link RuleTimeline#ASSIGNMENTS_ATTR} of {@link RuleTimeline}.
-	 */
-	public static com.top_logic.model.TLReference getAssignmentsRuleTimelineAttr() {
-		return (com.top_logic.model.TLReference) getRuleTimelineType().getPart(RuleTimeline.ASSIGNMENTS_ATTR);
-	}
-
-	/**
 	 * Lookup {@link RuleTimeline#PLANS_ATTR} of {@link RuleTimeline}.
 	 */
 	public static com.top_logic.model.TLReference getPlansRuleTimelineAttr() {
@@ -1827,10 +1820,24 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	}
 
 	/**
+	 * Lookup {@link RuleTimeline#UNPLANNED_DAYS_ATTR} of {@link RuleTimeline}.
+	 */
+	public static com.top_logic.model.TLReference getUnplannedDaysRuleTimelineAttr() {
+		return (com.top_logic.model.TLReference) getRuleTimelineType().getPart(RuleTimeline.UNPLANNED_DAYS_ATTR);
+	}
+
+	/**
 	 * Lookup {@link TimelinePlan} type.
 	 */
 	public static com.top_logic.model.TLClass getTimelinePlanType() {
 		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_RUNTIME_MODULE).getType(TimelinePlan.TIMELINE_PLAN_TYPE);
+	}
+
+	/**
+	 * Lookup {@link TimelinePlan#DAYS_ATTR} of {@link TimelinePlan}.
+	 */
+	public static com.top_logic.model.TLReference getDaysTimelinePlanAttr() {
+		return (com.top_logic.model.TLReference) getTimelinePlanType().getPart(TimelinePlan.DAYS_ATTR);
 	}
 
 	/**
@@ -1908,27 +1915,6 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	 */
 	public static com.top_logic.model.TLProperty getTimeTimelinePointAttr() {
 		return (com.top_logic.model.TLProperty) getTimelinePointType().getPart(TimelinePoint.TIME_ATTR);
-	}
-
-	/**
-	 * Lookup {@link TimelineAssignment} type.
-	 */
-	public static com.top_logic.model.TLClass getTimelineAssignmentType() {
-		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_RUNTIME_MODULE).getType(TimelineAssignment.TIMELINE_ASSIGNMENT_TYPE);
-	}
-
-	/**
-	 * Lookup {@link TimelineAssignment#DAYS_ATTR} of {@link TimelineAssignment}.
-	 */
-	public static com.top_logic.model.TLReference getDaysTimelineAssignmentAttr() {
-		return (com.top_logic.model.TLReference) getTimelineAssignmentType().getPart(TimelineAssignment.DAYS_ATTR);
-	}
-
-	/**
-	 * Lookup {@link TimelineAssignment#PLAN_ATTR} of {@link TimelineAssignment}.
-	 */
-	public static com.top_logic.model.TLReference getPlanTimelineAssignmentAttr() {
-		return (com.top_logic.model.TLReference) getTimelineAssignmentType().getPart(TimelineAssignment.PLAN_ATTR);
 	}
 
 	/**
@@ -4564,22 +4550,6 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	public static final String KO_NAME_TIMELINE_POINT = de.haumacher.ehome.model.runtime.internal.TimelinePointBase.TABLE_NAME;
 
 	/**
-	 * Name of type <code>TimelineAssignment</code> in module {@link #EHOME_RUNTIME_MODULE}.
-	 * 
-	 * @deprecated Use {@link TimelineAssignment#TIMELINE_ASSIGNMENT_TYPE}.
-	 */
-	@Deprecated
-	public static final String TIMELINE_ASSIGNMENT_NODE = TimelineAssignment.TIMELINE_ASSIGNMENT_TYPE;
-
-	/**
-	 * Storage table name of {@link #TIMELINE_ASSIGNMENT_NODE} objects.
-	 * 
-	 * @deprecated Use {@link de.haumacher.ehome.model.runtime.internal.TimelineAssignmentBase#TABLE_NAME}.
-	 */
-	@Deprecated
-	public static final String KO_NAME_TIMELINE_ASSIGNMENT = de.haumacher.ehome.model.runtime.internal.TimelineAssignmentBase.TABLE_NAME;
-
-	/**
 	 * Name of type <code>RuleParameter</code> in module {@link #EHOME_RUNTIME_MODULE}.
 	 * 
 	 * @deprecated Use {@link RuleParameter#RULE_PARAMETER_TYPE}.
@@ -5414,20 +5384,6 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	 */
 	public final TimelinePoint createTimelinePoint() {
 		return createTimelinePoint(null);
-	}
-
-	/**
-	 * Create an instance of {@link TimelineAssignment} type.
-	 */
-	public final TimelineAssignment createTimelineAssignment(com.top_logic.model.TLObject context) {
-		return (TimelineAssignment) createObject(getTimelineAssignmentType(), context);
-	}
-
-	/**
-	 * Create an instance of {@link TimelineAssignment} type.
-	 */
-	public final TimelineAssignment createTimelineAssignment() {
-		return createTimelineAssignment(null);
 	}
 
 	/**

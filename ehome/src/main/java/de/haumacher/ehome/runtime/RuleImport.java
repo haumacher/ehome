@@ -56,7 +56,6 @@ import de.haumacher.ehome.model.runtime.SetParameterAction;
 import de.haumacher.ehome.model.runtime.SilenceTrigger;
 import de.haumacher.ehome.model.runtime.StartTimerAction;
 import de.haumacher.ehome.model.runtime.StartTrigger;
-import de.haumacher.ehome.model.runtime.TimelineAssignment;
 import de.haumacher.ehome.model.runtime.TimelinePlan;
 import de.haumacher.ehome.model.runtime.TimelinePoint;
 import de.haumacher.ehome.model.runtime.TimerTrigger;
@@ -567,7 +566,7 @@ public final class RuleImport {
 
 	/**
 	 * The timeline of a rule with states (homecontrol <code>spec/rules.md</code> 2.8, haumacher/ehome
-	 * #140): its plans with their points and its assignments, the states and plans by their ids.
+	 * #140): its plans with their points and their weekdays, the states and plans by their ids.
 	 */
 	private RuleTimeline timeline(Map<?, ?> json, List<RuleState> states) {
 		RuleTimeline result = create("RuleTimeline");
@@ -607,35 +606,71 @@ public final class RuleImport {
 			created.setPoints(points);
 			plans.add(created);
 		}
-		result.setPlans(plans);
-		List<TimelineAssignment> assignments = new ArrayList<>();
+		// The weekdays of the plans (haumacher/ehome #251): an assignment with days gives them to its
+		// plan; the default's plan gets the days no other assignment names, unless it has no points: an
+		// empty default is a day without switching, which a day without plan is in E-Home. Assignments
+		// the controller refuses (spec/rules.md 10.1: no plan of the id, no default or a second one, a
+		// weekday twice) cannot be kept at the plans: refused, not changed.
+		Map<TimelinePlan, Set<TLClassifier>> days = new LinkedHashMap<>();
+		Set<Integer> named = new HashSet<>();
+		TimelinePlan defaultPlan = null;
 		for (Object item : list(json.get("assignments"))) {
 			Map<?, ?> assignment = (Map<?, ?>) item;
-			TimelineAssignment created = create("TimelineAssignment");
 			TimelinePlan plan = null;
 			for (TimelinePlan candidate : plans) {
-				if (java.util.Objects.equals(candidate.getIdentifier(), assignment.get("plan"))) {
+				if (plan == null && java.util.Objects.equals(candidate.getIdentifier(), assignment.get("plan"))) {
+					// The first plan of the id, as the controller resolves it.
 					plan = candidate;
 				}
 			}
 			if (plan == null) {
-				_notes.add("unknown plan " + assignment.get("plan") + " in an assignment");
+				throw unreadable("no plan " + assignment.get("plan") + " of an assignment in the timeline");
 			}
-			created.setPlan(plan);
-			List<TLClassifier> days = new ArrayList<>();
-			for (Object day : list(assignment.get("days"))) {
+			List<?> weekdays = list(assignment.get("days"));
+			if (weekdays.isEmpty()) {
+				if (defaultPlan != null) {
+					throw unreadable("a second default assignment (one without days) in the timeline");
+				}
+				defaultPlan = plan;
+				continue;
+			}
+			for (Object day : weekdays) {
 				if (!(day instanceof Number n) || n.doubleValue() != n.intValue() || n.intValue() < 1 || n.intValue() > 7) {
 					// No weekday the model holds: refused, not dropped.
-					throw new TopLogicException(I18NConstants.ERROR_RULE_IMPORT_UNREADABLE__REASON
-						.fill("weekday " + day + " of an assignment is not 1..7"));
+					throw unreadable("weekday " + day + " of an assignment is not 1..7");
 				}
-				days.add(classifier("Weekday", RuleExport.weekday(n.intValue())));
+				if (!named.add(Integer.valueOf(n.intValue()))) {
+					throw unreadable("weekday " + n.intValue() + " is assigned twice in the timeline");
+				}
+				days.computeIfAbsent(plan, x -> new LinkedHashSet<>())
+					.add(classifier("Weekday", RuleExport.weekday(n.intValue())));
 			}
-			created.setDays(new LinkedHashSet<>(days));
-			assignments.add(created);
 		}
-		result.setAssignments(assignments);
+		if (defaultPlan == null) {
+			throw unreadable("no default assignment (one without days) in the timeline");
+		}
+		if (RuleExport.objects(defaultPlan.getPoints()).isEmpty()) {
+			if (!days.containsKey(defaultPlan)) {
+				plans.remove(defaultPlan);
+				defaultPlan.tDelete();
+			}
+		} else {
+			for (int day = 1; day <= 7; day++) {
+				if (!named.contains(Integer.valueOf(day))) {
+					days.computeIfAbsent(defaultPlan, x -> new LinkedHashSet<>())
+						.add(classifier("Weekday", RuleExport.weekday(day)));
+				}
+			}
+		}
+		for (Map.Entry<TimelinePlan, Set<TLClassifier>> entry : days.entrySet()) {
+			entry.getKey().setDays(entry.getValue());
+		}
+		result.setPlans(plans);
 		return result;
+	}
+
+	private static TopLogicException unreadable(String reason) {
+		return new TopLogicException(I18NConstants.ERROR_RULE_IMPORT_UNREADABLE__REASON.fill(reason));
 	}
 
 	private RuleParameter parameter(Map<?, ?> json) {

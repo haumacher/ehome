@@ -123,13 +123,16 @@ public class TestRuleAuthoring extends BasicTestCase {
 		// An unknown timer, an output that is no application datapoint: what a form cannot choose. A
 		// parameter id the input refuses as an error (haumacher/ehome #110) is not stored either, nor a
 		// point naming no state of the rule, an assignment naming no plan, a weekday outside 1..7
-		// (haumacher/ehome #140).
+		// (haumacher/ehome #140), nor a timeline without default, with two defaults or with a weekday
+		// twice: the weekdays are the plans' (haumacher/ehome #251).
 		assertEquals(List.of("33-load-refused-unknown-timer.json image 0", "39-load-refused-schedule-output.json image 0",
 			"66-load-refused-parameter-id-slash.json image 0", "67-load-refused-parameter-id-space.json image 0",
 			"68-load-refused-parameter-id-umlaut.json image 0", "69-load-refused-parameter-id-length.json image 0",
 			"70-load-refused-parameter-id-enabled.json image 0", "71-load-refused-parameter-id-keyword.json image 0",
 			"86-load-refused-timeline-without-states.json image 0", "87-load-refused-timeline-unknown-state.json image 0",
-			"91-load-refused-timeline-unknown-plan.json image 0", "95-load-refused-timeline-weekday-range.json image 0"),
+			"91-load-refused-timeline-unknown-plan.json image 0", "92-load-refused-timeline-no-default.json image 0",
+			"93-load-refused-timeline-two-defaults.json image 0", "95-load-refused-timeline-weekday-range.json image 0",
+			"96-load-refused-timeline-weekday-twice.json image 0"),
 			refused);
 		assertTrue(String.valueOf(rules), rules >= 40);
 	}
@@ -389,6 +392,10 @@ public class TestRuleAuthoring extends BasicTestCase {
 				result.put(key, keptLabel((Map<String, String>) languages));
 				continue;
 			}
+			if (key.equals("timeline") && value instanceof Map<?, ?> timeline) {
+				result.put(key, normalize(timelineMeaning(timeline)));
+				continue;
+			}
 			boolean dropped = switch (key) {
 				case "enabled", "enabledAdjustable", "adjustable" -> Boolean.TRUE.equals(value);
 				case "onlyOnChange" -> Boolean.FALSE.equals(value);
@@ -412,6 +419,54 @@ public class TestRuleAuthoring extends BasicTestCase {
 	}
 
 	private static final Set<String> EXPRESSIONS = Set.of("condition", "duration", "value", "after");
+
+	/**
+	 * What a timeline means (haumacher/ehome #251): for each weekday the plan that applies (its id,
+	 * label and points), a day of an empty plan as a day without switching whatever its plan is called,
+	 * and the plans no assignment names. E-Home keeps the weekdays at the plans and a day without
+	 * plan as a day without switching: the image it writes says the same in other words (an empty
+	 * default plan of its own, the plan holding Monday as the default).
+	 */
+	private static Map<String, Object> timelineMeaning(Map<?, ?> timeline) {
+		Map<String, Object> result = new LinkedHashMap<>();
+		Map<Object, Map<?, ?>> plans = new LinkedHashMap<>();
+		for (Object plan : (List<?>) timeline.get("plans")) {
+			plans.putIfAbsent(((Map<?, ?>) plan).get("id"), (Map<?, ?>) plan);
+		}
+		Object[] planOf = new Object[8];
+		Object defaultPlan = null;
+		Set<Object> named = new java.util.HashSet<>();
+		for (Object item : (List<?>) timeline.get("assignments")) {
+			Map<?, ?> assignment = (Map<?, ?>) item;
+			named.add(assignment.get("plan"));
+			if (assignment.get("days") instanceof List<?> days) {
+				for (Object day : days) {
+					planOf[((Number) day).intValue()] = assignment.get("plan");
+				}
+			} else {
+				defaultPlan = assignment.get("plan");
+			}
+		}
+		for (Map.Entry<?, ?> entry : timeline.entrySet()) {
+			if (!entry.getKey().equals("plans") && !entry.getKey().equals("assignments")) {
+				result.put((String) entry.getKey(), entry.getValue());
+			}
+		}
+		List<Object> week = new ArrayList<>();
+		for (int day = 1; day <= 7; day++) {
+			Map<?, ?> plan = plans.get(planOf[day] != null ? planOf[day] : defaultPlan);
+			week.add(plan == null || ((List<?>) plan.get("points")).isEmpty() ? "no switching" : plan);
+		}
+		result.put("week", week);
+		List<Object> kept = new ArrayList<>();
+		for (Map<?, ?> plan : plans.values()) {
+			if (!named.contains(plan.get("id"))) {
+				kept.add(plan);
+			}
+		}
+		result.put("kept", kept);
+		return result;
+	}
 
 	/** A label map as E-Home keeps it: the text in each of its languages. */
 	private static Object keptLabel(Map<String, String> languages) {

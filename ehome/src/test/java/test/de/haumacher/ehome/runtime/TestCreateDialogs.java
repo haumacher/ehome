@@ -42,7 +42,6 @@ import de.haumacher.ehome.model.runtime.Rule;
 import de.haumacher.ehome.model.runtime.RuleChoice;
 import de.haumacher.ehome.model.runtime.RuleParameter;
 import de.haumacher.ehome.model.runtime.RuleTimeline;
-import de.haumacher.ehome.model.runtime.TimelineAssignment;
 import de.haumacher.ehome.model.runtime.TimelinePlan;
 import de.haumacher.ehome.model.runtime.WeeklySchedule;
 import de.haumacher.ehome.runtime.BlockInstances;
@@ -156,8 +155,8 @@ public class TestCreateDialogs extends BasicTestCase {
 	}
 
 	/**
-	 * "New timeline" asks for the first day plan; timeline, plan and assignment are stored on
-	 * "Create" only.
+	 * "New timeline" asks for the first day plan, proposed on every weekday (haumacher/ehome #251);
+	 * timeline and plan are stored on "Create" only.
 	 */
 	public void testTimeline() throws Exception {
 		TLObject project = TestRuleAuthoring.createProject();
@@ -174,7 +173,8 @@ public class TestCreateDialogs extends BasicTestCase {
 			assertTrue(plan.tTransient());
 			assertEquals("plan1", plan.tValueByName(TimelinePlan.IDENTIFIER_ATTR));
 			assertNull(plan.tValueByName(TimelinePlan.LABEL_ATTR));
-			assertEquals(List.of("identifier", "label"), RuleDrafts.fields(plan));
+			assertEquals(List.of("identifier", "label", "days"), RuleDrafts.fields(plan));
+			assertEquals("The first plan is proposed on every weekday.", 7, ((TimelinePlan) plan).getDays().size());
 			assertSame("The access of Create is checked on the rule.", rule, RuleDrafts.owner(plan));
 			assertEquals("Cancel: nothing stored.", revision, revision());
 			assertNull(rule.getTimeline());
@@ -191,9 +191,7 @@ public class TestCreateDialogs extends BasicTestCase {
 			assertEquals(List.of(stored), RuleFunctions.objects(timeline, "plans"));
 			assertEquals(Set.of("de"), languages(stored.getLabel()));
 			assertEquals("plan1", stored.getIdentifier());
-			List<TLObject> assignments = RuleFunctions.objects(timeline, "assignments");
-			assertEquals(1, assignments.size());
-			assertSame("The assignment names the stored plan.", stored, ((TimelineAssignment) assignments.get(0)).getPlan());
+			assertEquals("The stored plan holds every weekday.", 7, stored.getDays().size());
 			assertTrue(Boolean.TRUE.equals(timeline.getAdjustable()));
 		} finally {
 			SharedData.deleteProjects(List.of(project));

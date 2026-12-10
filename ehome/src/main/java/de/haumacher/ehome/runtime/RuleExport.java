@@ -73,6 +73,12 @@ public final class RuleExport {
 
 	private final Map<String, Source> _sources = new HashMap<>();
 
+	/**
+	 * The paths of the plans of the timelines that have the most plans the controller takes and days
+	 * without plan, whose empty plan is one too many, with the number of their own plans.
+	 */
+	private final Map<String, Integer> _overfull = new HashMap<>();
+
 	private final List<Problem> _problems = new ArrayList<>();
 
 	/** The object of the checked field (the stored one), <code>null</code> for a full export. */
@@ -188,8 +194,6 @@ public final class RuleExport {
 				return "message";
 			case "TimelinePoint":
 				return "time";
-			case "TimelineAssignment":
-				return "days";
 			case "RuleTimeline":
 				return "adjustable";
 			default:
@@ -634,9 +638,14 @@ public final class RuleExport {
 
 	/**
 	 * The member <code>timeline</code> of a rule (homecontrol <code>spec/rules.md</code> 2.8, schema
-	 * 1.7): <code>adjustable</code> (always written), the plans with their points, the assignments.
-	 * A refusal of the timeline as a whole is shown at its field <code>adjustable</code>, one of the
-	 * points of a plan as a whole at the plan's id.
+	 * 1.7): <code>adjustable</code> (always written), the plans with their points, the assignments of
+	 * the plans' weekdays (haumacher/ehome #251). Where days have no plan, an empty plan (a day without
+	 * switching) is added as the default assignment; where every day has a plan, the plan holding
+	 * Monday is the default (a plan with points before an empty one, so the default is no empty plan
+	 * the import would drop) and the others are written with their days. A plan without days is
+	 * written without assignment. A refusal of the timeline as a whole is shown at its field
+	 * <code>adjustable</code>, one of the points of a plan as a whole at the plan's id, one of an
+	 * assignment at the plan's weekdays.
 	 */
 	private Map<String, Object> timeline(TLObject timeline, String path) {
 		source(path, timeline, "adjustable");
@@ -645,13 +654,17 @@ public final class RuleExport {
 		source(path + ".adjustable", timeline, "adjustable");
 		Map<String, Object> result = new LinkedHashMap<>();
 		result.put("adjustable", Boolean.valueOf(flag(timeline, "adjustable", true)));
+		List<TLObject> own = list(timeline, "plans");
+		TLObject[] planOf = planOfDay(own);
 		List<Object> plans = new ArrayList<>();
-		for (TLObject plan : list(timeline, "plans")) {
+		Set<String> ids = new HashSet<>();
+		for (TLObject plan : own) {
 			String planPath = path + ".plans[" + plans.size() + "]";
 			source(planPath, plan, null);
 			Map<String, Object> json = new LinkedHashMap<>();
 			source(planPath + ".id", plan, "identifier");
 			json.put("id", orEmpty(text(plan, "identifier")));
+			ids.add((String) json.get("id"));
 			source(planPath + ".label", plan, "label");
 			json.put("label", label(plan, "label", null));
 			source(planPath + ".points", plan, "identifier");
@@ -662,37 +675,119 @@ public final class RuleExport {
 			json.put("points", points);
 			plans.add(json);
 		}
+		TLObject defaultPlan = null;
+		String defaultId;
+		if (java.util.Arrays.asList(planOf).subList(1, 8).contains(null)) {
+			// The days without plan: an empty plan, the default.
+			defaultId = NO_SWITCHING_ID;
+			for (int n = 1; ids.contains(defaultId); n++) {
+				defaultId = NO_SWITCHING_ID + n;
+			}
+			String planPath = path + ".plans[" + plans.size() + "]";
+			source(planPath, timeline, "adjustable");
+			Map<String, Object> json = new LinkedHashMap<>();
+			json.put("id", defaultId);
+			json.put("label", texts(I18NConstants.TIMELINE_NO_SWITCHING));
+			json.put("points", new ArrayList<>());
+			plans.add(json);
+			if (own.size() >= de.haumacher.ehome.rules.RuleSet.MAX_PLANS) {
+				_overfull.put(path + ".plans", Integer.valueOf(own.size()));
+			}
+		} else {
+			defaultPlan = planOf[1];
+			for (int day = 1; day <= 7 && list(defaultPlan, "points").isEmpty(); day++) {
+				if (!list(planOf[day], "points").isEmpty()) {
+					defaultPlan = planOf[day];
+				}
+			}
+			defaultId = orEmpty(text(defaultPlan, "identifier"));
+		}
 		result.put("plans", plans);
 		List<Object> assignments = new ArrayList<>();
-		for (TLObject assignment : list(timeline, "assignments")) {
+		String defaultPath = path + ".assignments[0]";
+		if (defaultPlan != null) {
+			source(defaultPath, defaultPlan, "days");
+			source(defaultPath + ".plan", defaultPlan, "identifier");
+		} else {
+			source(defaultPath, timeline, "adjustable");
+		}
+		Map<String, Object> defaultJson = new LinkedHashMap<>();
+		defaultJson.put("plan", defaultId);
+		assignments.add(defaultJson);
+		for (TLObject plan : own) {
+			if (plan == defaultPlan) {
+				continue;
+			}
+			List<Object> days = new ArrayList<>();
+			for (int day = 1; day <= 7; day++) {
+				if (planOf[day] == plan) {
+					days.add(Long.valueOf(day));
+				}
+			}
+			if (days.isEmpty()) {
+				continue;
+			}
 			String assignmentPath = path + ".assignments[" + assignments.size() + "]";
-			source(assignmentPath, assignment, null);
+			source(assignmentPath, plan, "days");
+			source(assignmentPath + ".days", plan, "days");
+			source(assignmentPath + ".plan", plan, "identifier");
 			Map<String, Object> json = new LinkedHashMap<>();
-			source(assignmentPath + ".days", assignment, "days");
-			Set<Integer> days = new java.util.TreeSet<>();
-			for (Object day : objects(get(assignment, "days"))) {
-				if (day instanceof TLClassifier classifier) {
-					for (int i = 0; i < WEEKDAYS.length; i++) {
-						if (WEEKDAYS[i].equals(classifier.getName())) {
-							days.add(Integer.valueOf(i + 1));
-						}
-					}
-				}
-			}
-			if (!days.isEmpty()) {
-				List<Object> list = new ArrayList<>();
-				for (Integer day : days) {
-					list.add(Long.valueOf(day.longValue()));
-				}
-				json.put("days", list);
-			}
-			source(assignmentPath + ".plan", assignment, "plan");
-			json.put("plan", get(assignment, "plan") instanceof TLObject plan && plan.tValid()
-				? orEmpty(text(plan, "identifier")) : "");
+			json.put("days", days);
+			json.put("plan", orEmpty(text(plan, "identifier")));
 			assignments.add(json);
 		}
 		result.put("assignments", assignments);
 		return result;
+	}
+
+	/** The id of the empty plan of the days without plan, made unique among the plans' ids. */
+	private static final String NO_SWITCHING_ID = "none";
+
+	/**
+	 * The plan of each weekday (index 1 Monday .. 7 Sunday), <code>null</code> for a day without
+	 * plan. A day two plans name (in a form or a create dialog before the commit takes it from the
+	 * other, {@link PlanDays}) belongs to the plan edited.
+	 */
+	private TLObject[] planOfDay(List<TLObject> plans) {
+		TLObject[] result = new TLObject[8];
+		List<TLObject> ordered = new ArrayList<>();
+		for (TLObject plan : plans) {
+			if (plan == _target || plan.tTransient()) {
+				ordered.add(plan);
+			}
+		}
+		for (TLObject plan : plans) {
+			if (!ordered.contains(plan)) {
+				ordered.add(plan);
+			}
+		}
+		for (TLObject plan : ordered) {
+			for (Object day : objects(get(plan, "days"))) {
+				if (day instanceof TLClassifier classifier) {
+					for (int i = 0; i < WEEKDAYS.length; i++) {
+						if (WEEKDAYS[i].equals(classifier.getName()) && result[i + 1] == null) {
+							result[i + 1] = plan;
+						}
+					}
+				}
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * The texts of the key in the supported languages, as a label of the image: one text if they are
+	 * the same.
+	 */
+	private static Object texts(ResKey key) {
+		Map<String, String> texts = new LinkedHashMap<>();
+		for (Locale locale : ResourcesModule.getInstance().getSupportedLocales()) {
+			texts.putIfAbsent(locale.getLanguage(), com.top_logic.util.Resources.getInstance(locale).getString(key));
+		}
+		if (texts.size() > 1 && new HashSet<>(texts.values()).size() > 1) {
+			return texts;
+		}
+		return texts.values().iterator().next();
 	}
 
 	/** A switching point of a day plan: a clock point or a sun point, and its state. */
@@ -1341,6 +1436,11 @@ public final class RuleExport {
 			} catch (LoadException ex) {
 				RuleLoader.Refusal refusal = ex.getRefusal();
 				Source source = sourceAt(refusal.path(), refusal.text());
+				if (field.equals(source) && _overfull.containsKey(refusal.path())) {
+					// The empty plan of the days without plan is the one too many (haumacher/ehome #251).
+					return I18NConstants.RULE_REFUSED__REASON.fill(I18NConstants.TIMELINE_PLANS_WITH_UNPLANNED_DAYS__COUNT_MAX
+						.fill(_overfull.get(refusal.path()), Integer.valueOf(de.haumacher.ehome.rules.RuleSet.MAX_PLANS)));
+				}
 				if (field.equals(source)) {
 					// The datapoints by their names (haumacher/ehome #118).
 					return I18NConstants.RULE_REFUSED__REASON.fill(DatapointNames.of(project).names(refusal.message()));
@@ -1508,8 +1608,7 @@ public final class RuleExport {
 	}
 
 	/** The types of the parts of a timeline. */
-	private static final Set<String> TIMELINE_TYPES = Set.of("RuleTimeline", "TimelinePlan", "TimelinePoint",
-		"TimelineAssignment");
+	private static final Set<String> TIMELINE_TYPES = Set.of("RuleTimeline", "TimelinePlan", "TimelinePoint");
 
 	private static final Pattern TIMELINE_PATH = Pattern.compile("(rules\\[\\d+\\])\\.timeline(?:\\..*)?");
 

@@ -388,6 +388,22 @@ engine has it.
 **When fixed:** remove the `<data-list config:ref="chats">` from E-Home's `tl-chat/albert.view.xml`;
 add `tl.ai.execution:UserMemory` to the types per account of `testNoViewScansProjects`.
 
+## A derived field of a form shows a stale value (TL #30819)
+
+The timeline's "Days without switching" (`RuleTimeline#unplannedDays`, haumacher/ehome #251) is
+computed from the days of its plans; after a plan is saved, the timeline's form in display mode
+keeps the old value until the rule is selected again or the page reloaded. No workaround.
+
+**When fixed:** nothing to remove; check that the field follows a change of a plan's days.
+
+## Weekdays in random order (TL #30820)
+
+An unordered multiple reference to an enumeration (the days of a day plan `TimelinePlan#days`, the
+days of a schedule entry) shows its values in any order ("Samstag, Mittwoch, Montag") instead of
+the enumeration's. No workaround.
+
+**When fixed:** nothing to remove; check the plans' "Weekdays" and the schedule entries' days.
+
 ## Upstream tickets to follow
 
 - TL #29797: see above (XML import into a transient candidate; `<versioned-master-data>`).

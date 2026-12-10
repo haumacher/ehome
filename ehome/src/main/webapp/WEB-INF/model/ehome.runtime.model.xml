@@ -1697,7 +1697,8 @@
 		</class>
 		<!--
 			The timeline of a rule with states (homecontrol spec/rules.md 2.8, 7.13, haumacher/ehome #140):
-			day plans of switching points and the assignment of the plans to days. A switching point is a
+			day plans of switching points, each with the weekdays it applies on; a day without plan switches
+			nothing (haumacher/ehome #251). A switching point is a
 			transition of the rule into the point's state; every start of the rule enters the state due
 			now. The image's timeline is the inhabitant's starting timeline; where it is adjustable, the
 			inhabitant replaces it on the controller as a whole.
@@ -1710,7 +1711,7 @@
 				<instance-presentation icon="css:bi bi-calendar-week"/>
 			</annotations>
 			<attributes>
-				<!-- Whether the inhabitant may replace the timeline on the controller. A refusal of the timeline as a whole (no plan, no default assignment, too many points) is shown here. -->
+				<!-- Whether the inhabitant may replace the timeline on the controller. A refusal of the timeline as a whole (too many plans or points) is shown here. -->
 				<property name="adjustable"
 					type="tl.core:Boolean"
 				>
@@ -1723,7 +1724,7 @@
 						</default-value>
 					</annotations>
 				</property>
-				<!-- The day plans (at least 1, at most 8), in the order the controller's editor shows them. -->
+				<!-- The day plans (at most 8, one less while a day has no plan: the image gives those days an empty plan), in the order the controller's editor shows them. -->
 				<reference name="plans"
 					composite="true"
 					kind="forwards"
@@ -1731,14 +1732,24 @@
 					ordered="true"
 					type="TimelinePlan"
 				/>
-				<!-- Which plan applies on which days: exactly one default (without weekdays), each weekday at most once. -->
-				<reference name="assignments"
-					composite="true"
+				<!-- The weekdays no plan holds: days without switching, the state of the day before holds through them (haumacher/ehome #251). -->
+				<reference name="unplannedDays"
 					kind="forwards"
 					multiple="true"
 					ordered="true"
-					type="TimelineAssignment"
-				/>
+					type="Weekday"
+				>
+					<annotations>
+						<storage-algorithm>
+							<query>
+								<expr><![CDATA[t -> {
+    planned = $t.get(`ehome.runtime:RuleTimeline#plans`).get(`ehome.runtime:TimelinePlan#days`);
+    all(`ehome.runtime:Weekday`).filter(d -> !$planned.containsElement($d));
+}]]></expr>
+							</query>
+						</storage-algorithm>
+					</annotations>
+				</reference>
 			</attributes>
 		</class>
 		<!-- A day plan of a timeline: the switching points of one day (at most 16). -->
@@ -1773,6 +1784,12 @@
 						</constraints>
 					</annotations>
 				</property>
+				<!-- The weekdays the plan applies on (haumacher/ehome #251): a day belongs to at most one plan, choosing it here takes it from the plan that had it (PlanDays); a plan without days is kept for later. -->
+				<reference name="days"
+					kind="forwards"
+					multiple="true"
+					type="Weekday"
+				/>
 				<!-- The switching points of the day, in any order; at an equal moment they apply in this order. Empty: a day without switching. -->
 				<reference name="points"
 					composite="true"
@@ -1888,49 +1905,6 @@
 								<function><![CDATA[p -> $p.container().container().container().get(`ehome.runtime:Rule#states`)]]></function>
 							</options-by-expression>
 						</options>
-						<constraints>
-							<rule-constraint/>
-						</constraints>
-					</annotations>
-				</reference>
-			</attributes>
-		</class>
-		<!--
-			An assignment of a day plan to days: on the given weekdays, or without weekdays the default,
-			every other day. Later kinds of assignment (dates, calendars) add to this.
-		-->
-		<class name="TimelineAssignment">
-			<generalizations>
-				<generalization type="tl.model:TLObject"/>
-			</generalizations>
-			<annotations>
-				<instance-presentation icon="css:bi bi-calendar-check"/>
-			</annotations>
-			<attributes>
-				<!-- The plan of the days the assignment selects. -->
-				<reference name="plan"
-					kind="forwards"
-					mandatory="true"
-					type="TimelinePlan"
-				>
-					<annotations>
-						<options>
-							<options-by-expression>
-								<function><![CDATA[a -> $a.container().get(`ehome.runtime:RuleTimeline#plans`)]]></function>
-							</options-by-expression>
-						</options>
-						<constraints>
-							<rule-constraint/>
-						</constraints>
-					</annotations>
-				</reference>
-				<!-- The weekdays the plan applies on; empty for the default (every day no other assignment names). -->
-				<reference name="days"
-					kind="forwards"
-					multiple="true"
-					type="Weekday"
-				>
-					<annotations>
 						<constraints>
 							<rule-constraint/>
 						</constraints>

@@ -12,7 +12,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -65,7 +64,6 @@ import de.haumacher.ehome.model.runtime.SetParameterAction;
 import de.haumacher.ehome.model.runtime.SilenceTrigger;
 import de.haumacher.ehome.model.runtime.StartTimerAction;
 import de.haumacher.ehome.model.runtime.StartTrigger;
-import de.haumacher.ehome.model.runtime.TimelineAssignment;
 import de.haumacher.ehome.model.runtime.TimelinePlan;
 import de.haumacher.ehome.model.runtime.TimelinePoint;
 import de.haumacher.ehome.model.runtime.TimerTrigger;
@@ -635,17 +633,27 @@ public class RuleFunctions extends GenericMethod {
 			case "RuleState":
 				((RuleState) result).setIdentifier(unique("s", parts, ""));
 				break;
-			case "RuleTimeline":
-				// A timeline the controller accepts: one day plan without points, assigned by default
-				// (homecontrol spec/rules.md 2.8); in a draft, the plan and its assignment are drafts.
+			case "RuleTimeline": {
+				// A timeline the controller accepts: one day plan without points, on every weekday
+				// (homecontrol spec/rules.md 2.8, haumacher/ehome #251); the user takes days from it
+				// freely. In a draft, the plan is a draft.
 				((RuleTimeline) result).setAdjustable(true);
-				create(result, "plans", (TLClass) com.top_logic.model.util.TLModelUtil.findType("ehome.runtime:TimelinePlan"));
-				create(result, "assignments",
-					(TLClass) com.top_logic.model.util.TLModelUtil.findType("ehome.runtime:TimelineAssignment"));
+				TimelinePlan plan = (TimelinePlan) create(result, "plans",
+					(TLClass) com.top_logic.model.util.TLModelUtil.findType("ehome.runtime:TimelinePlan"));
+				plan.setDays(PlanDays.weekdays());
 				break;
-			case "TimelinePlan":
-				((TimelinePlan) result).setIdentifier(unique("plan", parts, ""));
+			}
+			case "TimelinePlan": {
+				TimelinePlan plan = (TimelinePlan) result;
+				plan.setIdentifier(unique("plan", parts, ""));
+				// The weekdays no other plan holds (haumacher/ehome #251): it takes none from another.
+				Set<TLClassifier> free = PlanDays.weekdays();
+				for (TLObject other : parts) {
+					free.removeAll(((TimelinePlan) other).getDays());
+				}
+				plan.setDays(free);
 				break;
+			}
 			case "TimelinePoint": {
 				TimelinePoint point = (TimelinePoint) result;
 				point.setTime("06:00");
@@ -654,35 +662,6 @@ public class RuleFunctions extends GenericMethod {
 				List<TLObject> states = rule == null ? List.of() : RuleExport.objects(((Rule) rule).getStates());
 				if (!states.isEmpty()) {
 					point.setState((RuleState) states.get(0));
-				}
-				break;
-			}
-			case "TimelineAssignment": {
-				TimelineAssignment assignment = (TimelineAssignment) result;
-				List<TLObject> plans = RuleExport.objects(((RuleTimeline) owner).getPlans());
-				if (!plans.isEmpty()) {
-					assignment.setPlan((TimelinePlan) plans.get(0));
-				}
-				// The default first; then the weekdays no assignment names yet.
-				Set<String> assigned = new HashSet<>();
-				boolean withDefault = false;
-				for (TLObject other : parts) {
-					List<TLObject> days = RuleExport.objects(((TimelineAssignment) other).getDays());
-					withDefault |= days.isEmpty();
-					for (Object day : days) {
-						if (day instanceof TLClassifier classifier) {
-							assigned.add(classifier.getName());
-						}
-					}
-				}
-				if (withDefault) {
-					Set<TLClassifier> free = new LinkedHashSet<>();
-					for (int day = 1; day <= 7; day++) {
-						if (!assigned.contains(RuleExport.weekday(day))) {
-							free.add(RuleImport.classifier("Weekday", RuleExport.weekday(day)));
-						}
-					}
-					assignment.setDays(free);
 				}
 				break;
 			}

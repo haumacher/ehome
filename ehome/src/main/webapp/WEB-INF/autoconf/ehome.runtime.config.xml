@@ -22,6 +22,10 @@
 					<module key="de.haumacher.ehome.runtime.StateDatapoints$Module"
 						value="true"
 					/>
+					<!-- A weekday belongs to at most one day plan of a timeline (haumacher/ehome #251). -->
+					<module key="de.haumacher.ehome.runtime.PlanDays$Module"
+						value="true"
+					/>
 					<!-- Every group address has an identifier, given when it is created (haumacher/ehome #178). -->
 					<module key="de.haumacher.ehome.runtime.GroupAddressIdentifiers$Module"
 						value="true"
@@ -34,6 +38,9 @@
 		</config>
 		<config service-class="de.haumacher.ehome.runtime.StateDatapoints">
 			<instance class="de.haumacher.ehome.runtime.StateDatapoints"/>
+		</config>
+		<config service-class="de.haumacher.ehome.runtime.PlanDays">
+			<instance class="de.haumacher.ehome.runtime.PlanDays"/>
 		</config>
 		<config service-class="de.haumacher.ehome.runtime.GroupAddressIdentifiers">
 			<instance class="de.haumacher.ehome.runtime.GroupAddressIdentifiers"/>

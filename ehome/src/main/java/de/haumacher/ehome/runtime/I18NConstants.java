@@ -2674,6 +2674,16 @@ public class I18NConstants extends I18NConstantsBase {
 	 */
 	public static ResKey2 OPEN_POINTS_SEVERAL_FIXES__FIX_POINTS;
 
+	/**
+	 * @en No switching
+	 */
+	public static ResKey TIMELINE_NO_SWITCHING;
+
+	/**
+	 * @en The timeline has {0} day plans and days without a plan, which get an empty plan of their own: more than {1} day plans.
+	 */
+	public static ResKey2 TIMELINE_PLANS_WITH_UNPLANNED_DAYS__COUNT_MAX;
+
 	static {
 		initConstants(I18NConstants.class);
 	}

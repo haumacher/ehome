@@ -6,6 +6,10 @@ package test.de.haumacher.ehome.runtime;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -23,6 +27,7 @@ import test.com.top_logic.knowledge.KBSetup;
 import test.de.haumacher.ehome.importer.SharedData;
 
 import com.top_logic.basic.util.ResKey;
+import com.top_logic.knowledge.objects.KnowledgeItem;
 import com.top_logic.knowledge.service.PersistencyLayer;
 import com.top_logic.knowledge.service.Transaction;
 import com.top_logic.knowledge.wrap.person.PersonManager;
@@ -52,7 +57,6 @@ import de.haumacher.ehome.model.runtime.Rule;
 import de.haumacher.ehome.model.runtime.RuleState;
 import de.haumacher.ehome.model.runtime.RuleTimeline;
 import de.haumacher.ehome.model.runtime.RuleTimer;
-import de.haumacher.ehome.model.runtime.TimelineAssignment;
 import de.haumacher.ehome.model.runtime.TimelinePlan;
 import de.haumacher.ehome.model.runtime.TimelinePoint;
 import de.haumacher.ehome.model.runtime.WriteAction;
@@ -62,12 +66,14 @@ import de.haumacher.ehome.runtime.ImageComparison;
 import de.haumacher.ehome.runtime.ImageReport;
 import de.haumacher.ehome.runtime.Json;
 import de.haumacher.ehome.runtime.Pages;
+import de.haumacher.ehome.runtime.PlanDays;
 import de.haumacher.ehome.runtime.RuleFunctions;
 import de.haumacher.ehome.runtime.RuleExport;
 import de.haumacher.ehome.runtime.RuleImport;
 import de.haumacher.ehome.runtime.RuleReferences;
 import de.haumacher.ehome.runtime.RuntimeImage;
 import de.haumacher.ehome.runtime.StateDatapoints;
+import de.haumacher.ehome.runtime.TimelineDaysMigration;
 import de.haumacher.ehome.simulation.Simulation;
 
 /**
@@ -156,14 +162,13 @@ public class TestTimelines extends BasicTestCase {
 			_weekend.setLabel(text("Weekend", "Wochenende"));
 			point(_weekend, "07:30", _comfort);
 			point(_weekend, "23:00", _night);
-			TimelineAssignment weekend =
-				(TimelineAssignment) RuleFunctions.create(_timeline, "assignments", runtime("TimelineAssignment"));
-			assertEquals("The second assignment is proposed for the days no other names.", 7,
-				RuleFunctions.objects(weekend, "days").size());
-			weekend.setPlan(_weekend);
-			weekend.setDays(new LinkedHashSet<>(List.of(weekday("saturday"), weekday("sunday"))));
+			assertEquals("The first plan of a new timeline holds every weekday.", 7, _workday.getDays().size());
+			assertEquals("A further plan is proposed on the days no plan holds: none.", Set.of(), _weekend.getDays());
+			_weekend.setDays(days("saturday", "sunday"));
 			tx.commit();
 		}
+		assertEquals("Choosing Saturday and Sunday for the weekend takes them from the workday.",
+			days("monday", "tuesday", "wednesday", "thursday", "friday"), _workday.getDays());
 		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
 			Page page = (Page) Pages.insert(_project, null, Pages.PAGE, null);
 			page.setNameKey(text("Heating", "Heizung"));
@@ -285,25 +290,6 @@ public class TestTimelines extends BasicTestCase {
 		planForm.set("identifier", "week end");
 		assertWarning(planForm, "identifier", "The plan id \"week end\" is not 1 to 24 characters of A-Z a-z 0-9 _ -.");
 
-		TLObject weekendAssignment = RuleFunctions.objects(_timeline, "assignments").get(1);
-		RuleForm assignmentForm = new RuleForm(weekendAssignment);
-		assignmentForm.set("days", List.of());
-		assertWarning(assignmentForm, "days", "This is a second default assignment; assignment 1 is the default already.");
-		TLObject third;
-		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
-			third = RuleFunctions.create(_timeline, "assignments", runtime("TimelineAssignment"));
-			tx.commit();
-		}
-		assertEquals("The free weekdays, Monday to Friday.", 5, RuleFunctions.objects(third, "days").size());
-		RuleForm thirdForm = new RuleForm(third);
-		assertEquals(List.of(), thirdForm.warnings("days"));
-		thirdForm.set("days", List.of(weekday("sunday")));
-		assertWarning(thirdForm, "days", "Weekday 7 is already assigned by assignment 2.");
-		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
-			third.tDelete();
-			tx.commit();
-		}
-
 		RuleForm stateForm = new RuleForm(_comfort);
 		stateForm.set("label", text("x".repeat(64), "y"));
 		assertEquals(1, stateForm.warnings("label").size());
@@ -327,13 +313,38 @@ public class TestTimelines extends BasicTestCase {
 			for (TLObject extra : points.subList(2, points.size())) {
 				extra.tDelete();
 			}
-			RuleFunctions.objects(_timeline, "assignments").get(0).tDelete();
 			tx.commit();
 		}
-		assertStored(_timeline, "adjustable", "The timeline has no default assignment (one without weekdays).");
+
+		// Eight plans cover every day: accepted; a day without plan needs a ninth, empty plan: refused
+		// at the timeline (haumacher/ehome #251).
+		List<TLObject> extra = new ArrayList<>();
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			for (int i = 0; i < 6; i++) {
+				extra.add(RuleFunctions.create(_timeline, "plans", runtime("TimelinePlan")));
+				((TimelinePlan) extra.get(i)).setLabel(text("Extra", "Extra"));
+			}
+			tx.commit();
+		}
+		assertNull(RuleExport.fieldProblem(_timeline, "adjustable", Boolean.TRUE, false));
+		assertTrue(RuntimeImage.build(_project, 1, NOW).validate().isValid());
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			_workday.setDays(days("tuesday", "wednesday", "thursday", "friday"));
+			tx.commit();
+		}
+		assertStored(_timeline, "adjustable",
+			"The timeline has 8 day plans and days without a plan, which get an empty plan of their own: more than 8 day plans.");
+		assertFalse(RuntimeImage.build(_project, 1, NOW).validate().isValid());
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			for (TLObject plan : extra) {
+				plan.tDelete();
+			}
+			tx.commit();
+		}
+		assertNull("Seven plans and the empty one: accepted.",
+			RuleExport.fieldProblem(_timeline, "adjustable", Boolean.TRUE, false));
 
 		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
-			RuleFunctions.create(_timeline, "assignments", runtime("TimelineAssignment"));
 			// Without states a rule may have no timeline.
 			for (TLObject plan : RuleFunctions.objects(_timeline, "plans")) {
 				for (TLObject planPoint : RuleFunctions.objects(plan, "points")) {
@@ -346,6 +357,249 @@ public class TestTimelines extends BasicTestCase {
 			tx.commit();
 		}
 		assertStored(_timeline, "adjustable", "A timeline is given in a rule without states.");
+	}
+
+	/**
+	 * haumacher/ehome #251: a day without plan is a day without switching. A timeline with a plan on
+	 * Monday alone exports an empty plan as the controller's default and the Monday assignment; a plan
+	 * without days is kept without assignment; the image is valid; the timeline names the days without
+	 * switching; the simulation keeps Monday's last state through Tuesday; the import of the image gives
+	 * the same plans with the same days and drops the empty default plan.
+	 */
+	public void testDayWithoutPlan() throws Exception {
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			_workday.setDays(days("monday"));
+			_weekend.setDays(Set.of());
+			tx.commit();
+		}
+		assertEquals(List.of(weekday("tuesday"), weekday("wednesday"), weekday("thursday"), weekday("friday"),
+			weekday("saturday"), weekday("sunday")), List.copyOf(_timeline.getUnplannedDays()));
+		RuntimeImage image = RuntimeImage.build(_project, 1, NOW);
+		ImageReport report = image.validate();
+		assertTrue(report.toString(), report.isValid());
+		Map<?, ?> rule = (Map<?, ?>) ((List<?>) image.getJson().get("rules")).get(0);
+		Map<?, ?> timeline = (Map<?, ?>) rule.get("timeline");
+		List<?> plans = (List<?>) timeline.get("plans");
+		assertEquals(3, plans.size());
+		Map<?, ?> none = (Map<?, ?>) plans.get(2);
+		assertEquals("none", none.get("id"));
+		assertEquals(List.of(), none.get("points"));
+		assertEquals(Map.of("en", "No switching", "de", "Kein Schaltpunkt"), none.get("label"));
+		assertEquals(Json.write(List.of(Map.of("plan", "none"), Map.of("days", List.of(1L), "plan", "workday"))),
+			Json.write(normalizeOrder(timeline.get("assignments"))));
+
+		// Booted Monday 05:00 local: night from the Monday before (22:00); comfort at 06:00; Tuesday has
+		// no plan, so night from Monday 22:00 holds through it.
+		Simulation simulation = new Simulation(image.getJson(), NOW.getEpochSecond(), new ParameterStore());
+		try {
+			assertNull(simulation.start());
+			assertEquals("night", simulation.state("heating"));
+			simulation.advance(3600_000L);
+			assertEquals("comfort", simulation.state("heating"));
+			// Tuesday 12:00 local.
+			simulation.advance(30 * 3600_000L);
+			assertEquals("night", simulation.state("heating"));
+		} finally {
+			simulation.close();
+		}
+
+		Map<String, Object> copy = mutable(Json.parse(Json.write(rule), 100));
+		copy.put("id", "heatingCopy");
+		RuleImport importer = new RuleImport();
+		Rule imported;
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			imported = (Rule) importer.importRules(_project, List.of(copy)).get(0);
+			tx.commit();
+		}
+		assertEquals(List.of(), importer.getNotes());
+		List<TLObject> importedPlans = RuleFunctions.objects(imported.getTimeline(), "plans");
+		assertEquals("The empty default plan is dropped.", 2, importedPlans.size());
+		assertEquals(days("monday"), ((TimelinePlan) importedPlans.get(0)).getDays());
+		assertEquals("A plan without days is kept.", Set.of(), ((TimelinePlan) importedPlans.get(1)).getDays());
+	}
+
+	/**
+	 * haumacher/ehome #251: the import of the heating image gives the default plan the days no other
+	 * assignment names (Monday to Friday) and the weekend its days; a weekday two assignments name is
+	 * refused.
+	 */
+	public void testImportDefaultGetsRemainingDays() throws Exception {
+		Map<String, Object> fixture = mutable(Json.parse(Files.readString(FIXTURE.toPath(), StandardCharsets.UTF_8), 100));
+		Map<String, Object> rule = mutable(((List<?>) fixture.get("rules")).get(0));
+		rule.put("id", "heatingImported");
+		RuleImport importer = new RuleImport();
+		Rule imported;
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			imported = (Rule) importer.importRules(_project, List.of(rule)).get(0);
+			tx.commit();
+		}
+		assertEquals(List.of(), importer.getNotes());
+		List<TLObject> plans = RuleFunctions.objects(imported.getTimeline(), "plans");
+		assertEquals(days("monday", "tuesday", "wednesday", "thursday", "friday"), ((TimelinePlan) plans.get(0)).getDays());
+		assertEquals(days("saturday", "sunday"), ((TimelinePlan) plans.get(1)).getDays());
+		assertEquals(List.of(), List.copyOf(((RuleTimeline) imported.getTimeline()).getUnplannedDays()));
+
+		// A weekday named twice, which the controller refuses, cannot be kept at the plans: refused.
+		Map<String, Object> timeline = mutable(rule.get("timeline"));
+		timeline.put("assignments", List.of(Map.of("plan", "workday"), Map.of("days", List.of(6L, 7L), "plan", "weekend"),
+			Map.of("days", List.of(7L), "plan", "workday")));
+		rule.put("timeline", timeline);
+		rule.put("id", "heatingTwice");
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			new RuleImport().importRules(_project, List.of(rule));
+			fail("A weekday assigned twice is refused.");
+		} catch (com.top_logic.util.error.TopLogicException ex) {
+			assertTrue(Resources.getInstance().getString(ex.getErrorKey()), Resources.getInstance()
+				.getString(ex.getErrorKey()).contains("weekday 7 is assigned twice"));
+		}
+	}
+
+	/**
+	 * haumacher/ehome #251: every day has a plan, but Monday's plan has no points: a plan with points
+	 * is the default, so the import (which drops an empty default) gives back the same plans and days.
+	 */
+	public void testEmptyMondayPlanRoundTrip() throws Exception {
+		TimelinePlan free;
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			free = (TimelinePlan) RuleFunctions.create(_timeline, "plans", runtime("TimelinePlan"));
+			free.setIdentifier("free");
+			free.setLabel(text("Free", "Frei"));
+			free.setDays(days("monday"));
+			tx.commit();
+		}
+		assertEquals("Monday is taken from the workday.", days("tuesday", "wednesday", "thursday", "friday"),
+			_workday.getDays());
+		RuntimeImage image = RuntimeImage.build(_project, 1, NOW);
+		assertTrue(image.validate().toString(), image.validate().isValid());
+		Map<?, ?> rule = (Map<?, ?>) ((List<?>) image.getJson().get("rules")).get(0);
+		Map<?, ?> timeline = (Map<?, ?>) rule.get("timeline");
+		assertEquals("No empty plan: every day has a plan.", 3, ((List<?>) timeline.get("plans")).size());
+		assertEquals("workday", ((Map<?, ?>) ((List<?>) timeline.get("assignments")).get(0)).get("plan"));
+
+		Map<String, Object> copy = mutable(Json.parse(Json.write(rule), 100));
+		copy.put("id", "heatingFree");
+		RuleImport importer = new RuleImport();
+		Rule imported;
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			imported = (Rule) importer.importRules(_project, List.of(copy)).get(0);
+			tx.commit();
+		}
+		List<TLObject> plans = RuleFunctions.objects(imported.getTimeline(), "plans");
+		assertEquals(3, plans.size());
+		assertEquals(days("tuesday", "wednesday", "thursday", "friday"), ((TimelinePlan) plans.get(0)).getDays());
+		assertEquals(days("saturday", "sunday"), ((TimelinePlan) plans.get(1)).getDays());
+		assertEquals(days("monday"), ((TimelinePlan) plans.get(2)).getDays());
+	}
+
+	/**
+	 * haumacher/ehome #251: in the plan's form a day chosen before the save belongs to the plan edited,
+	 * so the field checks see the timeline as it will be stored.
+	 */
+	public void testFormTakesDay() throws Exception {
+		RuleForm form = new RuleForm(_weekend);
+		form.set("days", List.of(weekday("saturday"), weekday("sunday"), weekday("monday")));
+		assertEquals(List.of(), form.warnings("identifier"));
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			_weekend.setDays(days("saturday", "sunday", "monday"));
+			tx.commit();
+		}
+		assertEquals(days("tuesday", "wednesday", "thursday", "friday"), _workday.getDays());
+		Map<?, ?> rule = (Map<?, ?>) ((List<?>) RuntimeImage.build(_project, 1, NOW).getJson().get("rules")).get(0);
+		Map<?, ?> timeline = (Map<?, ?>) rule.get("timeline");
+		assertEquals(Json.write(List.of(Map.of("plan", "weekend"), Map.of("days", List.of(2L, 3L, 4L, 5L), "plan", "workday"))),
+			Json.write(normalizeOrder(timeline.get("assignments"))));
+	}
+
+	/**
+	 * The migration of haumacher/ehome #251: the startup action gives each plan the days its
+	 * assignments had (kept by the SQL as flex attributes) and the default's plan every day no other
+	 * assignment names; the SQL keeps them from the tables of the database's layout.
+	 */
+	public void testMigration() throws Exception {
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			_workday.setDays(Set.of());
+			_weekend.setDays(Set.of());
+			((KnowledgeItem) _workday.tHandle()).setAttributeValue(TimelineDaysMigration.DEFAULT, Long.valueOf(1));
+			((KnowledgeItem) _weekend.tHandle()).setAttributeValue(TimelineDaysMigration.PREFIX + "saturday", Long.valueOf(1));
+			((KnowledgeItem) _weekend.tHandle()).setAttributeValue(TimelineDaysMigration.PREFIX + "sunday", Long.valueOf(1));
+			tx.commit();
+		}
+		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+			assertEquals(2, TimelineDaysMigration.migrate(_timeline));
+			tx.commit();
+		}
+		assertEquals(days("monday", "tuesday", "wednesday", "thursday", "friday"), _workday.getDays());
+		assertEquals(days("saturday", "sunday"), _weekend.getDays());
+		assertNull(((KnowledgeItem) _workday.tHandle()).getAttributeValue(TimelineDaysMigration.DEFAULT));
+		assertNull(((KnowledgeItem) _weekend.tHandle()).getAttributeValue(TimelineDaysMigration.PREFIX + "sunday"));
+		Map<String, Object> expected = mutable(Json.parse(Files.readString(FIXTURE.toPath(), StandardCharsets.UTF_8), 100));
+		Map<?, ?> rule = (Map<?, ?>) ((List<?>) RuntimeImage.build(_project, 1, NOW).getJson().get("rules")).get(0);
+		assertEquals(Json.write(normalize(((Map<?, ?>) ((List<?>) expected.get("rules")).get(0)).get("timeline"))),
+			Json.write(normalize(rule.get("timeline"))));
+
+		try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:issue251", "sa", "");
+				Statement statement = connection.createStatement()) {
+			long max = Long.MAX_VALUE;
+			statement.execute("CREATE TABLE FLEX_DATA (TYPE VARCHAR(70) NOT NULL, IDENTIFIER BIGINT NOT NULL,"
+				+ " REV_MAX BIGINT NOT NULL, ATTR VARCHAR(254) NOT NULL, REV_MIN BIGINT NOT NULL, DATA_TYPE TINYINT,"
+				+ " LONG_DATA BIGINT, DOUBLE_DATA DOUBLE PRECISION, VARCHAR_DATA VARCHAR(254), CLOB_DATA CLOB,"
+				+ " BLOB_DATA BLOB, PRIMARY KEY (TYPE, IDENTIFIER, REV_MAX, ATTR))");
+			statement.execute("CREATE TABLE GENERIC_OBJECT (IDENTIFIER BIGINT NOT NULL, REV_MAX BIGINT NOT NULL,"
+				+ " REV_MIN BIGINT NOT NULL, T_TYPE_ID BIGINT)");
+			statement.execute("CREATE TABLE META_ELEMENT (IDENTIFIER BIGINT NOT NULL, REV_MAX BIGINT NOT NULL,"
+				+ " NAME VARCHAR(150), MODULE_ID BIGINT)");
+			statement.execute("CREATE TABLE TL_MODULE (IDENTIFIER BIGINT NOT NULL, REV_MAX BIGINT NOT NULL, NAME VARCHAR(150))");
+			statement.execute("CREATE TABLE META_ATTRIBUTE (IDENTIFIER BIGINT NOT NULL, REV_MAX BIGINT NOT NULL,"
+				+ " NAME VARCHAR(150), OWNER_ID BIGINT)");
+			statement.execute("CREATE TABLE HAS_WRAPPER_ATT_VALUE (IDENTIFIER BIGINT NOT NULL, REV_MAX BIGINT NOT NULL,"
+				+ " REV_MIN BIGINT NOT NULL, SOURCE_ID BIGINT, DEST_ID BIGINT, META_ATTRIBUTE_ID BIGINT)");
+			statement.execute("CREATE TABLE FAST_LIST_ELT (IDENTIFIER BIGINT NOT NULL, REV_MAX BIGINT NOT NULL, NAME VARCHAR(150))");
+			// Module 1, types 10 (TimelineAssignment) and 11 (WeeklySchedule, also with days), parts plan
+			// 20 and days 21 of the assignment, days 22 of the schedule; weekdays 31 (monday) .. 37 (sunday).
+			statement.execute("INSERT INTO TL_MODULE VALUES (1, " + max + ", 'ehome.runtime')");
+			statement.execute("INSERT INTO META_ELEMENT VALUES (10, " + max + ", 'TimelineAssignment', 1),"
+				+ " (11, " + max + ", 'WeeklySchedule', 1)");
+			statement.execute("INSERT INTO META_ATTRIBUTE VALUES (20, " + max + ", 'plan', 10), (21, " + max + ", 'days', 10),"
+				+ " (22, " + max + ", 'days', 11)");
+			String[] names = { "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday" };
+			for (int i = 0; i < names.length; i++) {
+				statement.execute("INSERT INTO FAST_LIST_ELT VALUES (" + (31 + i) + ", " + max + ", '" + names[i] + "')");
+			}
+			// Plans 100 (workday) and 101 (weekend); assignment 200 the default of 100, 201 Saturday and
+			// Sunday for 101, 202 an assignment of an earlier revision; schedule 300 with Monday.
+			statement.execute("INSERT INTO GENERIC_OBJECT VALUES (100, " + max + ", 5, 99), (101, " + max + ", 6, 99),"
+				+ " (200, " + max + ", 7, 10), (201, " + max + ", 7, 10), (202, 8, 7, 10), (300, " + max + ", 7, 11)");
+			statement.execute("INSERT INTO HAS_WRAPPER_ATT_VALUE VALUES (400, " + max + ", 7, 200, 100, 20),"
+				+ " (401, " + max + ", 7, 201, 101, 20), (402, " + max + ", 7, 201, 36, 21), (403, " + max + ", 7, 201, 37, 21),"
+				+ " (404, 8, 7, 202, 100, 20), (405, 8, 7, 202, 31, 21), (406, " + max + ", 7, 300, 31, 22)");
+			String script = Files.readString(new File(
+				"src/main/webapp/WEB-INF/kbase/migration/ehome/Issue_251_Plan_weekdays_scripts/stashDays.h2.sql")
+				.toPath(), StandardCharsets.UTF_8);
+			for (String sql : script.replaceAll("(?m)^--.*$", "").split(";")) {
+				if (!sql.isBlank()) {
+					statement.execute(sql);
+				}
+			}
+			List<String> rows = new ArrayList<>();
+			try (ResultSet result = statement.executeQuery("SELECT TYPE, IDENTIFIER, ATTR, REV_MIN, DATA_TYPE, LONG_DATA"
+				+ " FROM FLEX_DATA ORDER BY IDENTIFIER, ATTR")) {
+				while (result.next()) {
+					rows.add(result.getString(1) + " " + result.getLong(2) + " " + result.getString(3) + " " + result.getLong(4)
+						+ " " + result.getInt(5) + " " + result.getLong(6));
+				}
+			}
+			assertEquals(List.of("GenericObject 100 issue251.default 5 11 1", "GenericObject 101 issue251.saturday 6 11 1",
+				"GenericObject 101 issue251.sunday 6 11 1"), rows);
+		}
+	}
+
+	/** The assignments with their members in a fixed order. */
+	private static Object normalizeOrder(Object assignments) {
+		List<Object> result = new ArrayList<>();
+		for (Object assignment : (List<?>) assignments) {
+			result.add(new java.util.TreeMap<>((Map<?, ?>) assignment));
+		}
+		return result;
 	}
 
 	/**
@@ -632,6 +886,14 @@ public class TestTimelines extends BasicTestCase {
 		return ((TLEnumeration) TLModelUtil.findType("ehome.runtime:Weekday")).getClassifier(name);
 	}
 
+	private static Set<TLClassifier> days(String... names) {
+		Set<TLClassifier> result = new LinkedHashSet<>();
+		for (String name : names) {
+			result.add(weekday(name));
+		}
+		return result;
+	}
+
 	private static Object sun(String name) {
 		return ((TLEnumeration) TLModelUtil.findType("ehome.runtime:SunEvent")).getClassifier(name);
 	}
@@ -647,7 +909,7 @@ public class TestTimelines extends BasicTestCase {
 	public static Test suite() {
 		return KBSetup.getSingleKBTest(ServiceTestSetup.createSetup(TestTimelines.class,
 			ModelService.Module.INSTANCE, LabelProviderService.Module.INSTANCE, PersonManager.Module.INSTANCE,
-			StateDatapoints.Module.INSTANCE));
+			StateDatapoints.Module.INSTANCE, PlanDays.Module.INSTANCE));
 	}
 
 }

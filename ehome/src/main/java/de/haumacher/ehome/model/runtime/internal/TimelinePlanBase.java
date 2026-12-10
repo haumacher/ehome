@@ -16,6 +16,15 @@ public interface TimelinePlanBase extends com.top_logic.model.TLObject {
 	String TIMELINE_PLAN_TYPE = "TimelinePlan";
 
 	/**
+	 * Part <code>days</code> of <code>TimelinePlan</code>
+	 * 
+	 * <p>
+	 * Declared as <code>ehome.runtime:Weekday</code> in configuration.
+	 * </p>
+	 */
+	String DAYS_ATTR = "days";
+
+	/**
 	 * Part <code>identifier</code> of <code>TimelinePlan</code>
 	 * 
 	 * <p>
@@ -46,6 +55,49 @@ public interface TimelinePlanBase extends com.top_logic.model.TLObject {
 	 * Name of the table storing {@link #TIMELINE_PLAN_TYPE} objects.
 	 */
 	String TABLE_NAME = "GenericObject";
+
+	/**
+	 * Getter for part {@link #DAYS_ATTR}.
+	 */
+	@SuppressWarnings("unchecked")
+	default java.util.Set<com.top_logic.model.TLClassifier> getDays() {
+		return (java.util.Set<com.top_logic.model.TLClassifier>) tValueByName(DAYS_ATTR);
+	}
+
+	/**
+	 * Live view of the {@link #DAYS_ATTR} part.
+	 * <p>
+	 * Changes to this {@link java.util.Collection} change directly the attribute value.
+	 * The caller has to take care of the transaction handling.
+	 * </p>
+	 */
+	default java.util.Set<com.top_logic.model.TLClassifier> getDaysModifiable() {
+		com.top_logic.model.TLStructuredTypePart attribute = tType().getPart(DAYS_ATTR);
+		@SuppressWarnings("unchecked")
+		java.util.Set<com.top_logic.model.TLClassifier> result = (java.util.Set<com.top_logic.model.TLClassifier>) com.top_logic.element.meta.kbbased.WrapperMetaAttributeUtil.getLiveCollection(this, attribute);
+		return result;
+	}
+
+	/**
+	 * Setter for part {@link #DAYS_ATTR}.
+	 */
+	default void setDays(java.util.Set<com.top_logic.model.TLClassifier> newValue) {
+		tUpdateByName(DAYS_ATTR, newValue);
+	}
+
+	/**
+	 * Adds a value to the {@link #DAYS_ATTR} reference.
+	 */
+	default void addDay(com.top_logic.model.TLClassifier newValue) {
+		tAddByName(DAYS_ATTR, newValue);
+	}
+
+	/**
+	 * Removes the given value from the {@link #DAYS_ATTR} reference.
+	 */
+	default void removeDay(com.top_logic.model.TLClassifier oldValue) {
+		tRemoveByName(DAYS_ATTR, oldValue);
+	}
 
 	/**
 	 * Getter for part {@link #IDENTIFIER_ATTR}.

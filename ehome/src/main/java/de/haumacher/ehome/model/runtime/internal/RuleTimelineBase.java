@@ -25,15 +25,6 @@ public interface RuleTimelineBase extends com.top_logic.model.TLObject {
 	String ADJUSTABLE_ATTR = "adjustable";
 
 	/**
-	 * Part <code>assignments</code> of <code>RuleTimeline</code>
-	 * 
-	 * <p>
-	 * Declared as <code>ehome.runtime:TimelineAssignment</code> in configuration.
-	 * </p>
-	 */
-	String ASSIGNMENTS_ATTR = "assignments";
-
-	/**
 	 * Part <code>plans</code> of <code>RuleTimeline</code>
 	 * 
 	 * <p>
@@ -41,6 +32,15 @@ public interface RuleTimelineBase extends com.top_logic.model.TLObject {
 	 * </p>
 	 */
 	String PLANS_ATTR = "plans";
+
+	/**
+	 * Part <code>unplannedDays</code> of <code>RuleTimeline</code>
+	 * 
+	 * <p>
+	 * Declared as <code>ehome.runtime:Weekday</code> in configuration.
+	 * </p>
+	 */
+	String UNPLANNED_DAYS_ATTR = "unplannedDays";
 
 	/**
 	 * Name of the table storing {@link #RULE_TIMELINE_TYPE} objects.
@@ -59,49 +59,6 @@ public interface RuleTimelineBase extends com.top_logic.model.TLObject {
 	 */
 	default void setAdjustable(boolean newValue) {
 		tUpdateByName(ADJUSTABLE_ATTR, newValue);
-	}
-
-	/**
-	 * Getter for part {@link #ASSIGNMENTS_ATTR}.
-	 */
-	@SuppressWarnings("unchecked")
-	default java.util.List<? extends de.haumacher.ehome.model.runtime.TimelineAssignment> getAssignments() {
-		return (java.util.List<? extends de.haumacher.ehome.model.runtime.TimelineAssignment>) tValueByName(ASSIGNMENTS_ATTR);
-	}
-
-	/**
-	 * Live view of the {@link #ASSIGNMENTS_ATTR} part.
-	 * <p>
-	 * Changes to this {@link java.util.Collection} change directly the attribute value.
-	 * The caller has to take care of the transaction handling.
-	 * </p>
-	 */
-	default java.util.List<de.haumacher.ehome.model.runtime.TimelineAssignment> getAssignmentsModifiable() {
-		com.top_logic.model.TLStructuredTypePart attribute = tType().getPart(ASSIGNMENTS_ATTR);
-		@SuppressWarnings("unchecked")
-		java.util.List<de.haumacher.ehome.model.runtime.TimelineAssignment> result = (java.util.List<de.haumacher.ehome.model.runtime.TimelineAssignment>) com.top_logic.element.meta.kbbased.WrapperMetaAttributeUtil.getLiveCollection(this, attribute);
-		return result;
-	}
-
-	/**
-	 * Setter for part {@link #ASSIGNMENTS_ATTR}.
-	 */
-	default void setAssignments(java.util.List<de.haumacher.ehome.model.runtime.TimelineAssignment> newValue) {
-		tUpdateByName(ASSIGNMENTS_ATTR, newValue);
-	}
-
-	/**
-	 * Adds a value to the {@link #ASSIGNMENTS_ATTR} reference.
-	 */
-	default void addAssignment(de.haumacher.ehome.model.runtime.TimelineAssignment newValue) {
-		tAddByName(ASSIGNMENTS_ATTR, newValue);
-	}
-
-	/**
-	 * Removes the given value from the {@link #ASSIGNMENTS_ATTR} reference.
-	 */
-	default void removeAssignment(de.haumacher.ehome.model.runtime.TimelineAssignment oldValue) {
-		tRemoveByName(ASSIGNMENTS_ATTR, oldValue);
 	}
 
 	/**
@@ -145,6 +102,14 @@ public interface RuleTimelineBase extends com.top_logic.model.TLObject {
 	 */
 	default void removePlan(de.haumacher.ehome.model.runtime.TimelinePlan oldValue) {
 		tRemoveByName(PLANS_ATTR, oldValue);
+	}
+
+	/**
+	 * Getter for part {@link #UNPLANNED_DAYS_ATTR}.
+	 */
+	@SuppressWarnings("unchecked")
+	default java.util.List<com.top_logic.model.TLClassifier> getUnplannedDays() {
+		return (java.util.List<com.top_logic.model.TLClassifier>) tValueByName(UNPLANNED_DAYS_ATTR);
 	}
 
 }
