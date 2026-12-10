@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+	The open points of the project (haumacher/ehome #247, de.haumacher.ehome.runtime.OpenPoints): every
+	problem the project has in one list - the refusals of its runtime image, the warnings at the
+	fields of its runtime objects, the datapoints its rules read that nobody can be asked for after a
+	restart, the notes of the image build - each with its fixes (open-points-table.view.xml). The
+	list is computed once per state of the project's data and follows its changes; the tab shows the
+	number of points (project.view.xml).
+-->
+<view>
+	<channels>
+		<channel name="project"/>
+		<!-- The types whose changes may change a point: everything the runtime image is built from. -->
+		<derived-channel name="points"
+			expr="if($project == null, [], openPoints($project))"
+			inputs="project"
+			observed-types="ehome.project:Project,ehome.logical:GroupAddress,ehome.physical:Connection,ehome.physical:Connector,ehome.physical:ParameterSetting,ehome.building:Building,ehome.building:Location,ehome.zigbee:ZigbeeDevice,ehome.zigbee:ZigbeeEndpoint,ehome.zigbee:ZigbeeFunction,ehome.runtime:Function,ehome.runtime:Control,ehome.runtime:ApplicationDatapoint,ehome.runtime:Rule,ehome.runtime:RuleTimeline,ehome.runtime:TimelinePlan,ehome.runtime:TimelinePoint,ehome.runtime:TimelineAssignment,ehome.runtime:RuleParameter,ehome.runtime:RuleChoice,ehome.runtime:RuleTimer,ehome.runtime:RuleState,ehome.runtime:Reaction,ehome.runtime:Trigger,ehome.runtime:Action,ehome.runtime:ScheduleEntry,ehome.runtime:Page,ehome.runtime:PageSection,ehome.runtime:PageElement,ehome.runtime:ChartSeries,ehome.runtime:ChartReference,ehome.runtime:BlockInstance,ehome.runtime:BlockPort,ehome.runtime:BlockBinding,ehome.runtime:BlockParameter"
+		/>
+		<!-- The name of this page for the assistant (app.view.xml, <page-selection> below). -->
+		<derived-channel name="assistantPage"
+			expr="'Project, tab Open points'"
+		/>
+	</channels>
+	<stack>
+		<!-- What the assistant is told about this page: its name and its project (app.view.xml). -->
+		<page-selection to="pageView">
+			<inputs>
+				<input channel="assistantPage"/>
+			</inputs>
+		</page-selection>
+		<page-selection to="pageSelection">
+			<inputs>
+				<input channel="project"/>
+			</inputs>
+		</page-selection>
+		<view-ref view="projects/open-points-table.view.xml">
+			<bind
+				channel="project"
+				to="project"
+			/>
+			<bind
+				channel="points"
+				to="points"
+			/>
+		</view-ref>
+	</stack>
+</view>

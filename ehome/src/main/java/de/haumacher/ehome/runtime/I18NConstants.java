@@ -2574,6 +2574,66 @@ public class I18NConstants extends I18NConstantsBase {
 	 */
 	public static ResKey2 RULE_READS_OBJECT__OBJECT_DEVICE;
 
+	/**
+	 * @en Set the read flag
+	 */
+	public static ResKey FIX_READ_FLAG;
+
+	/**
+	 * @en Set the read flag of "{0}" ({1})
+	 */
+	public static ResKey2 FIX_READ_FLAG__OBJECT_DEVICE;
+
+	/**
+	 * @en Refusal
+	 */
+	public static ResKey OPEN_POINT_REFUSAL;
+
+	/**
+	 * @en Warning
+	 */
+	public static ResKey OPEN_POINT_WARNING;
+
+	/**
+	 * @en Note
+	 */
+	public static ResKey OPEN_POINT_NOTE;
+
+	/**
+	 * @en Sender without read flag
+	 */
+	public static ResKey OPEN_POINT_CAUSE_NO_READ_FLAG;
+
+	/**
+	 * @en Several senders without read flag
+	 */
+	public static ResKey OPEN_POINT_CAUSE_SEVERAL_SENDERS;
+
+	/**
+	 * @en Read flag on an object not sending
+	 */
+	public static ResKey OPEN_POINT_CAUSE_READ_FLAG_NOT_SENDING;
+
+	/**
+	 * @en Connected without sending
+	 */
+	public static ResKey OPEN_POINT_CAUSE_NOT_SENDING;
+
+	/**
+	 * @en No object sends
+	 */
+	public static ResKey OPEN_POINT_CAUSE_NO_OBJECT;
+
+	/**
+	 * @en "{0}" was not applied to these points, which do not offer it: {1}
+	 */
+	public static ResKey2 OPEN_POINTS_WITHOUT_FIX__FIX_POINTS;
+
+	/**
+	 * @en "{0}" was not applied to these points, which offer it for several objects, one of which is to be chosen point by point: {1}
+	 */
+	public static ResKey2 OPEN_POINTS_SEVERAL_FIXES__FIX_POINTS;
+
 	static {
 		initConstants(I18NConstants.class);
 	}

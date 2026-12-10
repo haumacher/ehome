@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+	Dialog choosing the fix applied to the selected open points (haumacher/ehome #247,
+	de.haumacher.ehome.runtime.OpenPoints): for a single point its fixes, each naming what it changes
+	(one per sender where several objects send on a datapoint a rule reads); for several points the
+	kinds of fix they offer, with the number of points offering each. "Apply" applies the chosen fix
+	to the selected points only: a kind to each point offering exactly one fix of it. The points left
+	alone (without such a fix, or with several to choose from point by point) are named afterwards.
+
+	"points" carries the selected points, "project" their project.
+-->
+<view>
+	<channels>
+		<channel name="points"/>
+		<channel name="project"/>
+		<channel name="choice"/>
+	</channels>
+	<window width="720px">
+		<title>
+			<en>Fix</en>
+			<de>Beheben</de>
+		</title>
+		<inset>
+			<table
+				row-key="$row['key']"
+				selection="choice"
+			>
+				<inputs>
+					<input channel="points"/>
+				</inputs>
+				<columns>
+					<computed-column name="label"
+						type="tl.core:String"
+						width="480"
+					>
+						<label>
+							<en>Fix</en>
+							<de>Behebung</de>
+						</label>
+						<value>$row['label']</value>
+					</computed-column>
+					<computed-column name="points"
+						type="tl.core:Integer"
+						width="100"
+					>
+						<label>
+							<en>Points</en>
+							<de>Punkte</de>
+						</label>
+						<value>$row['points']</value>
+					</computed-column>
+				</columns>
+				<rows>openPointChoices($points)</rows>
+			</table>
+		</inset>
+		<actions>
+			<button appearance="primary">
+				<action class="com.top_logic.layout.view.command.GenericViewCommand"
+					image="css:bi bi-wrench-adjustable"
+					inputs="choice, points, project"
+				>
+					<label>
+						<en>Apply</en>
+						<de>Anwenden</de>
+					</label>
+					<access>
+						<operation name="Write"
+							object="$project"
+							type="ehome.project:Project"
+						/>
+					</access>
+					<executability>
+						<null-input-disabled/>
+					</executability>
+					<with-transaction>
+						<execute-script function="openPointApply($points, $choice)"/>
+						<with-result>
+							<notify
+								display="dialog"
+								expr="$result"
+								kind="warning"
+							/>
+							<close-dialog/>
+						</with-result>
+					</with-transaction>
+				</action>
+			</button>
+			<button>
+				<action class="com.top_logic.layout.view.command.CancelDialogCommand"
+					image="css:bi bi-x-lg"
+				>
+					<label>
+						<en>Cancel</en>
+						<de>Abbrechen</de>
+					</label>
+				</action>
+			</button>
+		</actions>
+	</window>
+</view>

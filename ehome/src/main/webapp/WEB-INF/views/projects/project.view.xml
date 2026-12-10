@@ -2,7 +2,8 @@
 
 <!--
 	Second frame of the project drill-down: the structures of the project the frame was opened for,
-	one tab each, and the properties of the project itself, among them its path to the bus (its KNX
+	one tab each, the open points of the project with their number at the tab (haumacher/ehome #247),
+	and the properties of the project itself, among them its path to the bus (its KNX
 	gateway or its controller), set with the dialog that programming, scan and monitor open as well
 	(haumacher/ehome #181).
 -->
@@ -14,6 +15,12 @@
 			expr="if($project == null, null, if(busPath($project) == null, &quot;-&quot;, busPath($project)))"
 			inputs="project"
 			observed-types="ehome.project:Project"
+		/>
+		<!-- The number of the open points of the project, at its tab (haumacher/ehome #247); no badge for none. -->
+		<derived-channel name="openPointCount"
+			expr="if($project == null, null, openPointCount($project))"
+			inputs="project"
+			observed-types="ehome.project:Project,ehome.logical:GroupAddress,ehome.physical:Connection,ehome.physical:Connector,ehome.physical:ParameterSetting,ehome.building:Building,ehome.building:Location,ehome.zigbee:ZigbeeDevice,ehome.zigbee:ZigbeeEndpoint,ehome.zigbee:ZigbeeFunction,ehome.runtime:Function,ehome.runtime:Control,ehome.runtime:ApplicationDatapoint,ehome.runtime:Rule,ehome.runtime:RuleTimeline,ehome.runtime:TimelinePlan,ehome.runtime:TimelinePoint,ehome.runtime:TimelineAssignment,ehome.runtime:RuleParameter,ehome.runtime:RuleChoice,ehome.runtime:RuleTimer,ehome.runtime:RuleState,ehome.runtime:Reaction,ehome.runtime:Trigger,ehome.runtime:Action,ehome.runtime:ScheduleEntry,ehome.runtime:Page,ehome.runtime:PageSection,ehome.runtime:PageElement,ehome.runtime:ChartSeries,ehome.runtime:ChartReference,ehome.runtime:BlockInstance,ehome.runtime:BlockPort,ehome.runtime:BlockBinding,ehome.runtime:BlockParameter"
 		/>
 	</channels>
 
@@ -210,6 +217,23 @@
 					<de>Bereitstellung</de>
 				</label>
 				<view-ref view="projects/deployment.view.xml">
+					<bind
+						channel="project"
+						to="project"
+					/>
+				</view-ref>
+			</tab>
+			<!-- Every problem of the project with its fixes (haumacher/ehome #247). -->
+			<tab id="openPoints"
+				badge="openPointCount"
+				badge-role="warning"
+				icon="css:bi bi-exclamation-triangle"
+			>
+				<label>
+					<en>Open points</en>
+					<de>Offene Punkte</de>
+				</label>
+				<view-ref view="projects/open-points.view.xml">
 					<bind
 						channel="project"
 						to="project"

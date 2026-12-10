@@ -29,6 +29,7 @@ import com.top_logic.model.TLClass;
 import com.top_logic.model.TLEnumeration;
 import com.top_logic.model.TLObject;
 import com.top_logic.model.util.TLModelUtil;
+import com.top_logic.util.Resources;
 import com.top_logic.util.TLContext;
 import com.top_logic.util.model.ModelService;
 
@@ -39,6 +40,7 @@ import de.haumacher.ehome.programming.DeviceSettings;
 import de.haumacher.ehome.programming.GroupAddressConnections;
 import de.haumacher.ehome.runtime.DatapointSettings;
 import de.haumacher.ehome.runtime.GroupAddressIds;
+import de.haumacher.ehome.runtime.OpenPoints;
 import de.haumacher.ehome.runtime.RuleFunctions;
 import de.haumacher.ehome.runtime.RuleReads;
 import de.haumacher.ehome.runtime.RuntimeFunctions;
@@ -98,7 +100,7 @@ public class TestRuleReads extends BasicTestCase {
 			// A state output (C R T): read on start, nothing reported.
 			flags(connector, "CRT");
 			assertEquals(List.of(), RuleReads.ofRule(rule));
-			assertNull(en(() -> RuleReads.text(rule)));
+			assertNull(en(() -> text(rule)));
 			int notes = RuntimeImage.build(project, 1, NOW).getNotes().size();
 
 			// A sender without the read flag (C W T): nobody answers a read.
@@ -109,25 +111,26 @@ public class TestRuleReads extends BasicTestCase {
 			assertEquals(List.of(connection), problems.get(0).connections());
 			assertEquals(
 				"Rule \"Shutters day/night\" reads \"KanalA (0/0/34)\", which nobody can be asked for after a restart: the object \"Channel A\" of \"AKK-0416.03 Switch Actuator 4fold, 2SU, 16A (1.3.5)\" sends on it without the read flag.",
-				en(() -> RuleReads.text(rule)));
+				en(() -> text(rule)));
 			assertEquals(
 				"Regel „Rollläden Tag/Nacht“ liest den Datenpunkt „KanalA (0/0/34)“, den nach einem Neustart niemand abfragen kann: Das Objekt „Kanal A“ von „AKK-0416.03 Schaltaktor 4fach, 2TE, 16A (1.3.5)“ sendet darauf ohne das Lesen-Flag.",
-				de(() -> RuleReads.text(rule)));
-			assertTrue(RuleReads.fixable(rule));
+				de(() -> text(rule)));
+			assertEquals(1, fixes(rule).size());
+			assertEquals("Set the read flag of \"Channel A\" (1.3.5)", en(() -> label(fixes(rule).get(0))));
+			assertEquals("Lesen-Flag von „Kanal A“ (1.3.5) setzen", de(() -> label(fixes(rule).get(0))));
 			// Also a note of the image.
 			List<String> imageNotes = en(() -> RuntimeImage.build(project, 1, NOW).getNotes());
 			assertEquals(notes + 1, imageNotes.size());
-			assertTrue(imageNotes.toString(), imageNotes.contains(en(() -> RuleReads.text(rule))));
+			assertTrue(imageNotes.toString(), imageNotes.contains(en(() -> text(rule))));
 
 			// The fix sets the read flag: read on start, nothing reported, a change of the device.
 			assertFalse(readFlagChanged(device, connection));
 			try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
-				assertEquals(1, RuleReads.fix(rule));
+				assertEquals(1, fixes(rule).get(0).apply());
 				tx.commit();
 			}
 			assertTrue(DatapointSettings.derive(channelA).readOnStart());
 			assertEquals(List.of(), RuleReads.ofRule(rule));
-			assertFalse(RuleReads.fixable(rule));
 			assertTrue(readFlagChanged(device, connection));
 			assertEquals(notes, RuntimeImage.build(project, 1, NOW).getNotes().size());
 
@@ -144,31 +147,26 @@ public class TestRuleReads extends BasicTestCase {
 			problems = RuleReads.ofRule(rule);
 			assertEquals(1, problems.size());
 			assertEquals(RuleReads.Cause.READ_FLAG_NOT_SENDING, problems.get(0).cause());
-			assertFalse(RuleReads.fixable(rule));
-			assertEquals(List.of(), RuleReads.choices(rule));
+			assertEquals(List.of(), fixes(rule));
 			assertEquals(
 				"Rule \"Shutters day/night\" reads \"KanalA (0/0/34)\", which nobody can be asked for after a restart: the object \"Channel A\" of \"AKK-0416.03 Switch Actuator 4fold, 2SU, 16A (1.3.5)\" has the read flag but does not send on it.",
-				en(() -> RuleReads.text(rule)));
+				en(() -> text(rule)));
 			assertEquals(
 				"Regel „Rollläden Tag/Nacht“ liest den Datenpunkt „KanalA (0/0/34)“, den nach einem Neustart niemand abfragen kann: Das Objekt „Kanal A“ von „AKK-0416.03 Schaltaktor 4fach, 2TE, 16A (1.3.5)“ hat das Lesen-Flag, sendet aber nicht darauf.",
-				de(() -> RuleReads.text(rule)));
-			try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
-				assertEquals(0, RuleReads.fix(rule));
-				tx.commit();
-			}
+				de(() -> text(rule)));
 
 			// An input (C W): connected, but it does not send on the address.
 			flags(connector, "CW");
 			problems = RuleReads.ofRule(rule);
 			assertEquals(1, problems.size());
 			assertEquals(RuleReads.Cause.NOT_SENDING, problems.get(0).cause());
-			assertFalse(RuleReads.fixable(rule));
+			assertEquals(List.of(), fixes(rule));
 			assertEquals(
 				"Rule \"Shutters day/night\" reads \"KanalA (0/0/34)\", which nobody can be asked for after a restart: the object \"Channel A\" of \"AKK-0416.03 Switch Actuator 4fold, 2SU, 16A (1.3.5)\" is connected to it but does not send on it.",
-				en(() -> RuleReads.text(rule)));
+				en(() -> text(rule)));
 			assertEquals(
 				"Regel „Rollläden Tag/Nacht“ liest den Datenpunkt „KanalA (0/0/34)“, den nach einem Neustart niemand abfragen kann: Das Objekt „Kanal A“ von „AKK-0416.03 Schaltaktor 4fach, 2TE, 16A (1.3.5)“ ist mit ihm verbunden, sendet aber nicht darauf.",
-				de(() -> RuleReads.text(rule)));
+				de(() -> text(rule)));
 
 			// The user's setting decides: read on start set, or the value kept across restarts.
 			update(() -> ((de.haumacher.ehome.model.logical.GroupAddress) channelA).setRuntimePersist(true));
@@ -184,11 +182,11 @@ public class TestRuleReads extends BasicTestCase {
 			assertEquals(List.of(), problems.get(0).connections());
 			assertEquals(
 				"Rule \"Shutters day/night\" reads \"Tür verriegelt (0/0/62)\", which nobody can be asked for after a restart: no object of the project sends on it.",
-				en(() -> RuleReads.text(rule)));
+				en(() -> text(rule)));
 			assertEquals(
 				"Regel „Rollläden Tag/Nacht“ liest den Datenpunkt „Tür verriegelt (0/0/62)“, den nach einem Neustart niemand abfragen kann: Kein Objekt des Projekts sendet darauf.",
-				de(() -> RuleReads.text(rule)));
-			assertEquals(0, RuleReads.fix(rule));
+				de(() -> text(rule)));
+			assertEquals(List.of(), fixes(rule));
 			assertOneReaderAtMost(project);
 		} finally {
 			SharedData.deleteProjects(projects);
@@ -244,31 +242,30 @@ public class TestRuleReads extends BasicTestCase {
 				+ en(() -> "\"" + objectText(one) + "\" of \"" + deviceText(one) + "\", \"" + objectText(two) + "\" of \""
 					+ deviceText(two) + "\"")
 				+ " send on it, none with the read flag; one of them must answer reads.",
-				en(() -> RuleReads.text(rule)));
+				en(() -> text(rule)));
 			assertEquals("Regel „Flur“ liest den Datenpunkt „Taste1 (0/0/1)“, den nach einem Neustart niemand abfragen kann: Die Objekte "
 				+ de(() -> "„" + objectText(one) + "“ von „" + deviceText(one) + "“, „" + objectText(two) + "“ von „"
 					+ deviceText(two) + "“")
 				+ " senden darauf, keines mit dem Lesen-Flag; eines von ihnen muss Leseanfragen beantworten.",
-				de(() -> RuleReads.text(rule)));
+				de(() -> text(rule)));
 
-			// Nothing is fixed without the user's choice.
-			assertFalse(RuleReads.fixable(rule));
-			try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
-				assertEquals(0, RuleReads.fix(rule));
-				tx.commit();
-			}
+			// One fix per sender, each naming it; nothing is set before the user chooses one.
+			List<OpenPoints.Fix> fixes = fixes(rule);
+			assertEquals(2, fixes.size());
+			assertEquals(en(() -> List.of("Set the read flag of \"" + objectText(one) + "\" (" + addressText(one) + ")",
+				"Set the read flag of \"" + objectText(two) + "\" (" + addressText(two) + ")")),
+				en(() -> fixes.stream().map(fix -> label(fix)).toList()));
 			assertEquals(List.of(), RuleReads.readers(key1));
-			assertEquals(List.of(first, second), RuleReads.choices(rule));
 
 			// The user's choice: exactly one read flag; then read on start, no report.
 			try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
-				assertEquals(1, RuleReads.choose(second));
+				assertEquals(1, fixes.get(1).apply());
 				tx.commit();
 			}
 			assertEquals(List.of(second), RuleReads.readers(key1));
 			assertTrue(DatapointSettings.derive(key1).readOnStart());
 			assertEquals(List.of(), RuleReads.ofRule(rule));
-			assertEquals(List.of(), RuleReads.choices(rule));
+			assertEquals(List.of(), fixes(rule));
 
 			// One sender with the read flag, a second without: no report, and no second flag.
 			try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
@@ -280,6 +277,26 @@ public class TestRuleReads extends BasicTestCase {
 		} finally {
 			SharedData.deleteProjects(projects);
 		}
+	}
+
+	/** The problems of the rule for the user, one line each; <code>null</code> for none. */
+	private static String text(TLObject rule) {
+		List<String> lines = RuleReads.ofRule(rule).stream()
+			.map(problem -> Resources.getInstance().getString(problem.message())).toList();
+		return lines.isEmpty() ? null : String.join("\n", lines);
+	}
+
+	/** The fixes of the problems of the rule. */
+	private static List<OpenPoints.Fix> fixes(TLObject rule) {
+		return RuleReads.ofRule(rule).stream().flatMap(problem -> problem.fixes().stream()).toList();
+	}
+
+	private static String label(OpenPoints.Fix fix) {
+		return Resources.getInstance().getString(fix.label());
+	}
+
+	private static String addressText(TLObject connection) {
+		return GroupAddressConnections.addressText(GroupAddressConnections.device(connection));
 	}
 
 	private static String objectText(TLObject connection) {

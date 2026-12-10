@@ -192,6 +192,9 @@ public final class RuntimeImage {
 
 	private final List<String> _notes = new ArrayList<>();
 
+	/** The datapoints the rules read that nobody can be asked for after a restart, also in {@link #_notes}. */
+	private List<RuleReads.Problem> _readProblems = List.of();
+
 	private String _text;
 
 	/** The rules and schedules, with the objects their paths stem from. */
@@ -312,6 +315,15 @@ public final class RuntimeImage {
 	 */
 	public List<String> getNotes() {
 		return _notes;
+	}
+
+	/**
+	 * The datapoints the rules of the image read that nobody can be asked for after a restart
+	 * (haumacher/ehome #216), each also a {@link #getNotes() note}; none for an image without its
+	 * rules.
+	 */
+	public List<RuleReads.Problem> getReadProblems() {
+		return _readProblems;
 	}
 
 	/**
@@ -945,7 +957,8 @@ public final class RuntimeImage {
 			_json.put("rules", rules);
 			_json.put("rules", normalized(rules, schedules));
 			// The datapoints the rules read that nobody can be asked for after a restart (haumacher/ehome #216).
-			for (RuleReads.Problem problem : RuleReads.problems(project, rules)) {
+			_readProblems = RuleReads.problems(project, rules);
+			for (RuleReads.Problem problem : _readProblems) {
 				_notes.add(message(problem.message()));
 			}
 		}

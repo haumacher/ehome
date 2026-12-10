@@ -185,10 +185,22 @@ public final class ImageCache {
 		 *        caller).
 		 * @param computation
 		 *        Computes the value; it reads only this entry and the committed state of the project.
+		 *        It may ask for other values derived from this entry (the open points of a project
+		 *        read its read problems, {@link OpenPoints}).
 		 */
 		@SuppressWarnings("unchecked")
 		public <T> T derived(Object key, Function<Entry, T> computation) {
-			return (T) _derived.computeIfAbsent(key, k -> computation.apply(this));
+			// Not computeIfAbsent: a computation asking for another derived value would update the map
+			// recursively. Two threads computing the same value at once keep the first one stored.
+			Object result = _derived.get(key);
+			if (result == null) {
+				Object computed = computation.apply(this);
+				result = _derived.putIfAbsent(key, computed);
+				if (result == null) {
+					result = computed;
+				}
+			}
+			return (T) result;
 		}
 	}
 

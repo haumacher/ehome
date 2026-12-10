@@ -37,10 +37,11 @@ import de.haumacher.ehome.programming.ObjectFlags;
  * <ul>
  * <li>an object that has the read flag but does not send on the address is reported, and no second
  * read flag is added;</li>
- * <li>the only object sending on the address, without the read flag: E-Home sets the flag
- * ({@link #fix(TLObject)}), which goes out with the device's next download;</li>
+ * <li>the only object sending on the address, without the read flag: the fix of the problem sets
+ * the flag ({@link Problem#fixes()}), which goes out with the device's next download;</li>
  * <li>several objects sending on the address, none with the read flag: the user picks the one that
- * answers ({@link #choices(TLObject)}, {@link #choose(TLObject)});</li>
+ * answers, among the fixes of the problem, one per sender ({@link Problem#fixes()},
+ * {@link #choose(TLObject)});</li>
  * <li>objects connected without sending on the address, or no object at all: the user changes the
  * project.</li>
  * </ul>
@@ -89,10 +90,22 @@ public final class RuleReads {
 	public record Problem(TLObject rule, TLObject address, Cause cause, List<TLObject> connections) {
 
 		/**
-		 * Whether E-Home fixes the problem by setting the read flag of the only sender.
+		 * The changes that remove the problem, each naming exactly what it changes: for the only
+		 * sender without the read flag, setting its flag; where several send, setting the flag of one
+		 * of them, one fix each, of which the user picks one; none for another cause.
 		 */
-		public boolean fixable() {
-			return cause == Cause.NO_READ_FLAG;
+		public List<OpenPoints.Fix> fixes() {
+			if (cause != Cause.NO_READ_FLAG && cause != Cause.SEVERAL_SENDERS) {
+				return List.of();
+			}
+			List<OpenPoints.Fix> result = new ArrayList<>();
+			for (TLObject connection : connections()) {
+				result.add(new OpenPoints.Fix(READ_FLAG,
+					I18NConstants.FIX_READ_FLAG__OBJECT_DEVICE.fill(objectName(connection),
+						GroupAddressConnections.addressText(GroupAddressConnections.device(connection))),
+					() -> choose(connection)));
+			}
+			return result;
 		}
 
 		/**
@@ -127,6 +140,12 @@ public final class RuleReads {
 		}
 	}
 
+	/**
+	 * The kind of the fixes setting the read flag of an object sending on the address read
+	 * ({@link Problem#fixes()}).
+	 */
+	public static final OpenPoints.FixKind READ_FLAG = new OpenPoints.FixKind("readFlag", I18NConstants.FIX_READ_FLAG);
+
 	private static final String KEY = RuleReads.class.getName();
 
 	private RuleReads() {
@@ -155,67 +174,6 @@ public final class RuleReads {
 			}
 		}
 		return result;
-	}
-
-	/**
-	 * The problems of the given rule for the user, one line each; <code>null</code> for none.
-	 */
-	public static String text(TLObject rule) {
-		List<String> lines = new ArrayList<>();
-		Resources resources = Resources.getInstance();
-		for (Problem problem : ofRule(rule)) {
-			lines.add(resources.getString(problem.message()));
-		}
-		return lines.isEmpty() ? null : String.join("\n", lines);
-	}
-
-	/**
-	 * Whether a problem of the given rule is fixed by setting the read flag of the only sender
-	 * ({@link #fix(TLObject)}).
-	 */
-	public static boolean fixable(TLObject rule) {
-		for (Problem problem : ofRule(rule)) {
-			if (problem.fixable()) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * Sets the read flag of the only object that sends on an address the given rule reads, where it
-	 * has none ({@link Cause#NO_READ_FLAG}). The flag is a setting of the device ({@link ObjectFlags}),
-	 * so the device has a change for its next download. Must run in a transaction.
-	 *
-	 * @return The number of objects changed.
-	 */
-	public static int fix(TLObject rule) {
-		Set<TLObject> connections = new LinkedHashSet<>();
-		for (Problem problem : ofRule(rule)) {
-			if (problem.fixable()) {
-				connections.addAll(problem.connections());
-			}
-		}
-		int result = 0;
-		for (TLObject connection : connections) {
-			result += choose(connection);
-		}
-		return result;
-	}
-
-	/**
-	 * The objects the user picks from to answer reads, for each address the given rule reads on
-	 * which several objects send, none with the read flag ({@link Cause#SEVERAL_SENDERS}): their
-	 * connections, the addresses in the order of the problems.
-	 */
-	public static List<TLObject> choices(TLObject rule) {
-		Set<TLObject> result = new LinkedHashSet<>();
-		for (Problem problem : ofRule(rule)) {
-			if (problem.cause() == Cause.SEVERAL_SENDERS) {
-				result.addAll(problem.connections());
-			}
-		}
-		return new ArrayList<>(result);
 	}
 
 	/**

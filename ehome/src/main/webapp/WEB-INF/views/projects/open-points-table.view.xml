@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+	A list of open points of a project (haumacher/ehome #247, de.haumacher.ehome.runtime.OpenPoints):
+	all points of the project in its tab "Open points" (open-points.view.xml), the points of the
+	selected rule in the rule tab (rules.view.xml). "points" carries the rows (openPoints,
+	openPointsOf), "project" the project.
+
+	A row is a refusal of the runtime image, a warning at a field of a runtime object, a datapoint a
+	rule reads that nobody can be asked for after a restart (with the datapoint, the device and its
+	object meant and the cause), or a note of the image build. The object links to its page. The fixes
+	of a point each name what they change.
+
+	"Fix" opens the choice of the fix (open-point-fix.view.xml) for the selected points: for one point
+	its fixes, for several the kinds of fix they offer; the chosen one is applied to the selected
+	points only, and the points left alone are named.
+-->
+<view>
+	<channels>
+		<channel name="project"/>
+		<channel name="points"/>
+		<channel name="selected"/>
+	</channels>
+	<panel>
+		<title>
+			<en>Open points</en>
+			<de>Offene Punkte</de>
+		</title>
+		<commands>
+			<generic-command
+				image="css:bi bi-wrench-adjustable"
+				inputs="selected, project"
+				placement="TOOLBAR"
+			>
+				<label>
+					<en>Fix</en>
+					<de>Beheben</de>
+				</label>
+				<access>
+					<operation name="Write"
+						object="$project"
+						type="ehome.project:Project"
+					/>
+				</access>
+				<executability>
+					<null-input-disabled/>
+					<disabled-if expr="openPointChoices($selected).isEmpty()"/>
+				</executability>
+				<open-dialog dialog-view="projects/open-point-fix.view.xml">
+					<bind
+						channel="points"
+						to="selected"
+					/>
+					<bind
+						channel="project"
+						to="project"
+					/>
+				</open-dialog>
+			</generic-command>
+		</commands>
+		<table
+			row-key="$row['key']"
+			selection="selected"
+			selection-mode="multi"
+		>
+			<inputs>
+				<input channel="points"/>
+			</inputs>
+			<columns>
+				<computed-column name="kind"
+					type="tl.core:String"
+					width="100"
+				>
+					<label>
+						<en>Kind</en>
+						<de>Art</de>
+					</label>
+					<value>$row['kind']</value>
+				</computed-column>
+				<computed-column name="object"
+					width="200"
+				>
+					<label>
+						<en>Object</en>
+						<de>Objekt</de>
+					</label>
+					<value>$row['object']</value>
+					<display class="com.top_logic.layout.view.element.ResourceDisplayByExpression"
+						link="true"
+					/>
+				</computed-column>
+				<computed-column name="field"
+					type="tl.core:String"
+					width="140"
+				>
+					<label>
+						<en>Field</en>
+						<de>Feld</de>
+					</label>
+					<value>$row['field']</value>
+				</computed-column>
+				<computed-column name="datapoint"
+					type="ehome.logical:GroupAddress"
+					width="220"
+				>
+					<label>
+						<en>Datapoint</en>
+						<de>Datenpunkt</de>
+					</label>
+					<value>$row['datapoint']</value>
+				</computed-column>
+				<computed-column name="device"
+					multiple="true"
+					type="ehome.physical:BusDevice"
+					width="220"
+				>
+					<label>
+						<en>Device</en>
+						<de>Gerät</de>
+					</label>
+					<value>$row['device']</value>
+				</computed-column>
+				<computed-column name="deviceObject"
+					type="tl.core:String"
+					width="140"
+				>
+					<label>
+						<en>Communication object</en>
+						<de>Kommunikationsobjekt</de>
+					</label>
+					<value>$row['deviceObject']</value>
+				</computed-column>
+				<computed-column name="cause"
+					type="tl.core:String"
+					width="180"
+				>
+					<label>
+						<en>Cause</en>
+						<de>Ursache</de>
+					</label>
+					<value>$row['cause']</value>
+				</computed-column>
+				<computed-column name="message"
+					type="tl.core:String"
+					width="400"
+				>
+					<label>
+						<en>Message</en>
+						<de>Meldung</de>
+					</label>
+					<value>$row['message']</value>
+					<tooltip>$row['message']</tooltip>
+				</computed-column>
+				<computed-column name="fixes"
+					type="tl.core:String"
+					width="260"
+				>
+					<label>
+						<en>Fixes</en>
+						<de>Behebungen</de>
+					</label>
+					<value>$row['fixes']</value>
+					<tooltip>$row['fixes']</tooltip>
+				</computed-column>
+			</columns>
+			<rows>if($points == null, [], $points)</rows>
+			<row-role>$row['role']</row-role>
+		</table>
+	</panel>
+</view>

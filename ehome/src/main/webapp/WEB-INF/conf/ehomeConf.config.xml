@@ -383,6 +383,166 @@
 							<bind channel="device"/>
 						</show>
 					</target>
+					<!-- A rule in the rules of its project (the open points name it, haumacher/ehome #247). -->
+					<target type="ehome.runtime:Rule">
+						<show view="projects/overview.view.xml">
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show frame="project"
+							label-expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement().get(`ehome.project:Project#name`)"
+						>
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show view="projects/rules.view.xml">
+							<bind channel="rule"/>
+						</show>
+					</target>
+					<!-- A schedule entry in the schedule of its project. -->
+					<target type="ehome.runtime:ScheduleEntry">
+						<show view="projects/overview.view.xml">
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show frame="project"
+							label-expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement().get(`ehome.project:Project#name`)"
+						>
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show view="projects/schedules.view.xml">
+							<bind channel="entry"/>
+						</show>
+					</target>
+					<!-- A function in the functions of its project. -->
+					<target type="ehome.runtime:Function">
+						<show view="projects/overview.view.xml">
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show frame="project"
+							label-expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement().get(`ehome.project:Project#name`)"
+						>
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show view="projects/functions.view.xml">
+							<bind channel="function"/>
+						</show>
+					</target>
+					<!-- A control page in the tree of the pages of its project. -->
+					<target type="ehome.runtime:Page">
+						<show view="projects/overview.view.xml">
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show frame="project"
+							label-expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement().get(`ehome.project:Project#name`)"
+						>
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show view="projects/pages.view.xml">
+							<bind channel="selected"/>
+						</show>
+					</target>
+					<!-- A section of a control page in the tree of the pages. -->
+					<target type="ehome.runtime:PageSection">
+						<show view="projects/overview.view.xml">
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show frame="project"
+							label-expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement().get(`ehome.project:Project#name`)"
+						>
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show view="projects/pages.view.xml">
+							<bind channel="selected"/>
+						</show>
+					</target>
+					<!-- An element of a control page in the tree of the pages. -->
+					<target type="ehome.runtime:PageElement">
+						<show view="projects/overview.view.xml">
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show frame="project"
+							label-expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement().get(`ehome.project:Project#name`)"
+						>
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show view="projects/pages.view.xml">
+							<bind channel="selected"/>
+						</show>
+					</target>
+					<!-- An application datapoint in the application datapoints of its project. -->
+					<target type="ehome.runtime:ApplicationDatapoint">
+						<show view="projects/overview.view.xml">
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show frame="project"
+							label-expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement().get(`ehome.project:Project#name`)"
+						>
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show view="projects/application-datapoints.view.xml">
+							<bind channel="datapoint"/>
+						</show>
+					</target>
+					<!-- A block in the blocks of its project. -->
+					<target type="ehome.runtime:BlockInstance">
+						<show view="projects/overview.view.xml">
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show frame="project"
+							label-expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement().get(`ehome.project:Project#name`)"
+						>
+							<bind
+								channel="project"
+								expr="recursion($object, x -> $x.container()).filter(x -> $x.instanceOf(`ehome.project:Project`)).firstElement()"
+							/>
+						</show>
+						<show view="projects/blocks.view.xml">
+							<bind channel="block"/>
+						</show>
+					</target>
 				</targets>
 			</instance>
 		</config>
