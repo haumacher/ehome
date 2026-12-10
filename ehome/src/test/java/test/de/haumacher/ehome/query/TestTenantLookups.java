@@ -357,9 +357,10 @@ public class TestTenantLookups extends BasicTestCase {
 	}
 
 	/**
-	 * The conversations of the chat rail (<code>app.view.xml</code>, evaluated as the view does): the
-	 * chats of the current user, read backwards from the account, newest first; no background session,
-	 * nobody else's.
+	 * The conversations of the chat list (the list <code>chats</code> of <code>tl-chat/albert.view.xml</code>,
+	 * which the dock embeds, evaluated as the view does without an object in the pane): the chats of the
+	 * current user, read backwards from the account (TL #30818), the last updated first; no background
+	 * session, nobody else's.
 	 */
 	public void testChatRail() {
 		Person[] u = new Person[2];
@@ -374,16 +375,18 @@ public class TestTenantLookups extends BasicTestCase {
 			s[4] = session(null, "CHAT", 5000);
 		});
 		Expr rows = chatRows();
-		assertEquals(List.of(s[1], s[0]), as(u[0], () -> eval(rows)));
-		assertEquals(List.of(s[3]), as(u[1], () -> eval(rows)));
+		assertEquals(List.of(s[1], s[0]), as(u[0], () -> chats(rows)));
+		assertEquals(List.of(s[3]), as(u[1], () -> chats(rows)));
 	}
+
+	private static final String CHAT_VIEW = "tl-chat/albert.view.xml";
 
 	private static Expr chatRows() {
 		ConfigurationItem view;
 		try {
-			view = ViewLoader.loadConfig(ViewLoader.fullPath("app.view.xml"));
+			view = ViewLoader.loadConfig(ViewLoader.fullPath(CHAT_VIEW));
 		} catch (Exception ex) {
-			throw new AssertionError("The view app.view.xml does not load.", ex);
+			throw new AssertionError("The view " + CHAT_VIEW + " does not load.", ex);
 		}
 		for (ConfigurationItem item : ViewCommandScan.items(view)) {
 			PropertyDescriptor rows = item.descriptor().getProperty("rows");
@@ -393,11 +396,16 @@ public class TestTenantLookups extends BasicTestCase {
 				return (Expr) item.value(rows);
 			}
 		}
-		throw new AssertionError("No list of the conversations in app.view.xml.");
+		throw new AssertionError("No list of the conversations in " + CHAT_VIEW + ".");
 	}
 
 	private static List<Object> eval(Expr expr) {
 		return new ArrayList<>(SearchExpression.asCollection(QueryExecutor.compile(expr).execute()));
+	}
+
+	/** The chats the list shows with no object in the pane and no chat open. */
+	private static List<Object> chats(Expr rows) {
+		return new ArrayList<>(SearchExpression.asCollection(QueryExecutor.compile(rows).execute(null, null)));
 	}
 
 	private TLObject session(Person owner, String kind, long created) {
@@ -405,6 +413,7 @@ public class TestTenantLookups extends BasicTestCase {
 		result.setOwner(owner);
 		result.setKind(((TLEnumeration) TLModelUtil.findType("tl.ai.execution:SessionKind")).getClassifier(kind));
 		result.setCreatedAt(new Date(created));
+		result.setLastUpdated(new Date(created));
 		return result;
 	}
 

@@ -375,6 +375,19 @@ records them. No workaround in E-Home (an engine control).
 
 **When fixed:** nothing to remove; check that a run of the local model shows its tokens.
 
+## The chat page reads the chats and memories over all accounts (TL #30818)
+
+`tl-chat/albert.view.xml`, which the dock embeds, lists the chats of the account as
+`all(AgentSession)` filtered by the owner, and the memories as `all(UserMemory)` the same way: the
+cost grows with the chats of every account (haumacher/ehome #172). Workaround: E-Home's overlay of
+the page replaces the `rows` of the list `chats` (`config:ref="chats"`) with the read backwards
+from the account, otherwise the engine's expression (`TestTenantLookups#testChatRail`,
+`TestUserProjects#testNoViewScansProjects`). The list of the memories has no id and stays as the
+engine has it.
+
+**When fixed:** remove the `<data-list config:ref="chats">` from E-Home's `tl-chat/albert.view.xml`;
+add `tl.ai.execution:UserMemory` to the types per account of `testNoViewScansProjects`.
+
 ## Upstream tickets to follow
 
 - TL #29797: see above (XML import into a transient candidate; `<versioned-master-data>`).

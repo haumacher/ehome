@@ -5,6 +5,9 @@
 	each turn tells the agent which page of E-Home is open. The pages write their name into the shell
 	channel pageView (<page-selection>), the dock binds it over the channel of the same name declared
 	here, which stays empty on the page of its own.
+
+	The list of the chats reads the chats of the account backwards from the account instead of all()
+	of all accounts (TL #30818, haumacher/ehome #172), otherwise the expression of the engine.
 -->
 <view xmlns:config="http://www.top-logic.com/ns/config/6.0">
 	<channels>
@@ -22,4 +25,17 @@
 			</fact>
 		</context>
 	</chat-conversation>
+	<data-list config:ref="chats">
+		<rows><![CDATA[object -> open -> {
+			chats = currentUser().referers(`tl.ai.execution:AgentSession#owner`)
+				.filter(s -> $s.get(`tl.ai.execution:AgentSession#kind`) == `tl.ai.execution:SessionKind#CHAT`);
+			about = ifElse(isEmpty($object), list(),
+				$chats.filter(s -> $s.get(`tl.ai.execution:AgentSession#subject`) == $object));
+			ifElse($about.isEmpty(),
+				$chats,
+				ifElse(isEmpty($open), $about,
+					$about.filter(s -> $s != $open).union(list($open))))
+				.sort((s -> $s.get(`tl.ai.execution:AgentSession#lastUpdated`)).comparator().desc());
+		}]]></rows>
+	</data-list>
 </view>
