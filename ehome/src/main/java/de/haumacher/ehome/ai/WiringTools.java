@@ -114,7 +114,7 @@ public class WiringTools {
 		+ " and - for a range that takes addresses - the next free address; and per address its id, address"
 		+ " in the project's notation (three-level 1/2/3, two-level 1/2 or free), name, identifier (the readable"
 		+ " id rules name its datapoint by, @kueche.licht; every address has one), description, datapoint"
-		+ " type, range, 'senders' (the objects in effect sending on it), problems (objects that do not fit"
+		+ " type, range, 'senders' (the objects transmitting on it: sending address, in effect, communication and transmit flags set), problems (objects that do not fit"
 		+ " together, and objects switched off by their device's parameters that are still connected: they neither"
 		+ " send nor receive), the functions that use it (with their"
 		+ " room) and its connections: device with name and individual address, the device's room, the"

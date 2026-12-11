@@ -33,6 +33,7 @@ import de.haumacher.ehome.model.physical.Device;
 import de.haumacher.ehome.model.physical.Line;
 import de.haumacher.ehome.model.project.Project;
 import de.haumacher.ehome.modules.ModuleParts;
+import de.haumacher.ehome.runtime.DatapointSettings;
 import de.haumacher.ehome.template.ObjectTypes;
 
 /**
@@ -76,12 +77,15 @@ public class GroupAddressConnections {
 	}
 
 	/**
-	 * The number of connections sending to the given group address, of objects {@link #inEffect(TLObject) in
-	 * effect} (one switched off by the device's parameters sends nothing, haumacher/ehome #137).
+	 * The number of objects that transmit on the given group address ({@link DatapointSettings#transmits(TLObject)}):
+	 * the address is their sending one, they are {@link #inEffect(TLObject) in effect} (one switched off by the
+	 * device's parameters sends nothing, haumacher/ehome #137) and their communication and transmit flags are set.
+	 * An input connected with its sending address (an actuator's switching object, flags C and W) transmits
+	 * nothing: the open points call it "connected without sending", and so does the count.
 	 */
 	public static int senders(TLObject groupAddress) {
 		return (int) connections(groupAddress).stream()
-			.filter(c -> isSend(c) && inEffect(c))
+			.filter(DatapointSettings::transmits)
 			.count();
 	}
 

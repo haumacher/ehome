@@ -109,6 +109,7 @@ public class TestRuleReads extends BasicTestCase {
 			assertEquals(1, problems.size());
 			assertEquals(RuleReads.Cause.NO_READ_FLAG, problems.get(0).cause());
 			assertEquals(List.of(connection), problems.get(0).connections());
+			assertEquals(1, GroupAddressConnections.senders(problems.get(0).address()));
 			assertEquals(
 				"Rule \"Shutters day/night\" reads \"KanalA (0/0/34)\", which nobody can be asked for after a restart: the object \"Channel A\" of \"AKK-0416.03 Switch Actuator 4fold, 2SU, 16A (1.3.5)\" sends on it without the read flag.",
 				en(() -> text(rule)));
@@ -166,6 +167,9 @@ public class TestRuleReads extends BasicTestCase {
 			problems = RuleReads.ofRule(rule);
 			assertEquals(1, problems.size());
 			assertEquals(RuleReads.Cause.NOT_SENDING, problems.get(0).cause());
+			// The address's pane agrees: its sending address, but no transmitting object (KanalB of the test
+			// system was counted as a sender there before).
+			assertEquals(0, GroupAddressConnections.senders(problems.get(0).address()));
 			// No device can answer: the controller keeps the value (haumacher/ehome #248, #250).
 			assertEquals(List.of(RuleReads.CONTROLLER_KEEPS.id()), kinds(rule));
 			assertEquals(
