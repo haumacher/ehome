@@ -244,6 +244,166 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	public static final String UNSIGNED_DATAPOINT_VALUE_TYPE_CLASSIFIER = DatapointValueType.UNSIGNED_CLASSIFIER;
 
 	/**
+	 * Name of the enumeration <code>ExternalSourceKind</code> in module {@value #EHOME_RUNTIME_MODULE}.
+	 * 
+	 * @deprecated Use {@link ExternalSourceKind#TYPE_NAME}.
+	 */
+	@Deprecated
+	public static final String EXTERNAL_SOURCE_KIND_ENUM = ExternalSourceKind.TYPE_NAME;
+
+	/**
+	 * Name of the classifier <code>openMeteo</code> in enumeration <code>ExternalSourceKind</code>.
+	 * 
+	 * @deprecated Use {@link ExternalSourceKind#OPEN_METEO_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String OPEN_METEO_EXTERNAL_SOURCE_KIND_CLASSIFIER = ExternalSourceKind.OPEN_METEO_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>url</code> in enumeration <code>ExternalSourceKind</code>.
+	 * 
+	 * @deprecated Use {@link ExternalSourceKind#URL_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String URL_EXTERNAL_SOURCE_KIND_CLASSIFIER = ExternalSourceKind.URL_CLASSIFIER;
+
+	/**
+	 * Name of the enumeration <code>OpenMeteoVariable</code> in module {@value #EHOME_RUNTIME_MODULE}.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#TYPE_NAME}.
+	 */
+	@Deprecated
+	public static final String OPEN_METEO_VARIABLE_ENUM = OpenMeteoVariable.TYPE_NAME;
+
+	/**
+	 * Name of the classifier <code>apparentTemperature</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#APPARENT_TEMPERATURE_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String APPARENT_TEMPERATURE_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.APPARENT_TEMPERATURE_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>cloudCover</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#CLOUD_COVER_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String CLOUD_COVER_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.CLOUD_COVER_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>humidity</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#HUMIDITY_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String HUMIDITY_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.HUMIDITY_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>precipitation</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#PRECIPITATION_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String PRECIPITATION_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.PRECIPITATION_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>precipitation1h</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#PRECIPITATION1H_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String PRECIPITATION1H_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.PRECIPITATION1H_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>precipitation3h</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#PRECIPITATION3H_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String PRECIPITATION3H_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.PRECIPITATION3H_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>precipitation6h</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#PRECIPITATION6H_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String PRECIPITATION6H_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.PRECIPITATION6H_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>pressure</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#PRESSURE_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String PRESSURE_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.PRESSURE_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>rain</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#RAIN_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String RAIN_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.RAIN_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>temperature</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#TEMPERATURE_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String TEMPERATURE_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.TEMPERATURE_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>temperature1h</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#TEMPERATURE1H_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String TEMPERATURE1H_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.TEMPERATURE1H_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>temperature3h</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#TEMPERATURE3H_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String TEMPERATURE3H_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.TEMPERATURE3H_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>temperature6h</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#TEMPERATURE6H_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String TEMPERATURE6H_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.TEMPERATURE6H_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>weatherCode</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#WEATHER_CODE_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String WEATHER_CODE_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.WEATHER_CODE_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>windDirection</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#WIND_DIRECTION_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String WIND_DIRECTION_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.WIND_DIRECTION_CLASSIFIER;
+
+	/**
+	 * Name of the classifier <code>windSpeed</code> in enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#WIND_SPEED_CLASSIFIER}.
+	 */
+	@Deprecated
+	public static final String WIND_SPEED_OPEN_METEO_VARIABLE_CLASSIFIER = OpenMeteoVariable.WIND_SPEED_CLASSIFIER;
+
+	/**
 	 * Name of the enumeration <code>RuleParameterType</code> in module {@value #EHOME_RUNTIME_MODULE}.
 	 * 
 	 * @deprecated Use {@link RuleParameterType#TYPE_NAME}.
@@ -1677,6 +1837,97 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	 */
 	public static com.top_logic.model.TLReference getZigbeeFunctionApplicationDatapointAttr() {
 		return (com.top_logic.model.TLReference) getApplicationDatapointType().getPart(ApplicationDatapoint.ZIGBEE_FUNCTION_ATTR);
+	}
+
+	/**
+	 * Lookup {@link ExternalSource} type.
+	 */
+	public static com.top_logic.model.TLClass getExternalSourceType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_RUNTIME_MODULE).getType(ExternalSource.EXTERNAL_SOURCE_TYPE);
+	}
+
+	/**
+	 * Lookup {@link ExternalSource#BINDINGS_ATTR} of {@link ExternalSource}.
+	 */
+	public static com.top_logic.model.TLReference getBindingsExternalSourceAttr() {
+		return (com.top_logic.model.TLReference) getExternalSourceType().getPart(ExternalSource.BINDINGS_ATTR);
+	}
+
+	/**
+	 * Lookup {@link ExternalSource#IDENTIFIER_ATTR} of {@link ExternalSource}.
+	 */
+	public static com.top_logic.model.TLProperty getIdentifierExternalSourceAttr() {
+		return (com.top_logic.model.TLProperty) getExternalSourceType().getPart(ExternalSource.IDENTIFIER_ATTR);
+	}
+
+	/**
+	 * Lookup {@link ExternalSource#INTERVAL_ATTR} of {@link ExternalSource}.
+	 */
+	public static com.top_logic.model.TLProperty getIntervalExternalSourceAttr() {
+		return (com.top_logic.model.TLProperty) getExternalSourceType().getPart(ExternalSource.INTERVAL_ATTR);
+	}
+
+	/**
+	 * Lookup {@link ExternalSource#KIND_ATTR} of {@link ExternalSource}.
+	 */
+	public static com.top_logic.model.TLReference getKindExternalSourceAttr() {
+		return (com.top_logic.model.TLReference) getExternalSourceType().getPart(ExternalSource.KIND_ATTR);
+	}
+
+	/**
+	 * Lookup {@link ExternalSource#URL_ATTR} of {@link ExternalSource}.
+	 */
+	public static com.top_logic.model.TLProperty getUrlExternalSourceAttr() {
+		return (com.top_logic.model.TLProperty) getExternalSourceType().getPart(ExternalSource.URL_ATTR);
+	}
+
+	/**
+	 * Lookup {@link ExternalBinding} type.
+	 */
+	public static com.top_logic.model.TLClass getExternalBindingType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_RUNTIME_MODULE).getType(ExternalBinding.EXTERNAL_BINDING_TYPE);
+	}
+
+	/**
+	 * Lookup {@link ExternalBinding#DATAPOINT_ATTR} of {@link ExternalBinding}.
+	 */
+	public static com.top_logic.model.TLReference getDatapointExternalBindingAttr() {
+		return (com.top_logic.model.TLReference) getExternalBindingType().getPart(ExternalBinding.DATAPOINT_ATTR);
+	}
+
+	/**
+	 * Lookup {@link ExternalBinding#OFFSET_ATTR} of {@link ExternalBinding}.
+	 */
+	public static com.top_logic.model.TLProperty getOffsetExternalBindingAttr() {
+		return (com.top_logic.model.TLProperty) getExternalBindingType().getPart(ExternalBinding.OFFSET_ATTR);
+	}
+
+	/**
+	 * Lookup {@link ExternalBinding#PATH_ATTR} of {@link ExternalBinding}.
+	 */
+	public static com.top_logic.model.TLProperty getPathExternalBindingAttr() {
+		return (com.top_logic.model.TLProperty) getExternalBindingType().getPart(ExternalBinding.PATH_ATTR);
+	}
+
+	/**
+	 * Lookup {@link ExternalBinding#SCALE_ATTR} of {@link ExternalBinding}.
+	 */
+	public static com.top_logic.model.TLProperty getScaleExternalBindingAttr() {
+		return (com.top_logic.model.TLProperty) getExternalBindingType().getPart(ExternalBinding.SCALE_ATTR);
+	}
+
+	/**
+	 * Lookup {@link ExternalBinding#UNIT_ATTR} of {@link ExternalBinding}.
+	 */
+	public static com.top_logic.model.TLProperty getUnitExternalBindingAttr() {
+		return (com.top_logic.model.TLProperty) getExternalBindingType().getPart(ExternalBinding.UNIT_ATTR);
+	}
+
+	/**
+	 * Lookup {@link ExternalBinding#VARIABLE_ATTR} of {@link ExternalBinding}.
+	 */
+	public static com.top_logic.model.TLReference getVariableExternalBindingAttr() {
+		return (com.top_logic.model.TLReference) getExternalBindingType().getPart(ExternalBinding.VARIABLE_ATTR);
 	}
 
 	/**
@@ -3847,6 +4098,206 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	}
 
 	/**
+	 * Lookup the enumeration <code>ExternalSourceKind</code>.
+	 * 
+	 * @deprecated Use {@link ExternalSourceKind#type()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLEnumeration getExternalSourceKindEnum() {
+		return ExternalSourceKind.type();
+	}
+
+	/**
+	 * Lookup classifier <code>openMeteo</code> of enumeration <code>ExternalSourceKind</code>.
+	 * 
+	 * @deprecated Use {@link ExternalSourceKind#openMeteoClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getOpenMeteoExternalSourceKindClassifier() {
+		return ExternalSourceKind.openMeteoClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>url</code> of enumeration <code>ExternalSourceKind</code>.
+	 * 
+	 * @deprecated Use {@link ExternalSourceKind#urlClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getUrlExternalSourceKindClassifier() {
+		return ExternalSourceKind.urlClassifier();
+	}
+
+	/**
+	 * Lookup the enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#type()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLEnumeration getOpenMeteoVariableEnum() {
+		return OpenMeteoVariable.type();
+	}
+
+	/**
+	 * Lookup classifier <code>apparentTemperature</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#apparentTemperatureClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getApparentTemperatureOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.apparentTemperatureClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>cloudCover</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#cloudCoverClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getCloudCoverOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.cloudCoverClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>humidity</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#humidityClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getHumidityOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.humidityClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>precipitation</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#precipitationClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getPrecipitationOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.precipitationClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>precipitation1h</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#precipitation1hClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getPrecipitation1hOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.precipitation1hClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>precipitation3h</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#precipitation3hClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getPrecipitation3hOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.precipitation3hClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>precipitation6h</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#precipitation6hClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getPrecipitation6hOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.precipitation6hClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>pressure</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#pressureClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getPressureOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.pressureClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>rain</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#rainClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getRainOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.rainClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>temperature</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#temperatureClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getTemperatureOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.temperatureClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>temperature1h</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#temperature1hClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getTemperature1hOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.temperature1hClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>temperature3h</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#temperature3hClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getTemperature3hOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.temperature3hClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>temperature6h</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#temperature6hClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getTemperature6hOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.temperature6hClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>weatherCode</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#weatherCodeClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getWeatherCodeOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.weatherCodeClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>windDirection</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#windDirectionClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getWindDirectionOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.windDirectionClassifier();
+	}
+
+	/**
+	 * Lookup classifier <code>windSpeed</code> of enumeration <code>OpenMeteoVariable</code>.
+	 * 
+	 * @deprecated Use {@link OpenMeteoVariable#windSpeedClassifier()}.
+	 */
+	@Deprecated
+	public static com.top_logic.model.TLClassifier getWindSpeedOpenMeteoVariableClassifier() {
+		return OpenMeteoVariable.windSpeedClassifier();
+	}
+
+	/**
 	 * Lookup the enumeration <code>RuleParameterType</code>.
 	 * 
 	 * @deprecated Use {@link RuleParameterType#type()}.
@@ -4629,6 +5080,38 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	 */
 	@Deprecated
 	public static final String KO_NAME_APPLICATION_DATAPOINT = de.haumacher.ehome.model.runtime.internal.ApplicationDatapointBase.TABLE_NAME;
+
+	/**
+	 * Name of type <code>ExternalSource</code> in module {@link #EHOME_RUNTIME_MODULE}.
+	 * 
+	 * @deprecated Use {@link ExternalSource#EXTERNAL_SOURCE_TYPE}.
+	 */
+	@Deprecated
+	public static final String EXTERNAL_SOURCE_NODE = ExternalSource.EXTERNAL_SOURCE_TYPE;
+
+	/**
+	 * Storage table name of {@link #EXTERNAL_SOURCE_NODE} objects.
+	 * 
+	 * @deprecated Use {@link de.haumacher.ehome.model.runtime.internal.ExternalSourceBase#TABLE_NAME}.
+	 */
+	@Deprecated
+	public static final String KO_NAME_EXTERNAL_SOURCE = de.haumacher.ehome.model.runtime.internal.ExternalSourceBase.TABLE_NAME;
+
+	/**
+	 * Name of type <code>ExternalBinding</code> in module {@link #EHOME_RUNTIME_MODULE}.
+	 * 
+	 * @deprecated Use {@link ExternalBinding#EXTERNAL_BINDING_TYPE}.
+	 */
+	@Deprecated
+	public static final String EXTERNAL_BINDING_NODE = ExternalBinding.EXTERNAL_BINDING_TYPE;
+
+	/**
+	 * Storage table name of {@link #EXTERNAL_BINDING_NODE} objects.
+	 * 
+	 * @deprecated Use {@link de.haumacher.ehome.model.runtime.internal.ExternalBindingBase#TABLE_NAME}.
+	 */
+	@Deprecated
+	public static final String KO_NAME_EXTERNAL_BINDING = de.haumacher.ehome.model.runtime.internal.ExternalBindingBase.TABLE_NAME;
 
 	/**
 	 * Name of type <code>Rule</code> in module {@link #EHOME_RUNTIME_MODULE}.
@@ -5571,6 +6054,34 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	 */
 	public final ApplicationDatapoint createApplicationDatapoint() {
 		return createApplicationDatapoint(null);
+	}
+
+	/**
+	 * Create an instance of {@link ExternalSource} type.
+	 */
+	public final ExternalSource createExternalSource(com.top_logic.model.TLObject context) {
+		return (ExternalSource) createObject(getExternalSourceType(), context);
+	}
+
+	/**
+	 * Create an instance of {@link ExternalSource} type.
+	 */
+	public final ExternalSource createExternalSource() {
+		return createExternalSource(null);
+	}
+
+	/**
+	 * Create an instance of {@link ExternalBinding} type.
+	 */
+	public final ExternalBinding createExternalBinding(com.top_logic.model.TLObject context) {
+		return (ExternalBinding) createObject(getExternalBindingType(), context);
+	}
+
+	/**
+	 * Create an instance of {@link ExternalBinding} type.
+	 */
+	public final ExternalBinding createExternalBinding() {
+		return createExternalBinding(null);
 	}
 
 	/**

@@ -43,6 +43,8 @@ import de.haumacher.ehome.model.runtime.DecisionOutput;
 import de.haumacher.ehome.model.runtime.DecisionRow;
 import de.haumacher.ehome.model.runtime.DecisionTable;
 import de.haumacher.ehome.model.runtime.DecisionValue;
+import de.haumacher.ehome.model.runtime.ExternalBinding;
+import de.haumacher.ehome.model.runtime.ExternalSource;
 import de.haumacher.ehome.model.runtime.IntervalSchedule;
 import de.haumacher.ehome.model.runtime.LogAction;
 import de.haumacher.ehome.model.runtime.MatchTrigger;
@@ -186,13 +188,15 @@ public final class RuleImport {
 		}
 		if (!(json instanceof Map<?, ?> image)
 			|| !(image.get("rules") instanceof List<?> || image.get("schedules") instanceof List<?>
-				|| image.get("datapoints") instanceof List<?> || image.get("settings") instanceof Map<?, ?>)) {
+				|| image.get("datapoints") instanceof List<?> || image.get("settings") instanceof Map<?, ?>
+				|| image.get("external") instanceof Map<?, ?>)) {
 			throw new TopLogicException(I18NConstants.ERROR_RULE_IMPORT_NOTHING);
 		}
 		try {
 			List<TLObject> datapoints =
 				image.get("datapoints") instanceof List<?> list ? importDatapoints(project, list) : List.of();
 			importSettings(project, image.get("settings"));
+			importExternal(project, image.get("external"));
 			// A rule may name an entry imported after it, an entry the parameter of a rule.
 			_deferred = true;
 			List<TLObject> rules;
@@ -233,7 +237,7 @@ public final class RuleImport {
 	/**
 	 * Adds the application datapoints of the given datapoints of an image (the member
 	 * <code>datapoints</code>) behind the application datapoints of the project, as
-	 * {@link ApplicationDatapoints#json(TLObject)} writes them: the id, the label, the value type, the
+	 * {@link ApplicationDatapoints#json(TLObject, boolean)} writes them: the id, the label, the value type, the
 	 * unit, the flags writable and persist, the history, the initial value. What the image derives (<code>transmit</code>,
 	 * <code>readOnStart</code>) is not stored.
 	 *
@@ -1188,6 +1192,90 @@ public final class RuleImport {
 
 	static TLClassifier classifier(String enumeration, Object name) {
 		return ((TLEnumeration) TLModelUtil.findType("ehome.runtime:" + enumeration)).getClassifier(String.valueOf(name));
+	}
+
+	// ---- external sources --------------------------------------------------------------------
+
+	/**
+	 * Adds the external sources of the member <code>external</code> of an image (homecontrol
+	 * <code>spec/external-values.md</code>, haumacher/ehome #252) behind the project's sources: the id,
+	 * the preset <code>open-meteo</code> or the URL, the interval, and per binding the application
+	 * datapoint by its id, the variable of the preset (by its name in the image) or the JSON path, the
+	 * scale, the offset and the unit. A source whose id the project has already is kept as it is (a
+	 * note says so); a binding naming no application datapoint of the project or no variable of the
+	 * preset is left out (a note says so). The checks of the fields show what the controller would
+	 * refuse of the rest.
+	 *
+	 * @return The sources created.
+	 */
+	public List<TLObject> importExternal(TLObject project, Object external) {
+		if (!(external instanceof Map<?, ?> member) || !(member.get("sources") instanceof List<?> sources)) {
+			return List.of();
+		}
+		Project owner = (Project) project;
+		List<TLObject> all = ExternalSources.of(project);
+		Set<String> known = new HashSet<>();
+		for (TLObject source : all) {
+			known.add(((ExternalSource) source).getIdentifier());
+		}
+		Map<String, TLObject> datapoints = new HashMap<>();
+		for (TLObject datapoint : ApplicationDatapoints.of(project)) {
+			datapoints.putIfAbsent(ApplicationDatapoints.id(datapoint), datapoint);
+		}
+		List<TLObject> created = new ArrayList<>();
+		for (Object item : sources) {
+			if (!(item instanceof Map<?, ?> json) || !(json.get("id") instanceof String id)) {
+				continue;
+			}
+			if (!known.add(id)) {
+				note(I18NConstants.IMPORT_EXTERNAL_SOURCE_KEPT__ID.fill(id));
+				continue;
+			}
+			ExternalSource source = create("ExternalSource");
+			source.setIdentifier(id);
+			boolean preset = !(json.get("url") instanceof String);
+			source.setKind(classifier("ExternalSourceKind", preset ? "openMeteo" : "url"));
+			if (!preset) {
+				source.setUrl((String) json.get("url"));
+			}
+			source.setInterval(json.get("interval") instanceof Number interval ? interval.intValue()
+				: ExternalSources.DEFAULT_INTERVAL);
+			List<ExternalBinding> bindings = new ArrayList<>();
+			for (Object element : json.get("bindings") instanceof List<?> list ? list : List.of()) {
+				if (!(element instanceof Map<?, ?> b)) {
+					continue;
+				}
+				TLObject datapoint = datapoints.get(b.get("datapoint"));
+				ExternalSources.Variable variable = ExternalSources.variable(String.valueOf(b.get("variable")));
+				if (datapoint == null || (preset && variable == null)) {
+					note(I18NConstants.IMPORT_EXTERNAL_BINDING_LEFT_OUT__SOURCE_DATAPOINT.fill(id,
+						String.valueOf(b.get("datapoint"))));
+					continue;
+				}
+				ExternalBinding binding = create("ExternalBinding");
+				binding.setDatapoint((ApplicationDatapoint) datapoint);
+				if (preset) {
+					binding.setVariable(classifier("OpenMeteoVariable", variable.classifier()));
+				} else if (b.get("path") instanceof String path) {
+					binding.setPath(path);
+				}
+				if (b.get("scale") instanceof Number scale) {
+					binding.setScale(Double.valueOf(scale.doubleValue()));
+				}
+				if (b.get("offset") instanceof Number offset) {
+					binding.setOffset(Double.valueOf(offset.doubleValue()));
+				}
+				if (b.get("unit") instanceof String unit) {
+					binding.setUnit(unit);
+				}
+				bindings.add(binding);
+			}
+			source.setBindings(bindings);
+			created.add(source);
+		}
+		all.addAll(created);
+		owner.setExternalSources(typed(all));
+		return created;
 	}
 
 	/**

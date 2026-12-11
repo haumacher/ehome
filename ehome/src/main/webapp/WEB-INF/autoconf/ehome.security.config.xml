@@ -453,6 +453,8 @@
 					<class name="ehome.runtime:Deployment"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:DerivedPart"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:DismissedProposal"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:ExternalBinding"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:ExternalSource"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:Function"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:ObjectFollower"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:Page"><access-parent><container/></access-parent></class>

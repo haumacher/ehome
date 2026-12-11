@@ -314,12 +314,21 @@ public final class ProjectSimulation implements AutoCloseable {
 	/**
 	 * A device of the installation sends the value to the address of the datapoint: the device whose
 	 * object sends to the address, else the input device. For a Zigbee datapoint its virtual device
-	 * reports the value (a press of a button for an <code>action</code>).
+	 * reports the value (a press of a button for an <code>action</code>). For a datapoint of an external
+	 * source (haumacher/ehome #252) the source delivers the value, as a fetch would.
 	 *
 	 * @param value
 	 *        A literal of the datapoint's type (<code>true</code>, <code>21.5</code>).
 	 */
 	public void send(String datapoint, String value) {
+		if (_simulation.isExternal(datapoint)) {
+			String refusal = _simulation.report(datapoint, datapointValue(datapoint, value));
+			if (refusal != null) {
+				throw new TopLogicException(
+					I18NConstants.ERROR_INVALID_VALUE__TEXT_DATAPOINT_DETAIL.fill(value, names().datapoint(datapoint), refusal));
+			}
+			return;
+		}
 		if (_simulation.zigbee().point(datapoint) != null) {
 			ResKey refusal = _simulation.zigbeeReport(datapoint, datapointValue(datapoint, value));
 			if (refusal != null) {

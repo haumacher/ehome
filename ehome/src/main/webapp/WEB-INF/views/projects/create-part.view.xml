@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
 
 <!--
-	Create dialog of a part of the rules, a schedule entry, an application datapoint or a node of the
-	control pages (haumacher/ehome #91): "model" carries the draft the "New" command made
+	Create dialog of a part of the rules, a schedule entry, an application datapoint, an external source
+	or its binding (haumacher/ehome #252) or a node of the control pages (haumacher/ehome #91): "model" carries the draft the "New" command made
 	(ruleDraft, rulePageDraft: transient, created in the object it will be added to, with the defaults
 	of its kind and a proposed unique id, its name or label empty: haumacher/ehome #205; of a new
 	timeline the draft of its first day plan). The dialog shows only the fields that make the object
@@ -150,10 +150,40 @@
 				<field attribute="plan"/>
 			</visible-if>
 			<visible-if
+				expr="ruleDraftField($model, 'kind')"
+				input="model"
+			>
+				<field attribute="kind"/>
+			</visible-if>
+			<visible-if
+				expr="ruleDraftField($model, 'url')"
+				input="model"
+			>
+				<field attribute="url"/>
+			</visible-if>
+			<visible-if
+				expr="ruleDraftField($model, 'interval')"
+				input="model"
+			>
+				<field attribute="interval"/>
+			</visible-if>
+			<visible-if
 				expr="ruleDraftField($model, 'datapoint')"
 				input="model"
 			>
 				<field attribute="datapoint"/>
+			</visible-if>
+			<visible-if
+				expr="ruleDraftField($model, 'variable')"
+				input="model"
+			>
+				<field attribute="variable"/>
+			</visible-if>
+			<visible-if
+				expr="ruleDraftField($model, 'path')"
+				input="model"
+			>
+				<field attribute="path"/>
 			</visible-if>
 			<visible-if
 				expr="ruleDraftField($model, 'schedule')"

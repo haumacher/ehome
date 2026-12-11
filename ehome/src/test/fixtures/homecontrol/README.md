@@ -116,6 +116,10 @@ Synced again with homecontrol#124 (haumacher/ehome #248: schema 1.11, binary for
 `test.de.haumacher.ehome.runtime.binary.TestImageCorpus`) and changed
 `images/cases/refuse-initial-values.json` (the refusal `only a datapoint with virtual or persist has an
 initial value` and four datapoints more); the rule and block fixtures did not change.
+Synced again at `245f931ee06279637d48854eb72327fe59a33781` (2026-12-10) with the external values
+(haumacher/ehome #252), which added `external/` (`spec/fixtures/external/`: the member
+`image-external.json` of `spec/external-values.md` and the captured responses `open-meteo-example.json`
+and `pv-example.json`); the image, rule and block fixtures did not change.
 The formats are `spec/runtime-image.md` (schema 1.0), `spec/rules.md` and `spec/schedules.md` of
 that commit.
 
@@ -130,6 +134,10 @@ that commit.
   compiles the sources of the homecontrol checkout beside this repository and compares them with its
   committed files, or writes them there (`-Dhomecontrol.regenerate=true`). The update manifest and its signature
   (`signatures/manifest.*`, the release key's) are HomeControl's release process and not copied.
+- `external/image-external.json`: the member `external` of `spec/external-values.md` (no image of its
+  own and no compiled `.bin` in the corpus); `test.de.haumacher.ehome.runtime.TestExternalValues`
+  declares its datapoints around it, validates the image, compiles it and decodes the sections
+  `external.sources` and `external.bindings` back to the member.
 - `images/zigbee-bindings.json`: Zigbee bindings without reporting overrides (an image written
   before the member existed), valid in `test.de.haumacher.ehome.runtime.TestImageFixtures`.
 - `images/test-system.template.json`: the hand-written template for the KNX test system

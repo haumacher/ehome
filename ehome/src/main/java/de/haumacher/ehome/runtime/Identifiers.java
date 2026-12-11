@@ -9,6 +9,7 @@ import de.haumacher.ehome.model.logical.GroupAddress;
 import de.haumacher.ehome.model.runtime.ApplicationDatapoint;
 import de.haumacher.ehome.model.runtime.BlockInstance;
 import de.haumacher.ehome.model.runtime.DerivedPart;
+import de.haumacher.ehome.model.runtime.ExternalSource;
 import de.haumacher.ehome.model.runtime.Function;
 import de.haumacher.ehome.model.runtime.Page;
 import de.haumacher.ehome.model.runtime.Rule;
@@ -69,6 +70,9 @@ public final class Identifiers {
 		}
 		if (obj instanceof DerivedPart part) {
 			return part.getIdentifier();
+		}
+		if (obj instanceof ExternalSource source) {
+			return source.getIdentifier();
 		}
 		return null;
 	}

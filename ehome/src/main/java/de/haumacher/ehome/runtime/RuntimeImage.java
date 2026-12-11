@@ -33,6 +33,7 @@ import de.haumacher.ehome.model.logical.GroupAddress;
 import de.haumacher.ehome.model.logical.GroupRange;
 import de.haumacher.ehome.model.project.Project;
 import de.haumacher.ehome.model.runtime.BlockInstance;
+import de.haumacher.ehome.model.runtime.ExternalBinding;
 import de.haumacher.ehome.model.runtime.Function;
 import de.haumacher.ehome.monitor.DatapointCodec.Dpt;
 import de.haumacher.ehome.programming.GroupAddressTypes;
@@ -89,6 +90,9 @@ import de.haumacher.ehome.rules.Schedule;
  * <li><code>history</code>: the project's history budget, where set.</li>
  * <li><code>schedules</code> and <code>rules</code>: the project's schedule entries and rules
  * (haumacher/ehome #57, {@link RuleExport}), each member only where the project has some.</li>
+ * <li><code>external</code>: the project's external sources (haumacher/ehome #252,
+ * {@link ExternalSources}), only where it has some; the application datapoints they feed are declared
+ * without <code>virtual</code> and without an initial value.</li>
  * <li><code>ui.pages</code>: the project's control pages (haumacher/ehome #72, schema 1.1,
  * {@link PageExport}); without pages no <code>ui</code>, and the controller shows its generated room
  * overview.</li>
@@ -211,6 +215,9 @@ public final class RuntimeImage {
 	/** The rules and schedules, with the objects their paths stem from. */
 	private final RuleExport _automation = new RuleExport();
 
+	/** The external sources and their bindings by their paths in <code>external</code>. */
+	private final Map<String, TLObject> _externalSources = new HashMap<>();
+
 	/** The objects of the project by the paths of <code>blocks</code>. */
 	private final Map<String, TLObject> _blockSources = new HashMap<>();
 
@@ -260,6 +267,7 @@ public final class RuntimeImage {
 		}
 		result.blocks(project);
 		result.history(project);
+		result.external(project);
 		if (automation) {
 			result.ui(project);
 		}
@@ -387,6 +395,15 @@ public final class RuntimeImage {
 				}
 			}
 			return null;
+		}
+		if (path.startsWith("external")) {
+			for (String prefix = path; !prefix.isEmpty(); prefix = parent(prefix)) {
+				TLObject source = _externalSources.get(prefix);
+				if (source != null) {
+					return source;
+				}
+			}
+			return _project;
 		}
 		if (path.startsWith("blocks")) {
 			for (String prefix = path; !prefix.isEmpty(); prefix = parent(prefix)) {
@@ -523,6 +540,9 @@ public final class RuntimeImage {
 			// label and its own label (its id where it has one, Max. Helligkeit (maxHelligkeit)).
 			: Pages.isGroupAddress(element) || ApplicationDatapoints.isApplicationDatapoint(element)
 				? DatapointNames.name(element)
+				: element instanceof ExternalBinding binding
+					? (binding.getDatapoint() == null ? MetaLabelProvider.INSTANCE.getLabel(element)
+						: DatapointNames.name(binding.getDatapoint()))
 				: DatapointNames.format(DatapointNames.label(element), MetaLabelProvider.INSTANCE.getLabel(element));
 		if (name != null && !name.isBlank()) {
 			return I18NConstants.REFUSAL_OF__ELEMENT_MESSAGE.fill(name, message);
@@ -602,8 +622,9 @@ public final class RuntimeImage {
 				_datapointIds.put(address, (String) datapoint.get("id"));
 			}
 		}
+		Map<TLObject, TLObject> external = ExternalSources.bound(project);
 		for (TLObject application : ApplicationDatapoints.of(project)) {
-			Map<String, Object> datapoint = ApplicationDatapoints.json(application);
+			Map<String, Object> datapoint = ApplicationDatapoints.json(application, external.containsKey(application));
 			datapoints.add(datapoint);
 			_datapointSources.add(application);
 			_datapointIds.put(application, (String) datapoint.get("id"));
@@ -1193,6 +1214,30 @@ public final class RuntimeImage {
 		if (((Project) project).getHistoryBudget() instanceof Number budget) {
 
 			_json.put("history", Map.of("budget", Long.valueOf(budget.longValue())));
+		}
+	}
+
+	// ---- external values ---------------------------------------------------------------------
+
+	/**
+	 * The external sources (haumacher/ehome #252, {@link ExternalSources#json(TLObject)}), with the
+	 * objects their paths stand for.
+	 */
+	private void external(TLObject project) {
+		Map<String, Object> external = ExternalSources.json(project);
+		if (external == null) {
+			return;
+		}
+		_json.put("external", external);
+		List<TLObject> sources = ExternalSources.of(project);
+		for (int s = 0; s < sources.size(); s++) {
+			TLObject source = sources.get(s);
+			String path = "external.sources[" + s + "]";
+			_externalSources.put(path, source);
+			List<TLObject> bindings = ExternalSources.bindings(source);
+			for (int b = 0; b < bindings.size(); b++) {
+				_externalSources.put(path + ".bindings[" + b + "]", bindings.get(b));
+			}
 		}
 	}
 

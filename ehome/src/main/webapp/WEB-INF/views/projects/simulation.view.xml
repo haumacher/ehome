@@ -901,8 +901,8 @@
 														variant="label"
 													>
 														<label>
-															<en>"Send from the installation": the device whose object sends to the address of the datapoint sends the value as a group telegram, as a push button or sensor would; for a Zigbee datapoint its virtual device reports the value. "Command": the value is commanded as the UI of a controller does; a datapoint that transmits sends it to the bus or to its Zigbee device.</en>
-															<de>„Aus der Installation senden“: Das Gerät, dessen Objekt an die Adresse des Datenpunkts sendet, sendet den Wert als Gruppentelegramm, wie es ein Taster oder Sensor täte; bei einem Zigbee-Datenpunkt meldet sein virtuelles Gerät den Wert. „Befehlen“: Der Wert wird befohlen, wie es die Oberfläche eines Controllers tut; ein Datenpunkt, der überträgt, sendet ihn auf den Bus oder an sein Zigbee-Gerät.</de>
+															<en>"Send from the installation": the device whose object sends to the address of the datapoint sends the value as a group telegram, as a push button or sensor would; for a Zigbee datapoint its virtual device reports the value, for one of an external source the source delivers it. "Command": the value is commanded as the UI of a controller does; a datapoint that transmits sends it to the bus or to its Zigbee device.</en>
+															<de>„Aus der Installation senden“: Das Gerät, dessen Objekt an die Adresse des Datenpunkts sendet, sendet den Wert als Gruppentelegramm, wie es ein Taster oder Sensor täte; bei einem Zigbee-Datenpunkt meldet sein virtuelles Gerät den Wert, bei einem einer externen Quelle liefert ihn die Quelle. „Befehlen“: Der Wert wird befohlen, wie es die Oberfläche eines Controllers tut; ein Datenpunkt, der überträgt, sendet ihn auf den Bus oder an sein Zigbee-Gerät.</de>
 														</label>
 													</text>
 												</stack>

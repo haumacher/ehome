@@ -39,6 +39,10 @@ import com.top_logic.util.error.TopLogicException;
 import com.top_logic.util.model.ModelService;
 
 import de.haumacher.ehome.model.project.Project;
+import de.haumacher.ehome.model.runtime.ExternalBinding;
+import de.haumacher.ehome.model.runtime.ExternalSource;
+import de.haumacher.ehome.model.runtime.ExternalSourceKind;
+import de.haumacher.ehome.model.runtime.OpenMeteoVariable;
 import de.haumacher.ehome.model.runtime.ApplicationDatapoint;
 import de.haumacher.ehome.model.runtime.AstroSchedule;
 import de.haumacher.ehome.model.runtime.CancelTimerAction;
@@ -733,6 +737,24 @@ public class RuleFunctions extends GenericMethod {
 				datapoint.setType(RuleImport.classifier("DatapointValueType", ValueTypes.BOOLEAN));
 				break;
 			}
+			case "ExternalSource": {
+				// The weather forecast, fetched every 15 minutes (haumacher/ehome #252).
+				ExternalSource source = (ExternalSource) result;
+				boolean taken = false;
+				for (TLObject part : parts) {
+					taken |= "weather".equals(((ExternalSource) part).getIdentifier());
+				}
+				source.setIdentifier(taken ? unique("weather", parts, "") : "weather");
+				source.setKind(RuleImport.classifier("ExternalSourceKind", ExternalSourceKind.OPEN_METEO_CLASSIFIER));
+				source.setInterval(ExternalSources.DEFAULT_INTERVAL);
+				break;
+			}
+			case "ExternalBinding":
+				if (owner instanceof ExternalSource source && ExternalSources.isPreset(source)) {
+					((ExternalBinding) result).setVariable(
+						RuleImport.classifier("OpenMeteoVariable", OpenMeteoVariable.TEMPERATURE_CLASSIFIER));
+				}
+				break;
 			default:
 				if (type.getName().endsWith("Schedule")) {
 					schedule(result, parts);
@@ -1299,6 +1321,8 @@ public class RuleFunctions extends GenericMethod {
 			return List.of();
 		}
 		Resources resources = Resources.getInstance();
+		// The datapoints external sources feed (haumacher/ehome #252), named by their source.
+		Map<TLObject, TLObject> externals = ExternalSources.bound(project);
 		List<Object> result = new ArrayList<>();
 		for (int n = 0; n < list.size(); n++) {
 			Map<String, Object> datapoint = new LinkedHashMap<>();
@@ -1308,8 +1332,10 @@ public class RuleFunctions extends GenericMethod {
 				&& ((ApplicationDatapoint) source).getLabel() instanceof ResKey label) {
 				datapoint.put("label", resources.getString(label, null));
 			}
-			datapoint.put("binding", resources.getString(datapoint.containsKey("knx") ? I18NConstants.BINDING_KNX
-				: datapoint.containsKey("zigbee") ? I18NConstants.BINDING_ZIGBEE : I18NConstants.BINDING_APPLICATION));
+			TLObject external = ApplicationDatapoints.isApplicationDatapoint(source) ? externals.get(source) : null;
+			datapoint.put("binding", external != null ? ExternalSources.describe(external)
+				: resources.getString(datapoint.containsKey("knx") ? I18NConstants.BINDING_KNX
+					: datapoint.containsKey("zigbee") ? I18NConstants.BINDING_ZIGBEE : I18NConstants.BINDING_APPLICATION));
 			result.add(datapoint);
 		}
 		// The datapoints of the rule parameters (spec/rules.md 8.6), which the controller derives from the

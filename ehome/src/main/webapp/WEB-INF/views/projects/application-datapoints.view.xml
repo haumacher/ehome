@@ -152,7 +152,7 @@
 					unit="%"
 				>
 					<table
-						observed-types="ehome.runtime:ApplicationDatapoint,ehome.project:Project,ehome.zigbee:ZigbeeFunction"
+						observed-types="ehome.runtime:ApplicationDatapoint,ehome.project:Project,ehome.zigbee:ZigbeeFunction,ehome.runtime:ExternalSource,ehome.runtime:ExternalBinding"
 						selection="datapoint"
 						types="ehome.runtime:ApplicationDatapoint"
 					>
@@ -166,6 +166,16 @@
 							<column attribute="writable"/>
 							<column attribute="persist"/>
 							<column attribute="zigbeeFunction"/>
+							<!-- What feeds the datapoint from outside (haumacher/ehome #252), edited in the tab "External sources". -->
+							<computed-column name="external"
+								type="tl.core:String"
+							>
+								<label>
+									<en>External source</en>
+									<de>Externe Quelle</de>
+								</label>
+								<value>externalBinding($row)</value>
+							</computed-column>
 						</columns>
 						<rows>if($project == null, [], $project.get(`ehome.project:Project#applicationDatapoints`))</rows>
 					</table>

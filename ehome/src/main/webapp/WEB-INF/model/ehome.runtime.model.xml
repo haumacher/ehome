@@ -1345,7 +1345,8 @@
 					value the controller gives the datapoint after a start or a new image while it has none (a
 					persisted value wins), a literal of the rule language of the datapoint's type (true, 21.5,
 					06:30, "Text", controlled(true, 3)). Edits initialValue; while it is empty, the type's neutral
-					value initialNeutral applies. Not for a datapoint bound to a Zigbee function.
+					value initialNeutral applies. Not for a datapoint bound to a Zigbee function, nor for one an external
+					source feeds (haumacher/ehome #252): its value is known after the first fetch.
 				-->
 				<property name="initial"
 					type="tl.core:String"
@@ -1364,7 +1365,7 @@
 						</constraints>
 						<dynamic-visibility>
 							<mode-selector class="com.top_logic.model.search.providers.ModeSelectorByExpression">
-								<function><![CDATA[dp -> editMode -> if($dp.get(`ehome.runtime:ApplicationDatapoint#zigbeeFunction`) == null, null, "hidden")]]></function>
+								<function><![CDATA[dp -> editMode -> if($dp.get(`ehome.runtime:ApplicationDatapoint#zigbeeFunction`) == null and externalBinding($dp) == null, null, "hidden")]]></function>
 							</mode-selector>
 						</dynamic-visibility>
 					</annotations>
@@ -1456,6 +1457,215 @@
 						</options>
 					</annotations>
 				</reference>
+			</attributes>
+		</class>
+		<!--
+			External values (haumacher/ehome #252, homecontrol spec/external-values.md): HTTP JSON sources
+			whose values feed application datapoints, fetched by the controller. A source is the built-in
+			preset of the weather forecast for the controller's location (Open-Meteo) or a URL of its own;
+			each binding feeds one application datapoint from a variable of the preset or a JSON path of
+			the response. Exported as the image's member external (de.haumacher.ehome.runtime.ExternalSources).
+		-->
+		<!-- Where an external source takes its values from. -->
+		<enum name="ExternalSourceKind">
+			<!-- The preset open-meteo: the weather forecast for the controller's location. -->
+			<classifier name="openMeteo" default="true"/>
+			<!-- A URL of the user's own that answers a GET with JSON. -->
+			<classifier name="url"/>
+		</enum>
+		<!-- The variables of the preset open-meteo (homecontrol spec/external-values.md, "Preset open-meteo"). -->
+		<enum name="OpenMeteoVariable">
+			<classifier name="temperature" default="true"/>
+			<classifier name="apparentTemperature"/>
+			<classifier name="humidity"/>
+			<classifier name="precipitation"/>
+			<classifier name="rain"/>
+			<classifier name="windSpeed"/>
+			<classifier name="windDirection"/>
+			<classifier name="cloudCover"/>
+			<classifier name="pressure"/>
+			<classifier name="weatherCode"/>
+			<classifier name="temperature1h"/>
+			<classifier name="temperature3h"/>
+			<classifier name="temperature6h"/>
+			<classifier name="precipitation1h"/>
+			<classifier name="precipitation3h"/>
+			<classifier name="precipitation6h"/>
+		</enum>
+		<!-- An external source of the runtime image: what the controller fetches, how often, and which datapoints its values feed. -->
+		<class name="ExternalSource">
+			<generalizations>
+				<generalization type="tl.model:TLObject"/>
+			</generalizations>
+			<annotations>
+				<instance-presentation icon="css:bi bi-cloud-download"/>
+				<id-column value="identifier"/>
+			</annotations>
+			<attributes>
+				<!-- The id of the source (1..15 characters of A-Z a-z 0-9 . _ -), unique in the project; names it in the controller's log and status. -->
+				<property name="identifier"
+					mandatory="true"
+					type="tl.core:String"
+				>
+					<annotations>
+						<constraints>
+							<external-constraint/>
+						</constraints>
+					</annotations>
+				</property>
+				<!-- The preset of the weather forecast, or a URL of its own. -->
+				<reference name="kind"
+					kind="forwards"
+					mandatory="true"
+					type="ExternalSourceKind"
+				>
+					<annotations>
+						<default-value>
+							<classifier value="openMeteo"/>
+						</default-value>
+					</annotations>
+				</reference>
+				<!-- The URL of a source of kind url: http:// or https://, a host; {lat} and {lon} stand for the controller's location. -->
+				<property name="url"
+					type="tl.core:String"
+				>
+					<annotations>
+						<constraints>
+							<external-constraint/>
+						</constraints>
+						<dynamic-visibility>
+							<mode-selector class="com.top_logic.model.search.providers.ModeSelectorByExpression">
+								<function><![CDATA[s -> editMode -> if($s.get(`ehome.runtime:ExternalSource#kind`) == `ehome.runtime:ExternalSourceKind#url`, null, "hidden")]]></function>
+							</mode-selector>
+						</dynamic-visibility>
+					</annotations>
+				</property>
+				<!-- Seconds between two fetches, 300..86400 (the services' rate limits). -->
+				<property name="interval"
+					mandatory="true"
+					type="tl.core:Integer"
+				>
+					<annotations>
+						<format>
+							<decimal pattern="0" result-type="long"/>
+						</format>
+						<default-value>
+							<int value="900"/>
+						</default-value>
+						<constraints>
+							<external-constraint/>
+						</constraints>
+					</annotations>
+				</property>
+				<!-- The datapoints the source feeds. -->
+				<reference name="bindings"
+					composite="true"
+					kind="forwards"
+					multiple="true"
+					ordered="true"
+					type="ExternalBinding"
+				>
+					<annotations>
+						<constraints>
+							<external-constraint/>
+						</constraints>
+					</annotations>
+				</reference>
+			</attributes>
+		</class>
+		<!-- A binding of an external source: the application datapoint it feeds and where its value is in the response. -->
+		<class name="ExternalBinding">
+			<generalizations>
+				<generalization type="tl.model:TLObject"/>
+			</generalizations>
+			<annotations>
+				<instance-presentation icon="css:bi bi-arrow-right-square"/>
+			</annotations>
+			<attributes>
+				<!-- The application datapoint fed: of a type the variable or a JSON value fits, bound by no other binding, not writable. -->
+				<reference name="datapoint"
+					kind="forwards"
+					mandatory="true"
+					type="ApplicationDatapoint"
+				>
+					<annotations>
+						<constraints>
+							<external-constraint/>
+						</constraints>
+						<options>
+							<options-by-expression alphabetic-order="false">
+								<function><![CDATA[b -> externalDatapointOptions($b)]]></function>
+								<option-labels class="com.top_logic.model.search.providers.LabelProviderByExpression"
+									label="x -> datapointName($x)"
+								/>
+							</options-by-expression>
+						</options>
+					</annotations>
+				</reference>
+				<!-- The variable of the preset (a source of kind openMeteo). -->
+				<reference name="variable"
+					kind="forwards"
+					type="OpenMeteoVariable"
+				>
+					<annotations>
+						<constraints>
+							<external-constraint/>
+						</constraints>
+						<dynamic-visibility>
+							<mode-selector class="com.top_logic.model.search.providers.ModeSelectorByExpression">
+								<function><![CDATA[b -> editMode -> if(externalKind($b) == `ehome.runtime:ExternalSourceKind#url`, "hidden", null)]]></function>
+							</mode-selector>
+						</dynamic-visibility>
+					</annotations>
+				</reference>
+				<!-- Where the value is in the response of a source of kind url: member names separated by ".", array indexes as [n] (current.temperature_2m, [0].value); at most 63 bytes. -->
+				<property name="path"
+					type="tl.core:String"
+				>
+					<annotations>
+						<constraints>
+							<external-constraint/>
+						</constraints>
+						<dynamic-visibility>
+							<mode-selector class="com.top_logic.model.search.providers.ModeSelectorByExpression">
+								<function><![CDATA[b -> editMode -> if(externalKind($b) == `ehome.runtime:ExternalSourceKind#url`, null, "hidden")]]></function>
+							</mode-selector>
+						</dynamic-visibility>
+					</annotations>
+				</property>
+				<!-- The factor the JSON number is multiplied with (value = number × scale + offset); empty: 1. Not 0. -->
+				<property name="scale"
+					type="tl.core:Double"
+				>
+					<annotations>
+						<format>
+							<decimal pattern="0.##########" result-type="double"/>
+						</format>
+						<constraints>
+							<external-constraint/>
+						</constraints>
+					</annotations>
+				</property>
+				<!-- The summand after the scale; empty: 0. -->
+				<property name="offset"
+					type="tl.core:Double"
+				>
+					<annotations>
+						<format>
+							<decimal pattern="0.##########" result-type="double"/>
+						</format>
+					</annotations>
+				</property>
+				<!-- The unit the controller shows the value with (at most 15 bytes); empty: the variable's unit for the preset, none for a URL. -->
+				<property name="unit"
+					type="tl.core:String"
+				>
+					<annotations>
+						<constraints>
+							<external-constraint/>
+						</constraints>
+					</annotations>
+				</property>
 			</attributes>
 		</class>
 		<!--

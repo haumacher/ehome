@@ -142,6 +142,15 @@ public interface ProjectBase extends de.haumacher.ehome.model.core.Externalized,
 	String ENROLLMENT_EXPIRES_ATTR = "enrollmentExpires";
 
 	/**
+	 * Part <code>externalSources</code> of <code>Project</code>
+	 * 
+	 * <p>
+	 * Declared as <code>ehome.runtime:ExternalSource</code> in configuration.
+	 * </p>
+	 */
+	String EXTERNAL_SOURCES_ATTR = "externalSources";
+
+	/**
 	 * Part <code>functions</code> of <code>Project</code>
 	 * 
 	 * <p>
@@ -889,6 +898,49 @@ public interface ProjectBase extends de.haumacher.ehome.model.core.Externalized,
 	 */
 	default void setEnrollmentExpires(java.util.Date newValue) {
 		tUpdateByName(ENROLLMENT_EXPIRES_ATTR, newValue);
+	}
+
+	/**
+	 * Getter for part {@link #EXTERNAL_SOURCES_ATTR}.
+	 */
+	@SuppressWarnings("unchecked")
+	default java.util.List<? extends de.haumacher.ehome.model.runtime.ExternalSource> getExternalSources() {
+		return (java.util.List<? extends de.haumacher.ehome.model.runtime.ExternalSource>) tValueByName(EXTERNAL_SOURCES_ATTR);
+	}
+
+	/**
+	 * Live view of the {@link #EXTERNAL_SOURCES_ATTR} part.
+	 * <p>
+	 * Changes to this {@link java.util.Collection} change directly the attribute value.
+	 * The caller has to take care of the transaction handling.
+	 * </p>
+	 */
+	default java.util.List<de.haumacher.ehome.model.runtime.ExternalSource> getExternalSourcesModifiable() {
+		com.top_logic.model.TLStructuredTypePart attribute = tType().getPart(EXTERNAL_SOURCES_ATTR);
+		@SuppressWarnings("unchecked")
+		java.util.List<de.haumacher.ehome.model.runtime.ExternalSource> result = (java.util.List<de.haumacher.ehome.model.runtime.ExternalSource>) com.top_logic.element.meta.kbbased.WrapperMetaAttributeUtil.getLiveCollection(this, attribute);
+		return result;
+	}
+
+	/**
+	 * Setter for part {@link #EXTERNAL_SOURCES_ATTR}.
+	 */
+	default void setExternalSources(java.util.List<de.haumacher.ehome.model.runtime.ExternalSource> newValue) {
+		tUpdateByName(EXTERNAL_SOURCES_ATTR, newValue);
+	}
+
+	/**
+	 * Adds a value to the {@link #EXTERNAL_SOURCES_ATTR} reference.
+	 */
+	default void addExternalSource(de.haumacher.ehome.model.runtime.ExternalSource newValue) {
+		tAddByName(EXTERNAL_SOURCES_ATTR, newValue);
+	}
+
+	/**
+	 * Removes the given value from the {@link #EXTERNAL_SOURCES_ATTR} reference.
+	 */
+	default void removeExternalSource(de.haumacher.ehome.model.runtime.ExternalSource oldValue) {
+		tRemoveByName(EXTERNAL_SOURCES_ATTR, oldValue);
 	}
 
 	/**

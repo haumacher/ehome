@@ -165,6 +165,13 @@ public class EhomeProjectFactory extends com.top_logic.element.meta.kbbased.Abst
 	}
 
 	/**
+	 * Lookup {@link Project#EXTERNAL_SOURCES_ATTR} of {@link Project}.
+	 */
+	public static com.top_logic.model.TLReference getExternalSourcesProjectAttr() {
+		return (com.top_logic.model.TLReference) getProjectType().getPart(Project.EXTERNAL_SOURCES_ATTR);
+	}
+
+	/**
 	 * Lookup {@link Project#FUNCTIONS_ATTR} of {@link Project}.
 	 */
 	public static com.top_logic.model.TLReference getFunctionsProjectAttr() {

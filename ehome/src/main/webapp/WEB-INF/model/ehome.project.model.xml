@@ -256,6 +256,18 @@
 					ordered="true"
 					type="ehome.runtime:ApplicationDatapoint"
 				/>
+				<!--
+					The external sources of the runtime image (haumacher/ehome #252, homecontrol
+					spec/external-values.md): the weather forecast and other HTTP JSON services whose values
+					feed application datapoints.
+				-->
+				<reference name="externalSources"
+					composite="true"
+					kind="forwards"
+					multiple="true"
+					ordered="true"
+					type="ehome.runtime:ExternalSource"
+				/>
 				<!-- In the simulation: which object of a device follows which (haumacher/ehome #62). -->
 				<reference name="simulationFollowers"
 					composite="true"

@@ -73,6 +73,8 @@ public final class RuleDrafts {
 		Map.entry("SetParameterAction", List.of("parameter", "value")),
 		Map.entry("LogAction", List.of("level", "message")),
 		Map.entry(ApplicationDatapoints.TYPE, List.of("identifier", "label", "type")),
+		Map.entry("ExternalSource", List.of("identifier", "kind", "url", "interval")),
+		Map.entry("ExternalBinding", List.of("datapoint", "variable", "path")),
 		Map.entry("Page", List.of("name")),
 		Map.entry("PageSection", List.of("title")),
 		Map.entry("ChartElement", List.of("label", "range")),

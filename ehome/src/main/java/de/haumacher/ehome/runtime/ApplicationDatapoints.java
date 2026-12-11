@@ -110,8 +110,13 @@ public final class ApplicationDatapoints {
 
 	/**
 	 * The datapoint of the image the application datapoint stands for.
+	 *
+	 * @param external
+	 *        Whether an external source feeds the datapoint (haumacher/ehome #252): the controller's
+	 *        external values own it, so it has neither <code>virtual</code> nor an initial value (its
+	 *        value is known after the first fetch, or persisted from before a restart).
 	 */
-	static Map<String, Object> json(TLObject datapoint) {
+	static Map<String, Object> json(TLObject datapoint, boolean external) {
 		Map<String, Object> result = new LinkedHashMap<>();
 		String id = id(datapoint);
 		result.put("id", id == null ? "" : id);
@@ -150,7 +155,7 @@ public final class ApplicationDatapoints {
 				zigbee.put("command", zigbee.get("cluster"));
 			}
 			result.put("zigbee", zigbee);
-		} else {
+		} else if (!external) {
 			result.put("virtual", new LinkedHashMap<>());
 			result.put("initial", initialJson(datapoint));
 		}

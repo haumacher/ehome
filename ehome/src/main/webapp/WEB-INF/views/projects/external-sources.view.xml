@@ -1,0 +1,352 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<!--
+	The external sources of a project (haumacher/ehome #252, homecontrol spec/external-values.md): HTTP
+	JSON services the controller fetches, whose values feed application datapoints. A source is the
+	weather forecast for the controller's location (the preset open-meteo, a choice, not a URL) or a URL
+	of its own, fetched every "Interval" seconds (300..86400). Its bindings each feed one application
+	datapoint: from a weather variable of the preset, or from a JSON path of the response with scale,
+	offset and unit. The fields show what the controller would refuse (de.haumacher.ehome.runtime.ExternalSources,
+	warnings: a source may be saved half-done, the image refuses it). In the rules a datapoint fed so is
+	read like any other; in the simulation its value is set with "Send from the installation".
+	"New source" and "New binding" open the create dialog projects/create-part.view.xml; nothing is
+	stored before "Create".
+-->
+<view>
+	<channels>
+		<channel name="project"/>
+		<channel name="source"/>
+		<channel name="binding"/>
+		<!-- The name of this page for the assistant (app.view.xml, <page-selection> below). -->
+		<derived-channel name="assistantPage"
+			expr="'Project, tab External sources'"
+		/>
+	</channels>
+	<panel>
+		<!-- What the assistant is told about this page: its name and its selection (app.view.xml). -->
+		<page-selection to="pageView">
+			<inputs>
+				<input channel="assistantPage"/>
+			</inputs>
+		</page-selection>
+		<page-selection to="pageSelection">
+			<inputs>
+				<input channel="binding"/>
+				<input channel="source"/>
+				<input channel="project"/>
+			</inputs>
+		</page-selection>
+		<title>
+			<en>External sources</en>
+			<de>Externe Quellen</de>
+		</title>
+		<commands>
+			<generic-command
+				clique="new"
+				image="css:bi bi-plus-lg"
+				inputs="project"
+				placement="TOOLBAR"
+			>
+				<label>
+					<en>New source</en>
+					<de>Neue Quelle</de>
+				</label>
+				<access>
+					<operation name="Write"
+						object="$project"
+						type="tl.model:TLObject"
+					/>
+				</access>
+				<executability>
+					<null-input-disabled/>
+				</executability>
+				<execute-script function="ruleDraft($project, 'externalSources', `ehome.runtime:ExternalSource`)">
+					<with-result>
+						<open-dialog
+							bind-input-to="model"
+							dialog-view="projects/create-part.view.xml"
+						>
+							<bind
+								channel="selection"
+								to="source"
+							/>
+						</open-dialog>
+					</with-result>
+				</execute-script>
+			</generic-command>
+			<generic-command
+				image="css:bi bi-trash"
+				inputs="source"
+				placement="TOOLBAR"
+			>
+				<label>
+					<en>Delete</en>
+					<de>Löschen</de>
+				</label>
+				<executability>
+					<null-input-disabled/>
+				</executability>
+				<confirm expr="deleteConfirmation($source)"/>
+				<delete-object/>
+				<write-channel name="source" clear="true"/>
+			</generic-command>
+			<generic-command
+				clique="edit"
+				image="css:bi bi-arrow-up"
+				inputs="source"
+				placement="TOOLBAR"
+			>
+				<label>
+					<en>Move up</en>
+					<de>Nach oben</de>
+				</label>
+				<access>
+					<operation name="Write"
+						object="$source"
+						type="ehome.runtime:ExternalSource"
+					/>
+				</access>
+				<executability>
+					<null-input-disabled/>
+					<disabled-if expr="ruleMoveVeto($source, -1)"/>
+				</executability>
+				<with-transaction>
+					<execute-script function="ruleMove($source, -1)"/>
+				</with-transaction>
+			</generic-command>
+			<generic-command
+				clique="edit"
+				image="css:bi bi-arrow-down"
+				inputs="source"
+				placement="TOOLBAR"
+			>
+				<label>
+					<en>Move down</en>
+					<de>Nach unten</de>
+				</label>
+				<access>
+					<operation name="Write"
+						object="$source"
+						type="ehome.runtime:ExternalSource"
+					/>
+				</access>
+				<executability>
+					<null-input-disabled/>
+					<disabled-if expr="ruleMoveVeto($source, 1)"/>
+				</executability>
+				<with-transaction>
+					<execute-script function="ruleMove($source, 1)"/>
+				</with-transaction>
+			</generic-command>
+		</commands>
+		<split-panel
+			orientation="vertical"
+			resizable="true"
+		>
+			<panes>
+				<pane
+					size="35"
+					unit="%"
+				>
+					<table
+						observed-types="ehome.runtime:ExternalSource,ehome.runtime:ExternalBinding,ehome.project:Project"
+						selection="source"
+						types="ehome.runtime:ExternalSource"
+					>
+						<inputs>
+							<input channel="project"/>
+						</inputs>
+						<columns>
+							<column attribute="identifier"/>
+							<column attribute="kind"/>
+							<column attribute="url"/>
+							<column attribute="interval"/>
+						</columns>
+						<rows>if($project == null, [], $project.get(`ehome.project:Project#externalSources`))</rows>
+					</table>
+				</pane>
+				<pane
+					size="65"
+					unit="%"
+				>
+					<split-panel
+						orientation="horizontal"
+						resizable="true"
+					>
+						<panes>
+							<pane
+								size="40"
+								unit="%"
+							>
+								<form
+									input="source"
+									with-inset="true"
+								>
+									<field attribute="identifier"/>
+									<field attribute="kind"/>
+									<field attribute="url"/>
+									<field attribute="interval"/>
+								</form>
+							</pane>
+							<pane
+								size="60"
+								unit="%"
+							>
+								<panel>
+									<title>
+										<en>Bindings</en>
+										<de>Zuordnungen</de>
+									</title>
+									<commands>
+												<generic-command
+													clique="new"
+													image="css:bi bi-plus-lg"
+													inputs="source"
+													placement="TOOLBAR"
+												>
+													<label>
+														<en>New binding</en>
+														<de>Neue Zuordnung</de>
+													</label>
+													<access>
+														<operation name="Write"
+															object="$source"
+															type="tl.model:TLObject"
+														/>
+													</access>
+													<executability>
+														<null-input-disabled/>
+													</executability>
+													<execute-script function="ruleDraft($source, 'bindings', `ehome.runtime:ExternalBinding`)">
+														<with-result>
+															<open-dialog
+																bind-input-to="model"
+																dialog-view="projects/create-part.view.xml"
+															>
+																<bind
+																	channel="selection"
+																	to="binding"
+																/>
+															</open-dialog>
+														</with-result>
+													</execute-script>
+												</generic-command>
+												<generic-command
+													image="css:bi bi-trash"
+													inputs="binding"
+													placement="TOOLBAR"
+												>
+													<label>
+														<en>Delete</en>
+														<de>Löschen</de>
+													</label>
+													<executability>
+														<null-input-disabled/>
+													</executability>
+													<confirm expr="deleteConfirmation($binding)"/>
+													<delete-object/>
+													<write-channel name="binding" clear="true"/>
+												</generic-command>
+												<generic-command
+													clique="edit"
+													image="css:bi bi-arrow-up"
+													inputs="binding"
+													placement="TOOLBAR"
+												>
+													<label>
+														<en>Move up</en>
+														<de>Nach oben</de>
+													</label>
+													<access>
+														<operation name="Write"
+															object="$binding"
+															type="ehome.runtime:ExternalBinding"
+														/>
+													</access>
+													<executability>
+														<null-input-disabled/>
+														<disabled-if expr="ruleMoveVeto($binding, -1)"/>
+													</executability>
+													<with-transaction>
+														<execute-script function="ruleMove($binding, -1)"/>
+													</with-transaction>
+												</generic-command>
+												<generic-command
+													clique="edit"
+													image="css:bi bi-arrow-down"
+													inputs="binding"
+													placement="TOOLBAR"
+												>
+													<label>
+														<en>Move down</en>
+														<de>Nach unten</de>
+													</label>
+													<access>
+														<operation name="Write"
+															object="$binding"
+															type="ehome.runtime:ExternalBinding"
+														/>
+													</access>
+													<executability>
+														<null-input-disabled/>
+														<disabled-if expr="ruleMoveVeto($binding, 1)"/>
+													</executability>
+													<with-transaction>
+														<execute-script function="ruleMove($binding, 1)"/>
+													</with-transaction>
+												</generic-command>
+									</commands>
+									<split-panel
+										orientation="vertical"
+										resizable="true"
+									>
+										<panes>
+											<pane
+												size="45"
+												unit="%"
+											>
+												<table
+													observed-types="ehome.runtime:ExternalSource,ehome.runtime:ExternalBinding,ehome.runtime:ApplicationDatapoint"
+													selection="binding"
+													types="ehome.runtime:ExternalBinding"
+												>
+													<inputs>
+														<input channel="source"/>
+													</inputs>
+													<columns>
+														<column attribute="datapoint"/>
+														<column attribute="variable"/>
+														<column attribute="path"/>
+														<column attribute="scale"/>
+														<column attribute="unit"/>
+													</columns>
+													<rows>if($source == null, [], $source.get(`ehome.runtime:ExternalSource#bindings`))</rows>
+												</table>
+											</pane>
+											<pane
+												size="55"
+												unit="%"
+											>
+												<form
+													input="binding"
+													with-inset="true"
+												>
+													<field attribute="datapoint"/>
+													<field attribute="variable"/>
+													<field attribute="path"/>
+													<field attribute="scale"/>
+													<field attribute="offset"/>
+													<field attribute="unit"/>
+												</form>
+											</pane>
+										</panes>
+									</split-panel>
+								</panel>
+							</pane>
+						</panes>
+					</split-panel>
+				</pane>
+			</panes>
+		</split-panel>
+	</panel>
+</view>

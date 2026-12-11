@@ -2714,6 +2714,186 @@ public class I18NConstants extends I18NConstantsBase {
 	 */
 	public static ResKey1 DECISION_VALUE_MISSING__OUTPUTS;
 
+	/**
+	 * @en The id "{0}" of an external source has 1 to 15 characters of A-Z a-z 0-9 . _ -.
+	 */
+	public static ResKey1 EXTERNAL_ID_INVALID__ID;
+
+	/**
+	 * @en Another external source has the id "{0}".
+	 */
+	public static ResKey1 EXTERNAL_ID_DUPLICATE__ID;
+
+	/**
+	 * @en A source of its own URL needs the URL.
+	 */
+	public static ResKey EXTERNAL_URL_MISSING;
+
+	/**
+	 * @en The URL starts with http:// or https://.
+	 */
+	public static ResKey EXTERNAL_URL_SCHEME;
+
+	/**
+	 * @en The URL has no host.
+	 */
+	public static ResKey EXTERNAL_URL_HOST;
+
+	/**
+	 * @en The URL contains a space, a quote, a backslash, a control character or a character outside ASCII; percent-encode it.
+	 */
+	public static ResKey EXTERNAL_URL_CHARACTER;
+
+	/**
+	 * @en The URL contains a brace that is not one of the placeholders {0}.
+	 */
+	public static ResKey1 EXTERNAL_URL_PLACEHOLDER__PLACEHOLDERS;
+
+	/**
+	 * @en The URL is longer than {0} bytes with the location filled in.
+	 */
+	public static ResKey1 EXTERNAL_URL_LENGTH__MAX;
+
+	/**
+	 * @en An external source has either a URL or a preset.
+	 */
+	public static ResKey EXTERNAL_URL_OR_PRESET;
+
+	/**
+	 * @en The controller knows no preset "{0}" (it knows {1}).
+	 */
+	public static ResKey2 EXTERNAL_PRESET_UNKNOWN__PRESET_KNOWN;
+
+	/**
+	 * @en The interval is {0} to {1} seconds.
+	 */
+	public static ResKey2 EXTERNAL_INTERVAL__MIN_MAX;
+
+	/**
+	 * @en The source feeds no datapoint: it needs a binding.
+	 */
+	public static ResKey EXTERNAL_NO_BINDINGS;
+
+	/**
+	 * @en The project has {0} external sources; the controller takes at most {1}.
+	 */
+	public static ResKey2 EXTERNAL_TOO_MANY_SOURCES__COUNT_MAX;
+
+	/**
+	 * @en The external sources have {0} bindings together; the controller takes at most {1}.
+	 */
+	public static ResKey2 EXTERNAL_TOO_MANY_BINDINGS__COUNT_MAX;
+
+	/**
+	 * @en A binding of a URL needs the JSON path of its value.
+	 */
+	public static ResKey EXTERNAL_PATH_MISSING;
+
+	/**
+	 * @en The JSON path is longer than 63 bytes.
+	 */
+	public static ResKey EXTERNAL_PATH_LENGTH;
+
+	/**
+	 * @en An index of the JSON path is [0] to [99999].
+	 */
+	public static ResKey EXTERNAL_PATH_INDEX;
+
+	/**
+	 * @en A member name of the JSON path is empty or contains a space, a quote, a backslash, "]" or a control character.
+	 */
+	public static ResKey EXTERNAL_PATH_NAME;
+
+	/**
+	 * @en After an index of the JSON path comes ".", "[" or its end.
+	 */
+	public static ResKey EXTERNAL_PATH_AFTER_INDEX;
+
+	/**
+	 * @en A binding of a preset takes a weather variable, not a JSON path.
+	 */
+	public static ResKey EXTERNAL_PATH_OF_PRESET;
+
+	/**
+	 * @en A binding of the weather forecast needs its weather variable.
+	 */
+	public static ResKey EXTERNAL_VARIABLE_MISSING;
+
+	/**
+	 * @en A binding of a URL takes a JSON path, not a weather variable.
+	 */
+	public static ResKey EXTERNAL_VARIABLE_OF_URL;
+
+	/**
+	 * @en The preset {0} has no variable "{1}".
+	 */
+	public static ResKey2 EXTERNAL_VARIABLE_UNKNOWN__PRESET_VARIABLE;
+
+	/**
+	 * @en The scale is a finite number other than 0.
+	 */
+	public static ResKey EXTERNAL_SCALE_ZERO;
+
+	/**
+	 * @en The offset is a finite number.
+	 */
+	public static ResKey EXTERNAL_OFFSET_FINITE;
+
+	/**
+	 * @en The binding needs the datapoint it feeds.
+	 */
+	public static ResKey EXTERNAL_DATAPOINT_MISSING;
+
+	/**
+	 * @en The image has no datapoint {0}.
+	 */
+	public static ResKey1 EXTERNAL_DATAPOINT_UNKNOWN__DATAPOINT;
+
+	/**
+	 * @en {0} is of type {1}; this value feeds {2}.
+	 */
+	public static ResKey3 EXTERNAL_DATAPOINT_TYPE__DATAPOINT_TYPE_TYPES;
+
+	/**
+	 * @en Another binding feeds {0} already.
+	 */
+	public static ResKey1 EXTERNAL_DATAPOINT_TWICE__DATAPOINT;
+
+	/**
+	 * @en {0} is writable; the controller refuses an external value the user may change.
+	 */
+	public static ResKey1 EXTERNAL_DATAPOINT_WRITABLE__DATAPOINT;
+
+	/**
+	 * @en {0} is the datapoint of a Zigbee function.
+	 */
+	public static ResKey1 EXTERNAL_DATAPOINT_ZIGBEE__DATAPOINT;
+
+	/**
+	 * @en {0} is the output of a schedule entry.
+	 */
+	public static ResKey1 EXTERNAL_DATAPOINT_SCHEDULE__DATAPOINT;
+
+	/**
+	 * @en {0} is owned by {1}.
+	 */
+	public static ResKey2 EXTERNAL_DATAPOINT_OWNED__DATAPOINT_OWNER;
+
+	/**
+	 * @en External source {0}: {1}
+	 */
+	public static ResKey2 BINDING_EXTERNAL__SOURCE_VALUE;
+
+	/**
+	 * @en The external source {0} exists already in the project and is kept as it is.
+	 */
+	public static ResKey1 IMPORT_EXTERNAL_SOURCE_KEPT__ID;
+
+	/**
+	 * @en A binding of the external source {0} is left out: the project has no application datapoint {1}, or the preset has no such variable.
+	 */
+	public static ResKey2 IMPORT_EXTERNAL_BINDING_LEFT_OUT__SOURCE_DATAPOINT;
+
 	static {
 		initConstants(I18NConstants.class);
 	}

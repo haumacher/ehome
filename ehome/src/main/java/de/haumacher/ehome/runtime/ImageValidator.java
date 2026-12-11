@@ -47,9 +47,9 @@ import de.haumacher.ehome.zigbee.ZigbeeReporting;
  * The members <code>schedules</code> and <code>rules</code> are checked by the loaders of the
  * reference interpreter ({@link Schedule#load(Object, Schedule.Datapoints)},
  * {@link RuleLoader}), the rules only when everything else is valid (as the controller does: their
- * references are checked against the datapoints and schedules). Not checked: the contents of
- * <code>external</code>; an image holding them gets a {@link ImageReport#note(String) note} saying
- * so.
+ * references are checked against the datapoints and schedules). The member <code>external</code> is
+ * checked as homecontrol <code>spec/external-values.md</code> says (haumacher/ehome #252,
+ * {@link ExternalSources}), after the schedule entries, whose outputs no source may feed.
  * </p>
  */
 public final class ImageValidator {
@@ -218,6 +218,9 @@ public final class ImageValidator {
 	 */
 	private final Set<Integer> _application = new HashSet<>();
 
+	/** The indexes of the datapoints that transmit a command. */
+	private final Set<Integer> _transmit = new HashSet<>();
+
 	/** The valid Zigbee bindings, in the order of their datapoints. */
 	private final List<ZigbeeDraft> _zigbee = new ArrayList<>();
 
@@ -297,14 +300,12 @@ public final class ImageValidator {
 			ui(image.get("ui"));
 			leave();
 		}
+		Set<String> schedules = schedules(image);
 		if (image.containsKey("external")) {
 			enter("external");
-			if (object(image.get("external"), "'external'")) {
-				_report.note("The external values (external) are not checked by E-Home.");
-			}
+			external(image.get("external"));
 			leave();
 		}
-		Set<String> schedules = schedules(image);
 		rules(image, schedules);
 		blocks(image);
 	}
@@ -566,6 +567,264 @@ public final class ImageValidator {
 			}
 		}
 		return false;
+	}
+
+	// ---- external ----------------------------------------------------------------------------
+
+	/**
+	 * The member <code>external</code> (homecontrol <code>spec/external-values.md</code>): at most 8
+	 * sources and 32 bindings, each source with a unique id, a URL or a preset, an interval of
+	 * 300..86400 s and at least one binding; each binding with a datapoint of the image of a type the
+	 * value feeds, owned by no technology, not the output of a schedule entry, not writable without
+	 * transmit, bound once, and with the path of a URL or the variable of the preset, a scale other
+	 * than 0, a unit of at most 15 bytes. Unknown members are refused.
+	 */
+	private void external(Object value) {
+		if (!object(value, "the external member")) {
+			return;
+		}
+		Map<?, ?> external = (Map<?, ?>) value;
+		unknownMembers(external, Set.of("sources"));
+		if (!external.containsKey("sources")) {
+			missing("sources");
+			return;
+		}
+		enter(".sources");
+		try {
+			if (!array(external.get("sources"), "\"sources\"")) {
+				return;
+			}
+			List<?> sources = (List<?>) external.get("sources");
+			if (sources.size() > ExternalSources.MAX_SOURCES) {
+				refuse("limitExceeded: " + sources.size() + " external sources, at most " + ExternalSources.MAX_SOURCES,
+					I18NConstants.EXTERNAL_TOO_MANY_SOURCES__COUNT_MAX.fill(Integer.valueOf(sources.size()),
+						Integer.valueOf(ExternalSources.MAX_SOURCES)));
+			}
+			Set<String> ids = new HashSet<>();
+			Set<String> bound = new HashSet<>();
+			int bindings = 0;
+			for (int i = 0; i < sources.size(); i++) {
+				enter("[" + i + "]");
+				bindings += externalSource(sources.get(i), ids, bound);
+				leave();
+			}
+			if (bindings > ExternalSources.MAX_BINDINGS) {
+				refuse("limitExceeded: " + bindings + " external bindings, at most " + ExternalSources.MAX_BINDINGS,
+					I18NConstants.EXTERNAL_TOO_MANY_BINDINGS__COUNT_MAX.fill(Integer.valueOf(bindings),
+						Integer.valueOf(ExternalSources.MAX_BINDINGS)));
+			}
+		} finally {
+			leave();
+		}
+	}
+
+	/**
+	 * Checks a source of <code>external.sources</code>.
+	 *
+	 * @return The number of its bindings.
+	 */
+	private int externalSource(Object value, Set<String> ids, Set<String> bound) {
+		if (!object(value, "a source")) {
+			return 0;
+		}
+		Map<?, ?> source = (Map<?, ?>) value;
+		unknownMembers(source, Set.of("id", "url", "preset", "interval", "bindings"));
+		enter(".id");
+		if (!source.containsKey("id")) {
+			missing("id");
+		} else if (source.get("id") instanceof String id) {
+			check(ExternalSources.idProblem(id));
+			if (ExternalSources.idProblem(id) == null && !ids.add(id)) {
+				refuse("source '" + id + "' is defined twice", I18NConstants.EXTERNAL_ID_DUPLICATE__ID.fill(id));
+			}
+		} else {
+			string(source.get("id"), 1, ExternalSources.MAX_ID, "\"id\"");
+		}
+		leave();
+		boolean hasUrl = source.containsKey("url");
+		boolean preset = source.containsKey("preset");
+		if (hasUrl == preset) {
+			enter(".url");
+			refuse("malformed: a source has a url or a preset, not both", I18NConstants.EXTERNAL_URL_OR_PRESET);
+			leave();
+		} else if (hasUrl) {
+			enter(".url");
+			if (source.get("url") instanceof String url) {
+				check(ExternalSources.urlProblem(url));
+			} else {
+				string(source.get("url"), 1, ExternalSources.MAX_URL, "\"url\"");
+			}
+			leave();
+		} else {
+			enter(".preset");
+			if (!ExternalSources.PRESET_OPEN_METEO.equals(source.get("preset"))) {
+				String name = String.valueOf(source.get("preset"));
+				refuse("unsupported: unknown preset '" + name + "'", I18NConstants.EXTERNAL_PRESET_UNKNOWN__PRESET_KNOWN
+					.fill(name, ExternalSources.PRESET_OPEN_METEO));
+				preset = false;
+			}
+			leave();
+		}
+		if (source.containsKey("interval")) {
+			enter(".interval");
+			if (source.get("interval") instanceof Number number && Math.floor(number.doubleValue()) == number.doubleValue()) {
+				check(ExternalSources.intervalProblem(number.longValue()));
+			} else {
+				refuse("\"interval\" must be a whole number of seconds", I18NConstants.IMAGE_NOT_AN_INTEGER__PATH.fill(subject()));
+			}
+			leave();
+		}
+		enter(".bindings");
+		try {
+			if (!source.containsKey("bindings")) {
+				refuse("\"bindings\" must be an array", I18NConstants.EXTERNAL_NO_BINDINGS);
+				return 0;
+			}
+			if (!array(source.get("bindings"), "\"bindings\"")) {
+				return 0;
+			}
+			List<?> bindings = (List<?>) source.get("bindings");
+			if (bindings.isEmpty()) {
+				refuse("malformed: a source without bindings", I18NConstants.EXTERNAL_NO_BINDINGS);
+			}
+			for (int b = 0; b < bindings.size(); b++) {
+				enter("[" + b + "]");
+				externalBinding(bindings.get(b), hasUrl ? Boolean.FALSE : preset ? Boolean.TRUE : null, bound);
+				leave();
+			}
+			return bindings.size();
+		} finally {
+			leave();
+		}
+	}
+
+	/**
+	 * Checks a binding of an external source.
+	 *
+	 * @param preset
+	 *        Whether the source is the preset (a variable), or a URL (a path); <code>null</code> for a
+	 *        source refused as neither.
+	 */
+	private void externalBinding(Object value, Boolean preset, Set<String> bound) {
+		if (!object(value, "a binding")) {
+			return;
+		}
+		Map<?, ?> binding = (Map<?, ?>) value;
+		unknownMembers(binding, Set.of("datapoint", "path", "variable", "scale", "offset", "unit"));
+		ExternalSources.Variable variable = null;
+		if (Boolean.TRUE.equals(preset)) {
+			if (binding.containsKey("path")) {
+				enter(".path");
+				refuse("a preset source takes \"variable\", not \"path\"", I18NConstants.EXTERNAL_PATH_OF_PRESET);
+				leave();
+			}
+			enter(".variable");
+			if (!(binding.get("variable") instanceof String name) || name.isEmpty()) {
+				refuse("\"variable\" is missing", I18NConstants.EXTERNAL_VARIABLE_MISSING);
+			} else {
+				variable = ExternalSources.variable(name);
+				if (variable == null) {
+					refuse("unsupported: " + ExternalSources.PRESET_OPEN_METEO + " has no variable '" + name + "'",
+						I18NConstants.EXTERNAL_VARIABLE_UNKNOWN__PRESET_VARIABLE.fill(ExternalSources.PRESET_OPEN_METEO, name));
+				}
+			}
+			leave();
+		} else if (Boolean.FALSE.equals(preset)) {
+			if (binding.containsKey("variable")) {
+				enter(".variable");
+				refuse("a URL source takes \"path\", not \"variable\"", I18NConstants.EXTERNAL_VARIABLE_OF_URL);
+				leave();
+			}
+			enter(".path");
+			check(ExternalSources.pathProblem(binding.get("path") instanceof String path ? path : null));
+			leave();
+		}
+		if (binding.containsKey("scale")) {
+			enter(".scale");
+			if (!(binding.get("scale") instanceof Number scale) || scale.doubleValue() == 0
+				|| !Double.isFinite(scale.doubleValue())) {
+				refuse("scale must be a finite number other than 0", I18NConstants.EXTERNAL_SCALE_ZERO);
+			}
+			leave();
+		}
+		if (binding.containsKey("offset")) {
+			enter(".offset");
+			if (!(binding.get("offset") instanceof Number offset) || !Double.isFinite(offset.doubleValue())) {
+				refuse("offset must be a finite number", I18NConstants.EXTERNAL_OFFSET_FINITE);
+			}
+			leave();
+		}
+		if (binding.containsKey("unit")) {
+			enter(".unit");
+			if (binding.get("unit") instanceof String unit && !unit.isEmpty()) {
+				check(ExternalSources.unitProblem(unit));
+			} else {
+				refuse("\"unit\" must be a string of at most 15 bytes", I18NConstants.INVALID_UNIT);
+			}
+			leave();
+		}
+		enter(".datapoint");
+		try {
+			if (!(binding.get("datapoint") instanceof String name) || name.isEmpty()) {
+				refuse("\"datapoint\" is missing", I18NConstants.EXTERNAL_DATAPOINT_MISSING);
+				return;
+			}
+			int index = datapointIndex(name);
+			if (index < 0) {
+				refuse("no datapoint '" + name + "' in the model",
+					I18NConstants.EXTERNAL_DATAPOINT_UNKNOWN__DATAPOINT.fill(DatapointId.of(name)));
+				return;
+			}
+			String type = _types.get(index);
+			List<String> types = ExternalSources.types(variable);
+			if (type != null && !types.contains(type)) {
+				refuse("datapoint '" + name + "' is of type " + type + "; this value feeds " + String.join(", ", types),
+					I18NConstants.EXTERNAL_DATAPOINT_TYPE__DATAPOINT_TYPE_TYPES.fill(DatapointId.of(name), type,
+						String.join(", ", types)));
+				return;
+			}
+			String owner = _owners.get(index);
+			if (owner == null && _scheduleOutputs.contains(name)) {
+				owner = "the scheduler";
+			}
+			if (owner != null) {
+				refuse("datapoint '" + name + "' is owned by " + owner,
+					"the scheduler".equals(owner) ? I18NConstants.EXTERNAL_DATAPOINT_SCHEDULE__DATAPOINT.fill(DatapointId.of(name))
+						: I18NConstants.EXTERNAL_DATAPOINT_OWNED__DATAPOINT_OWNER.fill(DatapointId.of(name), owner));
+				return;
+			}
+			if (Boolean.TRUE.equals(_writable.get(index)) && !_transmit.contains(Integer.valueOf(index))) {
+				refuse("datapoint '" + name + "' is writable without transmit: commands would change it without asking "
+					+ "the source (clear the writable flag)",
+					I18NConstants.EXTERNAL_DATAPOINT_WRITABLE__DATAPOINT.fill(DatapointId.of(name)));
+				return;
+			}
+			if (!bound.add(name)) {
+				refuse("datapoint '" + name + "' is bound twice",
+					I18NConstants.EXTERNAL_DATAPOINT_TWICE__DATAPOINT.fill(DatapointId.of(name)));
+			}
+		} finally {
+			leave();
+		}
+	}
+
+	/** Refuses the value at the current path for the given problem, if any. */
+	private void check(ExternalSources.Problem problem) {
+		if (problem != null) {
+			refuse(problem.reason(), problem.message());
+		}
+	}
+
+	/** Refuses the members of the object not among the known ones, each at its path. */
+	private void unknownMembers(Map<?, ?> object, Set<String> known) {
+		for (Object member : object.keySet()) {
+			String name = String.valueOf(member);
+			if (!known.contains(name)) {
+				enter("." + name);
+				refuse("malformed: unknown member '" + name + "'", I18NConstants.IMAGE_UNKNOWN_MEMBER__NAME.fill(name));
+				leave();
+			}
+		}
 	}
 
 	// ---- image -------------------------------------------------------------------------------
@@ -1021,6 +1280,9 @@ public final class ImageValidator {
 		boolean readable = flag(dp, "readable");
 		boolean writable = flag(dp, "writable");
 		boolean transmit = flag(dp, "transmit");
+		if (transmit) {
+			_transmit.add(Integer.valueOf(index));
+		}
 		flag(dp, "readOnStart");
 		boolean persist = flag(dp, "persist");
 		_writable.set(index, Boolean.valueOf(writable));

@@ -304,6 +304,35 @@ public final class Simulation implements AutoCloseable {
 		return false;
 	};
 
+	/** The owner of the datapoints of the external sources. */
+	private static final String EXTERNAL_OWNER = "the external values";
+
+	/**
+	 * The controller's external values (homecontrol doc/external.md): a command to their datapoints is
+	 * refused, a rule's read asks for a new fetch, which the simulation has not got (the value stays).
+	 */
+	private final DatapointModel.Technology _externalValues = new DatapointModel.Technology() {
+		@Override
+		public boolean command(Datapoint datapoint, Val value) {
+			problem(_names.datapoint(datapoint.name()), "the command for '" + _names.datapoint(datapoint.name())
+				+ "' is refused: an external value is read only");
+			return false;
+		}
+
+		@Override
+		public boolean read(Datapoint datapoint) {
+			return true;
+		}
+	};
+
+	/**
+	 * Whether an external source of the image feeds the datapoint: its value is an input of the
+	 * simulation ({@link #report(String, Val)}).
+	 */
+	public boolean isExternal(String datapoint) {
+		return _external.contains(datapoint);
+	}
+
 	/**
 	 * Creates a simulation of the given image; nothing runs before {@link #start()}.
 	 *
@@ -401,6 +430,21 @@ public final class Simulation implements AutoCloseable {
 			}
 		}
 
+		// The datapoints of the external sources (homecontrol spec/external-values.md, haumacher/ehome
+		// #252): owned by the controller's external values, which refuse commands. Nothing is fetched:
+		// their values are inputs of the simulation (report(String, Val)).
+		if (image.get("external") instanceof Map<?, ?> external && external.get("sources") instanceof List<?> sources) {
+			for (Object source : sources) {
+				if (source instanceof Map<?, ?> map && map.get("bindings") instanceof List<?> bindings) {
+					for (Object binding : bindings) {
+						if (binding instanceof Map<?, ?> b && b.get("datapoint") instanceof String datapoint) {
+							_external.add(datapoint);
+						}
+					}
+				}
+			}
+		}
+
 		List<KnxBinding.Mapping> mappings = new ArrayList<>();
 		for (Object item : datapoints) {
 			Map<?, ?> dp = (Map<?, ?>) item;
@@ -427,6 +471,9 @@ public final class Simulation implements AutoCloseable {
 				}
 			} else if (outputs.contains(id)) {
 				_model.add(id, type, writable, true, _scheduler);
+			} else if (_external.contains(id)) {
+				_owners.put(id, EXTERNAL_OWNER);
+				_model.add(id, type, writable, true, _externalValues);
 			} else {
 				// A value of the application: rules write it also when it is not writable (schema 1.6).
 				_model.add(id, type, writable, true, null);
@@ -477,17 +524,6 @@ public final class Simulation implements AutoCloseable {
 		}
 		_scheduler.deferTimeReports(true);
 		_outputs.addAll(outputs);
-		if (image.get("external") instanceof Map<?, ?> external && external.get("sources") instanceof List<?> sources) {
-			for (Object source : sources) {
-				if (source instanceof Map<?, ?> map && map.get("bindings") instanceof List<?> bindings) {
-					for (Object binding : bindings) {
-						if (binding instanceof Map<?, ?> b && b.get("datapoint") instanceof String datapoint) {
-							_external.add(datapoint);
-						}
-					}
-				}
-			}
-		}
 
 		_engine = new Engine(_model, () -> _now, store, new Engine.TimeSource() {
 			@Override
@@ -648,7 +684,7 @@ public final class Simulation implements AutoCloseable {
 			public boolean technologyReads(String datapoint) {
 				String owner = _owners.get(datapoint);
 				return owner != null && (owner.startsWith("the KNX adapter") || owner.equals("the Zigbee adapter"))
-					|| owner == null && _external.contains(datapoint);
+					|| _external.contains(datapoint);
 			}
 		});
 		if (refusal != null) {
