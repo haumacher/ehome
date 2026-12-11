@@ -43,16 +43,22 @@ import de.haumacher.ehome.rules.RuleText.SyntaxError;
  */
 public final class ExpressionRenames {
 
-	/** The expression attribute of the types of the parts of a rule that hold one. */
-	private static final Map<String, String> EXPRESSIONS = Map.of(
-		"RuleTimer", "duration",
-		"StartTimerAction", "duration",
-		"RestartTimerAction", "duration",
-		"Reaction", "condition",
-		"MatchTrigger", "condition",
-		"SilenceTrigger", "after",
-		"WriteAction", "value",
-		"SetParameterAction", "value");
+	/**
+	 * The expression attributes of the types of the parts of a rule that hold one; of a decision table
+	 * (haumacher/ehome #249) the expression of an input, its value while unknown and the value of a
+	 * row for an output, as far as they are expressions (a choice's name does not parse and stays).
+	 */
+	private static final Map<String, List<String>> EXPRESSIONS = Map.of(
+		"RuleTimer", List.of("duration"),
+		"StartTimerAction", List.of("duration"),
+		"RestartTimerAction", List.of("duration"),
+		"Reaction", List.of("condition"),
+		"MatchTrigger", List.of("condition"),
+		"SilenceTrigger", List.of("after"),
+		"WriteAction", List.of("value"),
+		"SetParameterAction", List.of("value"),
+		"DecisionInput", List.of("expression", "unknownValue"),
+		"DecisionValue", List.of("value"));
 
 	/** The type of the parts of a rule holding a log message with expressions in placeholders. */
 	private static final String LOG_ACTION = "LogAction";
@@ -190,9 +196,13 @@ public final class ExpressionRenames {
 		String ruleId = rule == null ? null : id(rule);
 		String scope = ruleId == null ? "" : ruleId;
 		String type = part.tType().getName();
-		String attribute = EXPRESSIONS.get(type);
-		if (attribute != null) {
-			return update(part, attribute, rewriteExpression(scope, text(part, attribute))) > 0;
+		List<String> attributes = EXPRESSIONS.get(type);
+		if (attributes != null) {
+			int changed = 0;
+			for (String attribute : attributes) {
+				changed += update(part, attribute, rewriteExpression(scope, text(part, attribute)));
+			}
+			return changed > 0;
 		}
 		if (type.equals(LOG_ACTION)) {
 			return update(part, MESSAGE, rewriteMessage(scope, text(part, MESSAGE))) > 0;
@@ -231,9 +241,10 @@ public final class ExpressionRenames {
 
 	private boolean namesTree(String rule, TLObject obj) {
 		String type = obj.tType().getName();
-		String attribute = EXPRESSIONS.get(type);
-		if (attribute != null && rewriteExpression(rule, text(obj, attribute)) != null) {
-			return true;
+		for (String attribute : EXPRESSIONS.getOrDefault(type, List.of())) {
+			if (rewriteExpression(rule, text(obj, attribute)) != null) {
+				return true;
+			}
 		}
 		if (type.equals(LOG_ACTION) && rewriteMessage(rule, text(obj, MESSAGE)) != null) {
 			return true;
@@ -253,9 +264,11 @@ public final class ExpressionRenames {
 	private int applyTree(String rule, TLObject obj) {
 		int result = 0;
 		String type = obj.tType().getName();
-		String attribute = EXPRESSIONS.get(type);
-		if (attribute != null) {
-			result += update(obj, attribute, rewriteExpression(rule, text(obj, attribute)));
+		List<String> attributes = EXPRESSIONS.get(type);
+		if (attributes != null) {
+			for (String attribute : attributes) {
+				result += update(obj, attribute, rewriteExpression(rule, text(obj, attribute)));
+			}
 		} else if (type.equals(LOG_ACTION)) {
 			result += update(obj, MESSAGE, rewriteMessage(rule, text(obj, MESSAGE)));
 		}

@@ -87,6 +87,8 @@ public final class RuleNormalization {
 				case "WriteAction":
 				case "SetParameterAction":
 					return "value".equals(attribute) ? expression(text) : text;
+				case "DecisionInput":
+					return "expression".equals(attribute) ? expression(text) : text;
 				case "LogAction":
 					return "message".equals(attribute) ? RuleText.printMessage(RuleText.parseMessage(text)) : text;
 				default:

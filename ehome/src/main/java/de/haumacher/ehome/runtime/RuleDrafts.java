@@ -56,6 +56,8 @@ public final class RuleDrafts {
 		Map.entry("RuleState", List.of("identifier", "label")),
 		Map.entry("TimelinePlan", List.of("identifier", "label", "days")),
 		Map.entry("TimelinePoint", List.of("time", "sun", "offset", "state")),
+		Map.entry("DecisionInput", List.of("label", "expression", "unknownValue")),
+		Map.entry("DecisionOutput", List.of("datapoint", "label")),
 		Map.entry("DatapointTrigger", List.of("datapoint")),
 		Map.entry("SilenceTrigger", List.of("datapoint", "after")),
 		Map.entry("ScheduleTrigger", List.of("schedule")),

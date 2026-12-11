@@ -72,6 +72,10 @@ public class RuleConstraint extends AbstractConfiguredInstance<RuleConstraint.Co
 			// Reported as the error of the input (haumacher/ehome #116), not again as a warning.
 			return null;
 		}
+		if (DecisionTables.TYPES.contains(object.tType().getName())) {
+			// A part of a decision table (haumacher/ehome #249): its cells are no texts of the rule language.
+			return DecisionTables.fieldProblem(object, attribute.getName(), object.tValue(attribute), syntax);
+		}
 		ResKey problem = RuleExport.fieldProblem(object, attribute.getName(), object.tValue(attribute), syntax);
 		if (problem == null && !syntax && "output".equals(attribute.getName())) {
 			// Accepted by the loader, but commands to the output would be refused.

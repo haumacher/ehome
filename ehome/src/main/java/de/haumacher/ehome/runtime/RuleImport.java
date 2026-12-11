@@ -37,6 +37,12 @@ import de.haumacher.ehome.model.runtime.AstroSchedule;
 import de.haumacher.ehome.model.runtime.CancelTimerAction;
 import de.haumacher.ehome.model.runtime.DatapointTrigger;
 import de.haumacher.ehome.model.runtime.DatesSchedule;
+import de.haumacher.ehome.model.runtime.DecisionCondition;
+import de.haumacher.ehome.model.runtime.DecisionInput;
+import de.haumacher.ehome.model.runtime.DecisionOutput;
+import de.haumacher.ehome.model.runtime.DecisionRow;
+import de.haumacher.ehome.model.runtime.DecisionTable;
+import de.haumacher.ehome.model.runtime.DecisionValue;
 import de.haumacher.ehome.model.runtime.IntervalSchedule;
 import de.haumacher.ehome.model.runtime.LogAction;
 import de.haumacher.ehome.model.runtime.MatchTrigger;
@@ -554,6 +560,9 @@ public final class RuleImport {
 		if (json.get("timeline") instanceof Map<?, ?> timeline) {
 			rule.setTimeline(timeline(timeline, states));
 		}
+		if (json.get("decisionTable") instanceof Map<?, ?> table) {
+			rule.setDecisionTable(decisionTable(table, "rule " + json.get("id")));
+		}
 
 		List<Reaction> reactions = new ArrayList<>();
 		for (Object item : list(json.get("reactions"))) {
@@ -563,6 +572,83 @@ public final class RuleImport {
 		return rule;
 	}
 
+
+	/**
+	 * The decision table of a rule in the definitions of the assistant (haumacher/ehome #249,
+	 * {@link RuleExport#definitions()}): the inputs, the outputs (their datapoints by the ids of the
+	 * image) and the rows, whose conditions and values are given in the order of the inputs and
+	 * outputs, "" (or nothing) for an empty cell.
+	 */
+	private DecisionTable decisionTable(Map<?, ?> json, String what) {
+		DecisionTable table = create("DecisionTable");
+		List<DecisionInput> inputs = new ArrayList<>();
+		for (Object item : list(json.get("inputs"))) {
+			Map<?, ?> input = (Map<?, ?>) item;
+			DecisionInput result = create("DecisionInput");
+			if (input.get("label") != null) {
+				result.setLabel(label(input.get("label"), what + ", input " + input.get("expression")));
+			}
+			result.setExpression(cellText(input.get("expression")));
+			result.setUnknownValue(cellText(input.get("unknownValue")));
+			result.setDescription(cellText(input.get("description")));
+			inputs.add(result);
+		}
+		table.setInputs(inputs);
+		List<DecisionOutput> outputs = new ArrayList<>();
+		for (Object item : list(json.get("outputs"))) {
+			Map<?, ?> output = (Map<?, ?>) item;
+			DecisionOutput result = create("DecisionOutput");
+			if (output.get("label") != null) {
+				result.setLabel(label(output.get("label"), what + ", output " + output.get("datapoint")));
+			}
+			reference(result, "datapoint", output.get("datapoint"), t -> result.setDatapoint((ProjectDatapoint) t));
+			outputs.add(result);
+		}
+		table.setOutputs(outputs);
+		List<DecisionRow> rows = new ArrayList<>();
+		for (Object item : list(json.get("rows"))) {
+			Map<?, ?> row = (Map<?, ?>) item;
+			DecisionRow result = create("DecisionRow");
+			List<?> conditions = list(row.get("conditions"));
+			List<?> values = list(row.get("values"));
+			if (conditions.size() > inputs.size() || values.size() > outputs.size()) {
+				throw unreadable(what + ": row " + (rows.size() + 1) + " of the decision table has " + conditions.size()
+					+ " conditions and " + values.size() + " values for " + inputs.size() + " inputs and "
+					+ outputs.size() + " outputs");
+			}
+			Set<DecisionCondition> cells = new LinkedHashSet<>();
+			for (int i = 0; i < conditions.size(); i++) {
+				String text = cellText(conditions.get(i));
+				if (text != null) {
+					DecisionCondition cell = create("DecisionCondition");
+					cell.setInput(inputs.get(i));
+					cell.setText(text);
+					cells.add(cell);
+				}
+			}
+			result.setConditions(cells);
+			Set<DecisionValue> cellValues = new LinkedHashSet<>();
+			for (int o = 0; o < values.size(); o++) {
+				String text = cellText(values.get(o));
+				if (text != null) {
+					DecisionValue cell = create("DecisionValue");
+					cell.setOutput(outputs.get(o));
+					cell.setValue(text);
+					cellValues.add(cell);
+				}
+			}
+			result.setValues(cellValues);
+			result.setDescription(cellText(row.get("description")));
+			rows.add(result);
+		}
+		table.setRows(rows);
+		return table;
+	}
+
+	/** The text of a cell of a decision table, <code>null</code> for an empty one. */
+	private static String cellText(Object json) {
+		return json == null || json.toString().isBlank() ? null : json.toString().trim();
+	}
 
 	/**
 	 * The timeline of a rule with states (homecontrol <code>spec/rules.md</code> 2.8, haumacher/ehome

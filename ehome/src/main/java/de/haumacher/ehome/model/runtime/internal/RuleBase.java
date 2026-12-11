@@ -16,6 +16,15 @@ public interface RuleBase extends de.haumacher.ehome.model.logical.ProjectDatapo
 	String RULE_TYPE = "Rule";
 
 	/**
+	 * Part <code>decisionTable</code> of <code>Rule</code>
+	 * 
+	 * <p>
+	 * Declared as <code>ehome.runtime:DecisionTable</code> in configuration.
+	 * </p>
+	 */
+	String DECISION_TABLE_ATTR = "decisionTable";
+
+	/**
 	 * Part <code>description</code> of <code>Rule</code>
 	 * 
 	 * <p>
@@ -154,6 +163,20 @@ public interface RuleBase extends de.haumacher.ehome.model.logical.ProjectDatapo
 	 * Name of the table storing {@link #RULE_TYPE} objects.
 	 */
 	String TABLE_NAME = "GenericObject";
+
+	/**
+	 * Getter for part {@link #DECISION_TABLE_ATTR}.
+	 */
+	default de.haumacher.ehome.model.runtime.DecisionTable getDecisionTable() {
+		return (de.haumacher.ehome.model.runtime.DecisionTable) tValueByName(DECISION_TABLE_ATTR);
+	}
+
+	/**
+	 * Setter for part {@link #DECISION_TABLE_ATTR}.
+	 */
+	default void setDecisionTable(de.haumacher.ehome.model.runtime.DecisionTable newValue) {
+		tUpdateByName(DECISION_TABLE_ATTR, newValue);
+	}
 
 	/**
 	 * Getter for part {@link #DESCRIPTION_ATTR}.

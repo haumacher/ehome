@@ -65,10 +65,17 @@ public final class RuleExport {
 	}
 
 	/**
-	 * A text that does not parse: its path, the reason, and the field.
+	 * A text that does not parse (or a word of a decision table that is no choice): its path, the
+	 * reason, the field, and the message for the user (<code>null</code>: the syntax of the reason).
 	 */
-	public record Problem(String path, String reason, Source source) {
-		// A record.
+	public record Problem(String path, String reason, Source source, ResKey message) {
+
+		/**
+		 * A text that does not parse.
+		 */
+		public Problem(String path, String reason, Source source) {
+			this(path, reason, source, null);
+		}
 	}
 
 	private final Map<String, Source> _sources = new HashMap<>();
@@ -98,10 +105,27 @@ public final class RuleExport {
 	private TLObject _project;
 
 	/**
+	 * Whether the rules are exported as the definitions of the assistant: a decision table as such
+	 * (member <code>decisionTable</code>), not compiled into reactions.
+	 */
+	private boolean _definitions;
+
+	/**
 	 * Creates a {@link RuleExport} for the whole project.
 	 */
 	public RuleExport() {
 		// Full export.
+	}
+
+	/**
+	 * A {@link RuleExport} of the rules as definitions of the assistant (haumacher/ehome #128): as
+	 * the image, but a decision table (haumacher/ehome #249) as the member <code>decisionTable</code>
+	 * of its rule, its cells as text, instead of compiled into reactions and a timer.
+	 */
+	public static RuleExport definitions() {
+		RuleExport result = new RuleExport();
+		result._definitions = true;
+		return result;
 	}
 
 	/**
@@ -196,6 +220,18 @@ public final class RuleExport {
 				return "time";
 			case "RuleTimeline":
 				return "adjustable";
+			case "DecisionTable":
+				return "rows";
+			case "DecisionRow":
+				return "conditions";
+			case "DecisionInput":
+				return "expression";
+			case "DecisionOutput":
+				return "datapoint";
+			case "DecisionCondition":
+				return "text";
+			case "DecisionValue":
+				return "value";
 			default:
 				return "identifier";
 		}
@@ -249,7 +285,7 @@ public final class RuleExport {
 
 	// ---- reading -----------------------------------------------------------------------------
 
-	private Object get(TLObject obj, String attribute) {
+	Object get(TLObject obj, String attribute) {
 		if (obj == _target) {
 			if (attribute.equals(_attribute)) {
 				return _value;
@@ -261,7 +297,7 @@ public final class RuleExport {
 		return obj.tValueByName(attribute);
 	}
 
-	private List<TLObject> list(TLObject obj, String attribute) {
+	List<TLObject> list(TLObject obj, String attribute) {
 		List<TLObject> result = objects(get(obj, attribute));
 		if (_chain != null) {
 			for (TLObject draft : _chain) {
@@ -290,7 +326,7 @@ public final class RuleExport {
 		return result;
 	}
 
-	private String text(TLObject obj, String attribute) {
+	String text(TLObject obj, String attribute) {
 		return text(get(obj, attribute));
 	}
 
@@ -336,7 +372,7 @@ public final class RuleExport {
 		return com.top_logic.util.Resources.getInstance().getString(key, null);
 	}
 
-	private void source(String path, TLObject obj, String attribute) {
+	void source(String path, TLObject obj, String attribute) {
 		_sources.put(path, new Source(obj, attribute));
 	}
 
@@ -412,6 +448,26 @@ public final class RuleExport {
 			String itemPath = path + ".timers[" + timers.size() + "]";
 			timers.add(full(timer) ? timer(timer, itemPath) : timerStub(timer));
 		}
+		// The decision table (haumacher/ehome #249): compiled into a timer and reactions, in a check of
+		// a field of the table its field alone, in the definitions the table as such.
+		DecisionTables.Compiled table = null;
+		for (TLObject decisionTable : list(rule, "decisionTable")) {
+			if (_definitions) {
+				result.put("decisionTable", decisionTable(decisionTable));
+			} else if (_chain == null) {
+				Set<String> timerIds = new HashSet<>();
+				for (Object timer : timers) {
+					timerIds.add(String.valueOf(((Map<?, ?>) timer).get("id")));
+				}
+				table = new DecisionTables(this, _project).compile(rule, decisionTable, timerIds);
+			} else if (_chain.contains(decisionTable)) {
+				table = new DecisionTables(this, _project).probe(rule, decisionTable, _target);
+			}
+		}
+		if (table != null && table.timer() != null) {
+			source(path + ".timers[" + timers.size() + "]", list(rule, "decisionTable").get(0), "rows");
+			timers.add(table.timer());
+		}
 		if (!timers.isEmpty()) {
 			result.put("timers", timers);
 		}
@@ -441,10 +497,77 @@ public final class RuleExport {
 				reactions.add(reaction(reaction, path + ".reactions[" + reactions.size() + "]"));
 			}
 		}
-		if (reactions.isEmpty() && !all.isEmpty()) {
+		if (table != null) {
+			int offset = reactions.size();
+			for (DecisionTables.Mark mark : table.marks()) {
+				source(path + ".reactions[" + (offset + mark.reaction()) + "]" + mark.suffix(), mark.object(),
+					mark.attribute());
+			}
+			for (DecisionTables.Issue issue : table.issues()) {
+				String at = issue.reaction() < 0 || table.reactions().isEmpty() ? path
+					: path + ".reactions[" + (offset + issue.reaction()) + "]" + issue.suffix();
+				_problems.add(new Problem(at, issue.reason(), new Source(issue.object(), issue.attribute()), issue.message()));
+			}
+			reactions.addAll(table.reactions());
+		}
+		if (reactions.isEmpty() && (!all.isEmpty() || (_chain != null && !list(rule, "decisionTable").isEmpty()))) {
 			reactions.add(STUB_REACTION);
 		}
 		result.put("reactions", reactions);
+		return result;
+	}
+
+	/**
+	 * The member <code>decisionTable</code> of a rule in the definitions of the assistant: the
+	 * inputs (label, expression, value while unknown, description), the outputs (datapoint, label),
+	 * the rows with their conditions and values as texts in the order of the inputs and outputs (""
+	 * for an empty cell) and their descriptions.
+	 */
+	private Map<String, Object> decisionTable(TLObject table) {
+		Map<String, Object> result = new LinkedHashMap<>();
+		List<TLObject> inputs = list(table, "inputs");
+		List<TLObject> outputs = list(table, "outputs");
+		List<Object> inputJson = new ArrayList<>();
+		for (TLObject input : inputs) {
+			Map<String, Object> json = new LinkedHashMap<>();
+			Object label = label(input, "label", null);
+			if (!"".equals(label)) {
+				json.put("label", label);
+			}
+			json.put("expression", orEmpty(text(input, "expression")));
+			put(json, "unknownValue", text(input, "unknownValue"));
+			put(json, "description", text(input, "description"));
+			inputJson.add(json);
+		}
+		result.put("inputs", inputJson);
+		List<Object> outputJson = new ArrayList<>();
+		for (TLObject output : outputs) {
+			Map<String, Object> json = new LinkedHashMap<>();
+			json.put("datapoint", orEmpty(reference(output, "datapoint")));
+			Object label = label(output, "label", null);
+			if (!"".equals(label)) {
+				json.put("label", label);
+			}
+			outputJson.add(json);
+		}
+		result.put("outputs", outputJson);
+		List<Object> rows = new ArrayList<>();
+		for (TLObject row : list(table, "rows")) {
+			Map<String, Object> json = new LinkedHashMap<>();
+			List<Object> conditions = new ArrayList<>();
+			for (TLObject input : inputs) {
+				conditions.add(orEmpty(DecisionTables.cellText(row, input)));
+			}
+			json.put("conditions", conditions);
+			List<Object> values = new ArrayList<>();
+			for (TLObject output : outputs) {
+				values.add(orEmpty(DecisionTables.cellText(row, output)));
+			}
+			json.put("values", values);
+			put(json, "description", text(row, "description"));
+			rows.add(json);
+		}
+		result.put("rows", rows);
 		return result;
 	}
 
@@ -922,7 +1045,7 @@ public final class RuleExport {
 	 * The id the image names the target of the reference by (haumacher/ehome #90), <code>null</code>
 	 * for none.
 	 */
-	private String reference(TLObject obj, String attribute) {
+	String reference(TLObject obj, String attribute) {
 		return RuleReferences.id(_project, get(obj, attribute), attribute);
 	}
 

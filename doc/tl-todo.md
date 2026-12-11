@@ -404,6 +404,12 @@ the enumeration's. No workaround.
 
 **When fixed:** nothing to remove; check the plans' "Weekdays" and the schedule entries' days.
 
+## A value refused in an in-place table cell is lost without a reason (TL #30821)
+
+The grid of a rule's decision table (haumacher/ehome #249, `rules.view.xml`) is edited in place. When the model's constraint refuses a cell value, the engine shows "Speichern nicht möglich. Wertüberprüfung fehlgeschlagen." with an empty list, and the typed text is lost. Workaround: the syntax check of a decision cell (`DecisionCondition#text`, `DecisionValue#value`) is a warning, not an error. The cell keeps what was typed and shows its problem (tint and tooltip, `DecisionTables#fieldProblem`). The image refuses the table anyway.
+
+**When fixed:** the syntax of a cell may become an error again (`<rule-constraint syntax="true"/>` on both attributes, and the `isCell` branch in `DecisionTables#fieldProblem` goes).
+
 ## Upstream tickets to follow
 
 - TL #29797: see above (XML import into a transient candidate; `<versioned-master-data>`).

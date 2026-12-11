@@ -26,6 +26,10 @@
 					<module key="de.haumacher.ehome.runtime.PlanDays$Module"
 						value="true"
 					/>
+					<!-- A deleted input or output of a decision table takes its cells with it (haumacher/ehome #249). -->
+					<module key="de.haumacher.ehome.runtime.DecisionCellCleanup$Module"
+						value="true"
+					/>
 					<!-- Every group address has an identifier, given when it is created (haumacher/ehome #178). -->
 					<module key="de.haumacher.ehome.runtime.GroupAddressIdentifiers$Module"
 						value="true"
@@ -41,6 +45,9 @@
 		</config>
 		<config service-class="de.haumacher.ehome.runtime.PlanDays">
 			<instance class="de.haumacher.ehome.runtime.PlanDays"/>
+		</config>
+		<config service-class="de.haumacher.ehome.runtime.DecisionCellCleanup">
+			<instance class="de.haumacher.ehome.runtime.DecisionCellCleanup"/>
 		</config>
 		<config service-class="de.haumacher.ehome.runtime.GroupAddressIdentifiers">
 			<instance class="de.haumacher.ehome.runtime.GroupAddressIdentifiers"/>
@@ -183,6 +190,12 @@
 					<method name="ruleDraftTitle" class="de.haumacher.ehome.runtime.RuleFunctions$Builder"/>
 					<method name="ruleDraftOwner" class="de.haumacher.ehome.runtime.RuleFunctions$Builder"/>
 					<method name="ruleAdd" class="de.haumacher.ehome.runtime.RuleFunctions$Builder"/>
+					<!-- The cells of the grid of a decision table (haumacher/ehome #249, de.haumacher.ehome.runtime.DecisionTables). -->
+					<method name="decisionCell" class="de.haumacher.ehome.runtime.RuleFunctions$Builder"/>
+					<method name="decisionSetCell" class="de.haumacher.ehome.runtime.RuleFunctions$Builder"/>
+					<method name="decisionLabel" class="de.haumacher.ehome.runtime.RuleFunctions$Builder"/>
+					<method name="decisionCellProblem" class="de.haumacher.ehome.runtime.RuleFunctions$Builder"/>
+					<method name="decisionRowProblem" class="de.haumacher.ehome.runtime.RuleFunctions$Builder"/>
 					<!-- The open points of a project with their fixes (haumacher/ehome #216, #247, de.haumacher.ehome.runtime.OpenPointFunctions). -->
 					<method name="openPoints" class="de.haumacher.ehome.runtime.OpenPointFunctions$Builder"/>
 					<method name="openPointsOf" class="de.haumacher.ehome.runtime.OpenPointFunctions$Builder"/>

@@ -234,7 +234,8 @@ public class IdRenames extends ConfiguredManagedClass<IdRenames.Config<?>> imple
 	}
 
 	private static boolean namesQuoted(TLObject part) {
-		for (String attribute : new String[] { "condition", "value", "duration", "after", "message" }) {
+		for (String attribute : new String[] { "condition", "value", "duration", "after", "message", "expression",
+			"unknownValue" }) {
 			if (part.tType().getPart(attribute) != null && part.tValueByName(attribute) instanceof String text
 				&& text.contains("@\"")) {
 				return true;

@@ -444,6 +444,12 @@
 					<class name="ehome.runtime:ChartReference"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:ChartSeries"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:Control"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:DecisionCondition"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:DecisionInput"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:DecisionOutput"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:DecisionRow"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:DecisionTable"><access-parent><container/></access-parent></class>
+					<class name="ehome.runtime:DecisionValue"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:Deployment"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:DerivedPart"><access-parent><container/></access-parent></class>
 					<class name="ehome.runtime:DismissedProposal"><access-parent><container/></access-parent></class>

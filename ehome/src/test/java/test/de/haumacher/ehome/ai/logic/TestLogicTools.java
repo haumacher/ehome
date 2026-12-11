@@ -177,6 +177,39 @@ public class TestLogicTools extends BasicTestCase {
 	}
 
 	/**
+	 * A rule with a decision table (haumacher/ehome #249) as a definition: a word that is no choice
+	 * and a cell the controller would refuse are refused; saved, the rule is explained with its rows
+	 * and its definition carries the table, which the simulation runs.
+	 */
+	public void testDecisionTable() throws Exception {
+		TLObject project = _fixture.project();
+		String table = """
+			{"rules": [{"id": "frosttable", "name": "Frost table", "reactions": [],
+			"decisionTable": {"inputs": [{"label": "Outside", "expression": "@\\"1/0/0\\"", "description": "temperature"}],
+			"outputs": [{"datapoint": "1/0/1"}],
+			"rows": [{"conditions": ["< 3"], "values": ["true"], "description": "frost"}, {"conditions": [""], "values": ["false"]}]}}]}
+			""";
+		ToolResult typeError = turn(_fixture.installer(), c -> _rules.checkAutomation(c, project,
+			definitions(table.replace("\"< 3\"", "\"true\""))));
+		assertTrue(typeError.text(), typeError.failed());
+		assertTrue(typeError.text(), typeError.text().contains("text"));
+
+		ToolResult saved = turn(_fixture.installer(), c -> _rules.saveAutomation(c, project, definitions(table), null));
+		assertFalse(saved.text(), saved.failed());
+		TLObject rule = RuleExport.orderedRules(project).get(0);
+		ToolResult explained = read(_fixture.installer(), () -> _rules.explainRule(rule));
+		assertTrue(explained.text(), explained.text().contains("Outside [Außentemperatur (1/0/0)]: < 3 -> Frostschutz Heizung (1/0/1) := true (frost)"));
+		assertTrue(explained.text(), explained.text().contains("\"decisionTable\""));
+		assertTrue(explained.text(), explained.text().contains("\"conditions\": [\"< 3\"]"));
+		ToolResult listed = read(_fixture.installer(), () -> _rules.automation(project, null));
+		assertTrue(listed.text(), listed.text().contains("decision table: otherwise -> Frostschutz Heizung (1/0/1) := false"));
+
+		ToolResult tried = read(_fixture.installer(), () -> new SimulationTools().simulate(null, project, "2026-11-10T06:00",
+			List.of(Map.of("set", "1/0/0", "value", "1.5"), Map.of("wait", "10s")), null));
+		assertTrue(tried.text(), tried.text().contains("command frosttable: write Frostschutz Heizung (1/0/1) = true"));
+	}
+
+	/**
 	 * A name the assistant passes has no language of its own: it is stored in the language of the
 	 * acting user only, not in every language (haumacher/ehome #205) - the name of a function, a
 	 * virtual device, a page and of a rule saved as a definition.

@@ -180,7 +180,34 @@ public class RuleFunctions extends GenericMethod {
 		 * <code>ruleAdd(draft)</code>: stores the draft of a create dialog at its place, with the values
 		 * the dialog shows ({@link RuleDrafts#add(TLObject)}); must run in a transaction.
 		 */
-		ruleAdd(1, false);
+		ruleAdd(1, false),
+		/**
+		 * <code>decisionCell(row, column)</code>: the text of the cell of a row of a decision table in
+		 * the column of an input (its condition) or an output (its value), <code>null</code> for an
+		 * empty one (haumacher/ehome #249, {@link DecisionTables#cellText(TLObject, TLObject)}).
+		 */
+		decisionCell(2, true),
+		/**
+		 * <code>decisionSetCell(row, column, text)</code>: sets the text of the cell, creating it where
+		 * the row has none ({@link DecisionTables#setCellText(TLObject, TLObject, Object)}); must run in
+		 * a transaction.
+		 */
+		decisionSetCell(3, false),
+		/**
+		 * <code>decisionLabel(column)</code>: the heading of the column of an input or output of a
+		 * decision table ({@link DecisionTables#label(TLObject)}).
+		 */
+		decisionLabel(1, true),
+		/**
+		 * <code>decisionCellProblem(row, column)</code>: the problem of the cell, <code>null</code> for
+		 * none ({@link DecisionTables#cellProblem(TLObject, TLObject)}).
+		 */
+		decisionCellProblem(2, true),
+		/**
+		 * <code>decisionRowProblem(row)</code>: the problem of the row as a whole (it never matches, a
+		 * value is missing), <code>null</code> for none ({@link DecisionTables#rowProblem(TLObject)}).
+		 */
+		decisionRowProblem(1, true);
 
 		private final int _arity;
 
@@ -236,6 +263,9 @@ public class RuleFunctions extends GenericMethod {
 			if (_function == Function.ruleDraftField) {
 				return Boolean.FALSE;
 			}
+			if (_function == Function.decisionLabel) {
+				return "";
+			}
 			return _function == Function.ruleList || _function == Function.ruleDatapoints
 				|| _function == Function.ruleSuggestions || _function == Function.ruleOptions ? List.of() : null;
 		}
@@ -277,6 +307,19 @@ public class RuleFunctions extends GenericMethod {
 				return RuleDrafts.owner(obj);
 			case ruleAdd:
 				return RuleDrafts.add(obj);
+			case decisionCell:
+				return arguments[1] instanceof TLObject column ? DecisionTables.cellText(obj, column) : null;
+			case decisionSetCell:
+				if (arguments[1] instanceof TLObject column) {
+					DecisionTables.setCellText(obj, column, arguments[2]);
+				}
+				return obj;
+			case decisionLabel:
+				return DecisionTables.label(obj);
+			case decisionCellProblem:
+				return arguments[1] instanceof TLObject column ? DecisionTables.cellProblem(obj, column) : null;
+			case decisionRowProblem:
+				return DecisionTables.rowProblem(obj);
 			default:
 				return null;
 		}
@@ -1123,6 +1166,10 @@ public class RuleFunctions extends GenericMethod {
 				case "RuleTimer":
 				case "StartTimerAction":
 				case "RestartTimerAction":
+					return FULL;
+				case "DecisionInput":
+				case "DecisionValue":
+				case "DecisionCondition":
 					return FULL;
 				case "MatchTrigger":
 					return MATCH;

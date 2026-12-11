@@ -37,6 +37,10 @@ import com.top_logic.util.error.TopLogicException;
 import de.haumacher.ehome.ai.CommitMessages;
 import de.haumacher.ehome.ai.I18NConstants;
 import de.haumacher.ehome.model.project.Project;
+import de.haumacher.ehome.model.runtime.DecisionInput;
+import de.haumacher.ehome.model.runtime.DecisionOutput;
+import de.haumacher.ehome.model.runtime.DecisionRow;
+import de.haumacher.ehome.model.runtime.DecisionTable;
 import de.haumacher.ehome.model.runtime.LogAction;
 import de.haumacher.ehome.model.runtime.Reaction;
 import de.haumacher.ehome.model.runtime.Rule;
@@ -46,6 +50,7 @@ import de.haumacher.ehome.model.runtime.RuleTimer;
 import de.haumacher.ehome.model.runtime.ScheduleEntry;
 import de.haumacher.ehome.runtime.ApplicationDatapoints;
 import de.haumacher.ehome.runtime.DatapointNames;
+import de.haumacher.ehome.runtime.DecisionTables;
 import de.haumacher.ehome.runtime.ExpressionRenames;
 import de.haumacher.ehome.runtime.Pages;
 import de.haumacher.ehome.runtime.Referers;
@@ -83,7 +88,17 @@ public class RuleTools {
 		+ " \"unit\"?}], \"timers\"?: [{\"id\", \"duration\", \"description\"?}], \"states\"?: [{\"id\","
 		+ " \"description\"?, \"entry\"?, \"exit\"?}],"
 		+ " \"initialState\"?, \"reactions\": [{\"triggers\": [...], \"condition\"?, \"actions\": [...],"
-		+ " \"elseActions\"?, \"from\"?, \"to\"?}]}. Triggers: {\"kind\": \"datapoint\", \"datapoint\": id,"
+		+ " \"elseActions\"?, \"from\"?, \"to\"?}], \"decisionTable\"?: {\"inputs\": [{\"label\"?, \"expression\","
+		+ " \"unknownValue\"?, \"description\"?}], \"outputs\": [{\"datapoint\": id, \"label\"?}], \"rows\":"
+		+ " [{\"conditions\": [one text per input], \"values\": [one text per output], \"description\"?}]}}."
+		+ " A decision table computes its outputs from its inputs by the first matching row; E-Home compiles it into"
+		+ " reactions (start, every datapoint and parameter read, a 1min timer for time functions), so a rule may"
+		+ " have a table and no reactions. A condition cell: \"\" any, a value or the name of a choice (a state of"
+		+ " state(\"id\"), a choice of a parameter, a named value of the datapoint type), \"< 30\", \">= 70\","
+		+ " \"!= 3\", a range \"4..9\", alternatives \"1..3, 10..12\"; a bare word that is no choice is a string. A"
+		+ " row whose conditions are all empty is \"otherwise\"; without one an unmatched combination leaves the"
+		+ " outputs unchanged. A value cell: an expression or the name of a choice of the output; empty holds the"
+		+ " output. unknownValue: the value of an input while its expression has none (else the outputs hold). {\"kind\": \"datapoint\", \"datapoint\": id,"
 		+ " \"on\"?: change|update, \"origin\"?: any|report|command}, {\"kind\": \"match\", \"condition\"},"
 		+ " {\"kind\": \"schedule\", \"schedule\": id}, {\"kind\": \"timer\", \"timer\": id}, {\"kind\": \"start\"},"
 		+ " {\"kind\": \"parameter\", \"parameter\": id}, {\"kind\": \"silence\", \"datapoint\", \"after\"}."
@@ -298,6 +313,31 @@ public class RuleTools {
 			reactions.add(entry);
 		}
 		result.put("reactions", reactions);
+		if (typed.getDecisionTable() instanceof DecisionTable table) {
+			Map<String, Object> entry = new LinkedHashMap<>();
+			List<Object> inputs = new ArrayList<>();
+			for (DecisionInput input : table.getInputs()) {
+				Map<String, Object> item = new LinkedHashMap<>();
+				item.put("input", DecisionTables.label(input));
+				item.put("expression", names.expression(rule, input.getExpression()));
+				if (input.getUnknownValue() != null) {
+					item.put("whileUnknown", input.getUnknownValue());
+				}
+				if (input.getDescription() != null) {
+					item.put("description", input.getDescription());
+				}
+				inputs.add(item);
+			}
+			entry.put("inputs", inputs);
+			List<Object> outputs = new ArrayList<>();
+			for (DecisionOutput output : table.getOutputs()) {
+				outputs.add(output.getDatapoint() == null ? DecisionTables.label(output)
+					: names.reference(output.getDatapoint(), "datapoint"));
+			}
+			entry.put("outputs", outputs);
+			entry.put("rows", tableLines(table, names, rule));
+			result.put("decisionTable", entry);
+		}
 		Set<String> reads = new LinkedHashSet<>();
 		Set<String> writes = new LinkedHashSet<>();
 		collect(owner, rule, rule, names, reads, writes);
@@ -582,7 +622,49 @@ public class RuleTools {
 			}
 			result.add(line.toString());
 		}
+		if (((Rule) rule).getDecisionTable() instanceof DecisionTable table) {
+			for (String line : tableLines(table, null, rule)) {
+				result.add("decision table: " + line);
+			}
+		}
 		return result;
+	}
+
+	/**
+	 * The rows of a decision table, one line each: <code>Presence: false -> Blind := 100</code>,
+	 * <code>otherwise -> Blind := 0</code>; with names, the expressions of the inputs by their
+	 * datapoints' names.
+	 */
+	private static List<String> tableLines(DecisionTable table, DatapointNames names, TLObject rule) {
+		List<String> result = new ArrayList<>();
+		for (DecisionRow row : table.getRows()) {
+			List<String> conditions = new ArrayList<>();
+			for (DecisionInput input : table.getInputs()) {
+				String text = DecisionTables.cellText(row, input);
+				if (text != null && !text.isBlank()) {
+					conditions.add(column(input, names, rule) + ": " + text);
+				}
+			}
+			List<String> values = new ArrayList<>();
+			for (DecisionOutput output : table.getOutputs()) {
+				String text = DecisionTables.cellText(row, output);
+				values.add(DecisionTables.label(output) + " := " + (text == null || text.isBlank() ? "unchanged" : text));
+			}
+			StringBuilder line = new StringBuilder(conditions.isEmpty() ? "otherwise" : String.join(" and ", conditions));
+			line.append(" -> ").append(values.isEmpty() ? "-" : String.join("; ", values));
+			if (row.getDescription() != null) {
+				line.append(" (").append(row.getDescription()).append(")");
+			}
+			result.add(line.toString());
+		}
+		return result;
+	}
+
+	/** The heading of an input's column, with its expression where it has a label. */
+	private static String column(DecisionInput input, DatapointNames names, TLObject rule) {
+		String label = DecisionTables.label(input);
+		String expression = names == null ? input.getExpression() : names.expression(rule, input.getExpression());
+		return expression == null || label.equals(input.getExpression()) ? label : label + " [" + expression + "]";
 	}
 
 	private static List<String> summaries(Object parts) {
@@ -597,7 +679,7 @@ public class RuleTools {
 	 * The definition of a rule as saveAutomation takes it.
 	 */
 	static Map<String, Object> definition(TLObject project, TLObject rule) {
-		List<Object> rules = new RuleExport().rules(project);
+		List<Object> rules = RuleExport.definitions().rules(project);
 		List<TLObject> ordered = RuleExport.orderedRules(project);
 		int index = ordered.indexOf(rule);
 		if (rules == null || index < 0 || index >= rules.size()) {
@@ -615,7 +697,7 @@ public class RuleTools {
 		TLStructuredTypePart datapoint = obj.tType().getPart("datapoint");
 		if (datapoint != null && obj.tValue(datapoint) instanceof TLObject target) {
 			String name = names.reference(target, "datapoint");
-			if (type.equals("WriteAction")) {
+			if (type.equals("WriteAction") || type.equals("DecisionOutput")) {
 				writes.add(name);
 			} else {
 				reads.add(name);
@@ -625,7 +707,7 @@ public class RuleTools {
 		if (outputPart != null && obj.tValue(outputPart) instanceof TLObject output) {
 			writes.add(names.reference(output, "output"));
 		}
-		for (String attribute : new String[] { "condition", "value", "duration", "after" }) {
+		for (String attribute : new String[] { "condition", "value", "duration", "after", "expression", "unknownValue" }) {
 			TLStructuredTypePart part = obj.tType().getPart(attribute);
 			if (part != null && obj.tValue(part) instanceof String text) {
 				try {

@@ -2684,6 +2684,36 @@ public class I18NConstants extends I18NConstantsBase {
 	 */
 	public static ResKey2 TIMELINE_PLANS_WITH_UNPLANNED_DAYS__COUNT_MAX;
 
+	/**
+	 * @en "{0}" is not one of the choices {1}.
+	 */
+	public static ResKey2 DECISION_NOT_A_CHOICE__VALUE_CHOICES;
+
+	/**
+	 * @en The decision table has rows but no output.
+	 */
+	public static ResKey DECISION_NO_OUTPUT;
+
+	/**
+	 * @en The decision table has no row whose cells are all empty: a combination no row matches leaves the outputs unchanged.
+	 */
+	public static ResKey DECISION_NO_OTHERWISE;
+
+	/**
+	 * @en The row never matches: row {0} before it matches everything.
+	 */
+	public static ResKey1 DECISION_ROW_AFTER_OTHERWISE__ROW;
+
+	/**
+	 * @en The row never matches: row {0} before it has the same conditions.
+	 */
+	public static ResKey1 DECISION_ROW_DUPLICATE__ROW;
+
+	/**
+	 * @en The row has no value for {0}.
+	 */
+	public static ResKey1 DECISION_VALUE_MISSING__OUTPUTS;
+
 	static {
 		initConstants(I18NConstants.class);
 	}

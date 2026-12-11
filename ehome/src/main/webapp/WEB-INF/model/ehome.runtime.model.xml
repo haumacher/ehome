@@ -1670,6 +1670,16 @@
 					type="RuleTimeline"
 				/>
 				<!--
+					The decision table of the rule (haumacher/ehome #249): outputs computed from inputs by the first
+					matching row; E-Home compiles it into reactions and a timer of the rule (DecisionTables), the
+					controller sees no table. Empty for none.
+				-->
+				<reference name="decisionTable"
+					composite="true"
+					kind="forwards"
+					type="DecisionTable"
+				/>
+				<!--
 					The datapoint of the rule's state (rule/<id>/state, homecontrol spec/rules.md 8.8,
 					haumacher/ehome #140): what a trigger, a block or a control page names to follow the state
 					of a rule with states. Every rule holds one (de.haumacher.ehome.runtime.StateDatapoints
@@ -1910,6 +1920,229 @@
 						</constraints>
 					</annotations>
 				</reference>
+			</attributes>
+		</class>
+		<!--
+			The decision table of a rule (haumacher/ehome #249): inputs (columns), outputs and rows. A row has a
+			condition cell per input and a value per output; the first row whose cells all hold decides the
+			outputs, a row whose cells are all empty is "otherwise". E-Home compiles the table into reactions
+			and a timer of its rule (de.haumacher.ehome.runtime.DecisionTables), re-evaluated at the start and
+			whenever something it reads changes.
+		-->
+		<class name="DecisionTable">
+			<generalizations>
+				<generalization type="tl.model:TLObject"/>
+			</generalizations>
+			<annotations>
+				<instance-presentation icon="css:bi bi-table"/>
+			</annotations>
+			<attributes>
+				<!-- The inputs, the columns of the table, in their order. -->
+				<reference name="inputs"
+					composite="true"
+					kind="forwards"
+					multiple="true"
+					ordered="true"
+					type="DecisionInput"
+				/>
+				<!-- The datapoints the table writes. A table with rows needs one. -->
+				<reference name="outputs"
+					composite="true"
+					kind="forwards"
+					multiple="true"
+					ordered="true"
+					type="DecisionOutput"
+				>
+					<annotations>
+						<constraints>
+							<rule-constraint/>
+						</constraints>
+					</annotations>
+				</reference>
+				<!-- The rows, considered in this order; the first matching one wins. Without a row whose cells are all empty, an unmatched combination leaves the outputs unchanged. -->
+				<reference name="rows"
+					composite="true"
+					kind="forwards"
+					multiple="true"
+					ordered="true"
+					type="DecisionRow"
+				>
+					<annotations>
+						<constraints>
+							<rule-constraint/>
+						</constraints>
+					</annotations>
+				</reference>
+			</attributes>
+		</class>
+		<!-- An input of a decision table: a column, an expression of the rule language the cells of the column test. -->
+		<class name="DecisionInput">
+			<generalizations>
+				<generalization type="tl.model:TLObject"/>
+			</generalizations>
+			<annotations>
+				<instance-presentation icon="css:bi bi-layout-three-columns"/>
+				<id-column value="expression"/>
+			</annotations>
+			<attributes>
+				<!-- The heading of the column; empty: the expression. -->
+				<property name="label"
+					type="tl.model.i18n:I18NString"
+				/>
+				<!-- What the column tests: an expression of the rule language (@praesenz, state("tageszeit"), month(today())). -->
+				<property name="expression"
+					mandatory="true"
+					type="tl.core:String"
+				>
+					<annotations>
+						<constraints>
+							<rule-constraint syntax="true"/>
+							<rule-constraint/>
+						</constraints>
+						<value-normalizer>
+							<rule-text/>
+						</value-normalizer>
+					</annotations>
+				</property>
+				<!-- The value the column has while the expression has none (no answer yet, the clock not synchronized): a value, or the name of a choice; empty: the outputs hold while the column has no value. -->
+				<property name="unknownValue"
+					type="tl.core:String"
+				>
+					<annotations>
+						<constraints>
+							<rule-constraint syntax="true"/>
+							<rule-constraint/>
+						</constraints>
+					</annotations>
+				</property>
+				<!-- What the column means, for people. -->
+				<property name="description"
+					type="tl.core:Text"
+				/>
+			</attributes>
+		</class>
+		<!-- An output of a decision table: a datapoint the table writes. -->
+		<class name="DecisionOutput">
+			<generalizations>
+				<generalization type="tl.model:TLObject"/>
+			</generalizations>
+			<annotations>
+				<instance-presentation icon="css:bi bi-box-arrow-right"/>
+			</annotations>
+			<attributes>
+				<!-- The datapoint written: a writable datapoint of the image. -->
+				<reference name="datapoint"
+					kind="forwards"
+					mandatory="true"
+					type="ehome.logical:ProjectDatapoint"
+				>
+					<annotations>
+						<constraints>
+							<rule-constraint/>
+						</constraints>
+						<options>
+							<options-by-expression alphabetic-order="false">
+								<function><![CDATA[e -> ruleOptions($e, "write")]]></function>
+								<option-labels class="com.top_logic.model.search.providers.LabelProviderByExpression"
+									label="x -> ruleOptionLabel($x, 'write')"
+								/>
+							</options-by-expression>
+						</options>
+					</annotations>
+				</reference>
+				<!-- The heading of the output's column; empty: the datapoint. -->
+				<property name="label"
+					type="tl.model.i18n:I18NString"
+				/>
+			</attributes>
+		</class>
+		<!-- A row of a decision table: a condition per input and a value per output. -->
+		<class name="DecisionRow">
+			<generalizations>
+				<generalization type="tl.model:TLObject"/>
+			</generalizations>
+			<annotations>
+				<instance-presentation icon="css:bi bi-list"/>
+			</annotations>
+			<attributes>
+				<!-- The conditions of the row, one per input; an input without one is "any". A row that can never match is shown here. -->
+				<reference name="conditions"
+					composite="true"
+					kind="forwards"
+					multiple="true"
+					type="DecisionCondition"
+				>
+					<annotations>
+						<constraints>
+							<rule-constraint/>
+						</constraints>
+					</annotations>
+				</reference>
+				<!-- The values of the row, one per output. A missing one is shown here. -->
+				<reference name="values"
+					composite="true"
+					kind="forwards"
+					multiple="true"
+					type="DecisionValue"
+				>
+					<annotations>
+						<constraints>
+							<rule-constraint/>
+						</constraints>
+					</annotations>
+				</reference>
+				<!-- What the row means, for people. -->
+				<property name="description"
+					type="tl.core:Text"
+				/>
+			</attributes>
+		</class>
+		<!-- The condition of a row on an input: empty for any, a value, the name of a choice, a comparison (< 30), a range (4..9), alternatives separated by commas. -->
+		<class name="DecisionCondition">
+			<generalizations>
+				<generalization type="tl.model:TLObject"/>
+			</generalizations>
+			<attributes>
+				<!-- The input the condition tests. -->
+				<reference name="input"
+					kind="forwards"
+					mandatory="true"
+					type="DecisionInput"
+				/>
+				<!-- The condition as written. -->
+				<property name="text"
+					type="tl.core:String"
+				>
+					<annotations>
+						<constraints>
+							<rule-constraint/>
+						</constraints>
+					</annotations>
+				</property>
+			</attributes>
+		</class>
+		<!-- The value of a row for an output: an expression of the rule language or the name of a choice of the output. -->
+		<class name="DecisionValue">
+			<generalizations>
+				<generalization type="tl.model:TLObject"/>
+			</generalizations>
+			<attributes>
+				<!-- The output the value is for. -->
+				<reference name="output"
+					kind="forwards"
+					mandatory="true"
+					type="DecisionOutput"
+				/>
+				<!-- The value as written. -->
+				<property name="value"
+					type="tl.core:String"
+				>
+					<annotations>
+						<constraints>
+							<rule-constraint/>
+						</constraints>
+					</annotations>
+				</property>
 			</attributes>
 		</class>
 		<!--

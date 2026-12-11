@@ -1687,6 +1687,13 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	}
 
 	/**
+	 * Lookup {@link Rule#DECISION_TABLE_ATTR} of {@link Rule}.
+	 */
+	public static com.top_logic.model.TLReference getDecisionTableRuleAttr() {
+		return (com.top_logic.model.TLReference) getRuleType().getPart(Rule.DECISION_TABLE_ATTR);
+	}
+
+	/**
 	 * Lookup {@link Rule#DESCRIPTION_ATTR} of {@link Rule}.
 	 */
 	public static com.top_logic.model.TLProperty getDescriptionRuleAttr() {
@@ -1915,6 +1922,160 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	 */
 	public static com.top_logic.model.TLProperty getTimeTimelinePointAttr() {
 		return (com.top_logic.model.TLProperty) getTimelinePointType().getPart(TimelinePoint.TIME_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionTable} type.
+	 */
+	public static com.top_logic.model.TLClass getDecisionTableType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_RUNTIME_MODULE).getType(DecisionTable.DECISION_TABLE_TYPE);
+	}
+
+	/**
+	 * Lookup {@link DecisionTable#INPUTS_ATTR} of {@link DecisionTable}.
+	 */
+	public static com.top_logic.model.TLReference getInputsDecisionTableAttr() {
+		return (com.top_logic.model.TLReference) getDecisionTableType().getPart(DecisionTable.INPUTS_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionTable#OUTPUTS_ATTR} of {@link DecisionTable}.
+	 */
+	public static com.top_logic.model.TLReference getOutputsDecisionTableAttr() {
+		return (com.top_logic.model.TLReference) getDecisionTableType().getPart(DecisionTable.OUTPUTS_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionTable#ROWS_ATTR} of {@link DecisionTable}.
+	 */
+	public static com.top_logic.model.TLReference getRowsDecisionTableAttr() {
+		return (com.top_logic.model.TLReference) getDecisionTableType().getPart(DecisionTable.ROWS_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionInput} type.
+	 */
+	public static com.top_logic.model.TLClass getDecisionInputType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_RUNTIME_MODULE).getType(DecisionInput.DECISION_INPUT_TYPE);
+	}
+
+	/**
+	 * Lookup {@link DecisionInput#DESCRIPTION_ATTR} of {@link DecisionInput}.
+	 */
+	public static com.top_logic.model.TLProperty getDescriptionDecisionInputAttr() {
+		return (com.top_logic.model.TLProperty) getDecisionInputType().getPart(DecisionInput.DESCRIPTION_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionInput#EXPRESSION_ATTR} of {@link DecisionInput}.
+	 */
+	public static com.top_logic.model.TLProperty getExpressionDecisionInputAttr() {
+		return (com.top_logic.model.TLProperty) getDecisionInputType().getPart(DecisionInput.EXPRESSION_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionInput#LABEL_ATTR} of {@link DecisionInput}.
+	 */
+	public static com.top_logic.model.TLProperty getLabelDecisionInputAttr() {
+		return (com.top_logic.model.TLProperty) getDecisionInputType().getPart(DecisionInput.LABEL_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionInput#UNKNOWN_VALUE_ATTR} of {@link DecisionInput}.
+	 */
+	public static com.top_logic.model.TLProperty getUnknownValueDecisionInputAttr() {
+		return (com.top_logic.model.TLProperty) getDecisionInputType().getPart(DecisionInput.UNKNOWN_VALUE_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionOutput} type.
+	 */
+	public static com.top_logic.model.TLClass getDecisionOutputType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_RUNTIME_MODULE).getType(DecisionOutput.DECISION_OUTPUT_TYPE);
+	}
+
+	/**
+	 * Lookup {@link DecisionOutput#DATAPOINT_ATTR} of {@link DecisionOutput}.
+	 */
+	public static com.top_logic.model.TLReference getDatapointDecisionOutputAttr() {
+		return (com.top_logic.model.TLReference) getDecisionOutputType().getPart(DecisionOutput.DATAPOINT_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionOutput#LABEL_ATTR} of {@link DecisionOutput}.
+	 */
+	public static com.top_logic.model.TLProperty getLabelDecisionOutputAttr() {
+		return (com.top_logic.model.TLProperty) getDecisionOutputType().getPart(DecisionOutput.LABEL_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionRow} type.
+	 */
+	public static com.top_logic.model.TLClass getDecisionRowType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_RUNTIME_MODULE).getType(DecisionRow.DECISION_ROW_TYPE);
+	}
+
+	/**
+	 * Lookup {@link DecisionRow#CONDITIONS_ATTR} of {@link DecisionRow}.
+	 */
+	public static com.top_logic.model.TLReference getConditionsDecisionRowAttr() {
+		return (com.top_logic.model.TLReference) getDecisionRowType().getPart(DecisionRow.CONDITIONS_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionRow#DESCRIPTION_ATTR} of {@link DecisionRow}.
+	 */
+	public static com.top_logic.model.TLProperty getDescriptionDecisionRowAttr() {
+		return (com.top_logic.model.TLProperty) getDecisionRowType().getPart(DecisionRow.DESCRIPTION_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionRow#VALUES_ATTR} of {@link DecisionRow}.
+	 */
+	public static com.top_logic.model.TLReference getValuesDecisionRowAttr() {
+		return (com.top_logic.model.TLReference) getDecisionRowType().getPart(DecisionRow.VALUES_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionCondition} type.
+	 */
+	public static com.top_logic.model.TLClass getDecisionConditionType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_RUNTIME_MODULE).getType(DecisionCondition.DECISION_CONDITION_TYPE);
+	}
+
+	/**
+	 * Lookup {@link DecisionCondition#INPUT_ATTR} of {@link DecisionCondition}.
+	 */
+	public static com.top_logic.model.TLReference getInputDecisionConditionAttr() {
+		return (com.top_logic.model.TLReference) getDecisionConditionType().getPart(DecisionCondition.INPUT_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionCondition#TEXT_ATTR} of {@link DecisionCondition}.
+	 */
+	public static com.top_logic.model.TLProperty getTextDecisionConditionAttr() {
+		return (com.top_logic.model.TLProperty) getDecisionConditionType().getPart(DecisionCondition.TEXT_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionValue} type.
+	 */
+	public static com.top_logic.model.TLClass getDecisionValueType() {
+		return (com.top_logic.model.TLClass) com.top_logic.util.model.ModelService.getApplicationModel().getModule(EHOME_RUNTIME_MODULE).getType(DecisionValue.DECISION_VALUE_TYPE);
+	}
+
+	/**
+	 * Lookup {@link DecisionValue#OUTPUT_ATTR} of {@link DecisionValue}.
+	 */
+	public static com.top_logic.model.TLReference getOutputDecisionValueAttr() {
+		return (com.top_logic.model.TLReference) getDecisionValueType().getPart(DecisionValue.OUTPUT_ATTR);
+	}
+
+	/**
+	 * Lookup {@link DecisionValue#VALUE_ATTR} of {@link DecisionValue}.
+	 */
+	public static com.top_logic.model.TLProperty getValueDecisionValueAttr() {
+		return (com.top_logic.model.TLProperty) getDecisionValueType().getPart(DecisionValue.VALUE_ATTR);
 	}
 
 	/**
@@ -4550,6 +4711,102 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	public static final String KO_NAME_TIMELINE_POINT = de.haumacher.ehome.model.runtime.internal.TimelinePointBase.TABLE_NAME;
 
 	/**
+	 * Name of type <code>DecisionTable</code> in module {@link #EHOME_RUNTIME_MODULE}.
+	 * 
+	 * @deprecated Use {@link DecisionTable#DECISION_TABLE_TYPE}.
+	 */
+	@Deprecated
+	public static final String DECISION_TABLE_NODE = DecisionTable.DECISION_TABLE_TYPE;
+
+	/**
+	 * Storage table name of {@link #DECISION_TABLE_NODE} objects.
+	 * 
+	 * @deprecated Use {@link de.haumacher.ehome.model.runtime.internal.DecisionTableBase#TABLE_NAME}.
+	 */
+	@Deprecated
+	public static final String KO_NAME_DECISION_TABLE = de.haumacher.ehome.model.runtime.internal.DecisionTableBase.TABLE_NAME;
+
+	/**
+	 * Name of type <code>DecisionInput</code> in module {@link #EHOME_RUNTIME_MODULE}.
+	 * 
+	 * @deprecated Use {@link DecisionInput#DECISION_INPUT_TYPE}.
+	 */
+	@Deprecated
+	public static final String DECISION_INPUT_NODE = DecisionInput.DECISION_INPUT_TYPE;
+
+	/**
+	 * Storage table name of {@link #DECISION_INPUT_NODE} objects.
+	 * 
+	 * @deprecated Use {@link de.haumacher.ehome.model.runtime.internal.DecisionInputBase#TABLE_NAME}.
+	 */
+	@Deprecated
+	public static final String KO_NAME_DECISION_INPUT = de.haumacher.ehome.model.runtime.internal.DecisionInputBase.TABLE_NAME;
+
+	/**
+	 * Name of type <code>DecisionOutput</code> in module {@link #EHOME_RUNTIME_MODULE}.
+	 * 
+	 * @deprecated Use {@link DecisionOutput#DECISION_OUTPUT_TYPE}.
+	 */
+	@Deprecated
+	public static final String DECISION_OUTPUT_NODE = DecisionOutput.DECISION_OUTPUT_TYPE;
+
+	/**
+	 * Storage table name of {@link #DECISION_OUTPUT_NODE} objects.
+	 * 
+	 * @deprecated Use {@link de.haumacher.ehome.model.runtime.internal.DecisionOutputBase#TABLE_NAME}.
+	 */
+	@Deprecated
+	public static final String KO_NAME_DECISION_OUTPUT = de.haumacher.ehome.model.runtime.internal.DecisionOutputBase.TABLE_NAME;
+
+	/**
+	 * Name of type <code>DecisionRow</code> in module {@link #EHOME_RUNTIME_MODULE}.
+	 * 
+	 * @deprecated Use {@link DecisionRow#DECISION_ROW_TYPE}.
+	 */
+	@Deprecated
+	public static final String DECISION_ROW_NODE = DecisionRow.DECISION_ROW_TYPE;
+
+	/**
+	 * Storage table name of {@link #DECISION_ROW_NODE} objects.
+	 * 
+	 * @deprecated Use {@link de.haumacher.ehome.model.runtime.internal.DecisionRowBase#TABLE_NAME}.
+	 */
+	@Deprecated
+	public static final String KO_NAME_DECISION_ROW = de.haumacher.ehome.model.runtime.internal.DecisionRowBase.TABLE_NAME;
+
+	/**
+	 * Name of type <code>DecisionCondition</code> in module {@link #EHOME_RUNTIME_MODULE}.
+	 * 
+	 * @deprecated Use {@link DecisionCondition#DECISION_CONDITION_TYPE}.
+	 */
+	@Deprecated
+	public static final String DECISION_CONDITION_NODE = DecisionCondition.DECISION_CONDITION_TYPE;
+
+	/**
+	 * Storage table name of {@link #DECISION_CONDITION_NODE} objects.
+	 * 
+	 * @deprecated Use {@link de.haumacher.ehome.model.runtime.internal.DecisionConditionBase#TABLE_NAME}.
+	 */
+	@Deprecated
+	public static final String KO_NAME_DECISION_CONDITION = de.haumacher.ehome.model.runtime.internal.DecisionConditionBase.TABLE_NAME;
+
+	/**
+	 * Name of type <code>DecisionValue</code> in module {@link #EHOME_RUNTIME_MODULE}.
+	 * 
+	 * @deprecated Use {@link DecisionValue#DECISION_VALUE_TYPE}.
+	 */
+	@Deprecated
+	public static final String DECISION_VALUE_NODE = DecisionValue.DECISION_VALUE_TYPE;
+
+	/**
+	 * Storage table name of {@link #DECISION_VALUE_NODE} objects.
+	 * 
+	 * @deprecated Use {@link de.haumacher.ehome.model.runtime.internal.DecisionValueBase#TABLE_NAME}.
+	 */
+	@Deprecated
+	public static final String KO_NAME_DECISION_VALUE = de.haumacher.ehome.model.runtime.internal.DecisionValueBase.TABLE_NAME;
+
+	/**
 	 * Name of type <code>RuleParameter</code> in module {@link #EHOME_RUNTIME_MODULE}.
 	 * 
 	 * @deprecated Use {@link RuleParameter#RULE_PARAMETER_TYPE}.
@@ -5384,6 +5641,90 @@ public class EhomeRuntimeFactory extends com.top_logic.element.meta.kbbased.Abst
 	 */
 	public final TimelinePoint createTimelinePoint() {
 		return createTimelinePoint(null);
+	}
+
+	/**
+	 * Create an instance of {@link DecisionTable} type.
+	 */
+	public final DecisionTable createDecisionTable(com.top_logic.model.TLObject context) {
+		return (DecisionTable) createObject(getDecisionTableType(), context);
+	}
+
+	/**
+	 * Create an instance of {@link DecisionTable} type.
+	 */
+	public final DecisionTable createDecisionTable() {
+		return createDecisionTable(null);
+	}
+
+	/**
+	 * Create an instance of {@link DecisionInput} type.
+	 */
+	public final DecisionInput createDecisionInput(com.top_logic.model.TLObject context) {
+		return (DecisionInput) createObject(getDecisionInputType(), context);
+	}
+
+	/**
+	 * Create an instance of {@link DecisionInput} type.
+	 */
+	public final DecisionInput createDecisionInput() {
+		return createDecisionInput(null);
+	}
+
+	/**
+	 * Create an instance of {@link DecisionOutput} type.
+	 */
+	public final DecisionOutput createDecisionOutput(com.top_logic.model.TLObject context) {
+		return (DecisionOutput) createObject(getDecisionOutputType(), context);
+	}
+
+	/**
+	 * Create an instance of {@link DecisionOutput} type.
+	 */
+	public final DecisionOutput createDecisionOutput() {
+		return createDecisionOutput(null);
+	}
+
+	/**
+	 * Create an instance of {@link DecisionRow} type.
+	 */
+	public final DecisionRow createDecisionRow(com.top_logic.model.TLObject context) {
+		return (DecisionRow) createObject(getDecisionRowType(), context);
+	}
+
+	/**
+	 * Create an instance of {@link DecisionRow} type.
+	 */
+	public final DecisionRow createDecisionRow() {
+		return createDecisionRow(null);
+	}
+
+	/**
+	 * Create an instance of {@link DecisionCondition} type.
+	 */
+	public final DecisionCondition createDecisionCondition(com.top_logic.model.TLObject context) {
+		return (DecisionCondition) createObject(getDecisionConditionType(), context);
+	}
+
+	/**
+	 * Create an instance of {@link DecisionCondition} type.
+	 */
+	public final DecisionCondition createDecisionCondition() {
+		return createDecisionCondition(null);
+	}
+
+	/**
+	 * Create an instance of {@link DecisionValue} type.
+	 */
+	public final DecisionValue createDecisionValue(com.top_logic.model.TLObject context) {
+		return (DecisionValue) createObject(getDecisionValueType(), context);
+	}
+
+	/**
+	 * Create an instance of {@link DecisionValue} type.
+	 */
+	public final DecisionValue createDecisionValue() {
+		return createDecisionValue(null);
 	}
 
 	/**

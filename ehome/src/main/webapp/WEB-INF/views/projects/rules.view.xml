@@ -36,6 +36,14 @@
 	the inhabitant replaces it on the controller as a whole. The states have labels, which the
 	controller shows and which are the choices of the datapoint of the rule's state (rule/<id>/state).
 
+	A rule may have a decision table (tab "Decision table", haumacher/ehome #249): inputs (columns, an
+	expression of the rule language each, with a value while unknown), outputs (datapoints the table
+	writes) and rows, the first matching one decides; a row whose cells are all empty is "otherwise".
+	The rows are edited in place in a grid with a column per input and per output, built anew when the
+	inputs or outputs change (the switch over decisionColumns); a cell or row with a problem is tinted,
+	its tooltip names the problem. E-Home compiles the table into reactions and a timer of the rule
+	(de.haumacher.ehome.runtime.DecisionTables); the controller sees no table.
+
 	Each "New" (a rule, a trigger, a parameter, a choice, a timer, a state, a timeline, a day plan, a
 	switching point) opens the create
 	dialog projects/create-part.view.xml (haumacher/ehome #91) over a draft that goes to the end of its
@@ -70,6 +78,25 @@
 		/>
 		<channel name="plan"/>
 		<channel name="point"/>
+		<!-- The decision table of the rule (haumacher/ehome #249): its inputs, outputs and rows. -->
+		<derived-channel name="decisionTable"
+			expr="if($rule == null, null, $rule.get(`ehome.runtime:Rule#decisionTable`))"
+			inputs="rule"
+			observed-types="ehome.runtime:Rule"
+		/>
+		<!--
+			The columns of the grid of the decision table, with their headings: the grid is built anew when
+			they change, so that its columns follow the inputs and outputs (dynamic-columns are computed
+			when a table is built).
+		-->
+		<derived-channel name="decisionColumns"
+			expr="if($decisionTable == null, null, $decisionTable.get(`ehome.runtime:DecisionTable#inputs`).union($decisionTable.get(`ehome.runtime:DecisionTable#outputs`)).map(c -> list($c, decisionLabel($c))))"
+			inputs="decisionTable"
+			observed-types="ehome.runtime:DecisionTable,ehome.runtime:DecisionInput,ehome.runtime:DecisionOutput"
+		/>
+		<channel name="decisionInput"/>
+		<channel name="decisionOutput"/>
+		<channel name="decisionRow"/>
 		<channel name="reaction"/>
 		<channel name="trigger"/>
 		<derived-channel name="thenList"
@@ -1921,6 +1948,549 @@
 												</tab>
 											</tabs>
 										</tab-bar>
+									</pane>
+								</panes>
+							</split-panel>
+						</tab>
+						<tab id="decisionTable"
+							icon="css:bi bi-table"
+						>
+							<label>
+								<en>Decision table</en>
+								<de>Entscheidungstabelle</de>
+							</label>
+							<split-panel
+								orientation="vertical"
+								resizable="true"
+							>
+								<panes>
+									<pane
+										size="40"
+										unit="%"
+									>
+										<split-panel
+											orientation="horizontal"
+											resizable="true"
+										>
+											<panes>
+												<pane
+													size="55"
+													unit="%"
+												>
+													<panel>
+														<title>
+															<en>Inputs</en>
+															<de>Eingänge</de>
+														</title>
+														<commands>
+															<generic-command
+																image="css:bi bi-plus-lg"
+																inputs="decisionTable"
+																placement="TOOLBAR"
+															>
+																<label>
+																	<en>New input</en>
+																	<de>Neuer Eingang</de>
+																</label>
+																<access>
+																	<operation name="Write"
+																		object="$decisionTable"
+																		type="ehome.runtime:DecisionTable"
+																	/>
+																</access>
+																<executability>
+																	<null-input-disabled/>
+																</executability>
+																<execute-script function="ruleDraft($decisionTable, 'inputs', `ehome.runtime:DecisionInput`)">
+																	<with-result>
+																		<open-dialog
+																			bind-input-to="model"
+																			dialog-view="projects/create-part.view.xml"
+																		>
+																			<bind
+																				channel="selection"
+																				to="decisionInput"
+																			/>
+																		</open-dialog>
+																	</with-result>
+																</execute-script>
+															</generic-command>
+															<generic-command
+																image="css:bi bi-trash"
+																inputs="decisionInput"
+																placement="TOOLBAR"
+															>
+																<label>
+																	<en>Delete</en>
+																	<de>Löschen</de>
+																</label>
+																<executability>
+																	<null-input-disabled/>
+																</executability>
+																<confirm expr="#('Delete the input with its conditions?'@en, 'Den Eingang mit seinen Bedingungen löschen?'@de)"/>
+																<delete-object/>
+																<write-channel name="decisionInput" clear="true"/>
+															</generic-command>
+															<generic-command
+																clique="edit"
+																image="css:bi bi-arrow-up"
+																inputs="decisionInput"
+																placement="TOOLBAR"
+															>
+																<label>
+																	<en>Move up</en>
+																	<de>Nach oben</de>
+																</label>
+																<access>
+																	<operation name="Write"
+																		object="$decisionInput"
+																		type="ehome.runtime:DecisionInput"
+																	/>
+																</access>
+																<executability>
+																	<null-input-disabled/>
+																	<disabled-if expr="ruleMoveVeto($decisionInput, -1)"/>
+																</executability>
+																<with-transaction>
+																	<execute-script function="ruleMove($decisionInput, -1)"/>
+																</with-transaction>
+															</generic-command>
+															<generic-command
+																clique="edit"
+																image="css:bi bi-arrow-down"
+																inputs="decisionInput"
+																placement="TOOLBAR"
+															>
+																<label>
+																	<en>Move down</en>
+																	<de>Nach unten</de>
+																</label>
+																<access>
+																	<operation name="Write"
+																		object="$decisionInput"
+																		type="ehome.runtime:DecisionInput"
+																	/>
+																</access>
+																<executability>
+																	<null-input-disabled/>
+																	<disabled-if expr="ruleMoveVeto($decisionInput, 1)"/>
+																</executability>
+																<with-transaction>
+																	<execute-script function="ruleMove($decisionInput, 1)"/>
+																</with-transaction>
+															</generic-command>
+														</commands>
+														<split-panel
+															orientation="vertical"
+															resizable="true"
+														>
+															<panes>
+																<pane
+																	size="50"
+																	unit="%"
+																>
+																	<table
+																		observed-types="ehome.runtime:DecisionInput,ehome.runtime:DecisionTable"
+																		selection="decisionInput"
+																		types="ehome.runtime:DecisionInput"
+																	>
+																		<inputs>
+																			<input channel="decisionTable"/>
+																		</inputs>
+																		<columns>
+																			<column attribute="label"/>
+																			<column attribute="expression"/>
+																			<column attribute="unknownValue"/>
+																		</columns>
+																		<rows>if($decisionTable == null, [], $decisionTable.get(`ehome.runtime:DecisionTable#inputs`))</rows>
+																	</table>
+																</pane>
+																<pane
+																	size="50"
+																	unit="%"
+																>
+																	<form
+																		input="decisionInput"
+																		with-inset="true"
+																	>
+																		<field attribute="label"/>
+																		<field attribute="expression">
+																			<input-control class="com.top_logic.layout.view.form.TextInputControlProvider">
+																				<suggestions>self -> text -> caret -> ruleSuggestions($self, $text, $caret)</suggestions>
+																			</input-control>
+																		</field>
+																		<field attribute="unknownValue"/>
+																		<field attribute="description"/>
+																	</form>
+																</pane>
+															</panes>
+														</split-panel>
+													</panel>
+												</pane>
+												<pane
+													size="45"
+													unit="%"
+												>
+													<panel>
+														<title>
+															<en>Outputs</en>
+															<de>Ausgänge</de>
+														</title>
+														<commands>
+															<generic-command
+																image="css:bi bi-plus-lg"
+																inputs="decisionTable"
+																placement="TOOLBAR"
+															>
+																<label>
+																	<en>New output</en>
+																	<de>Neuer Ausgang</de>
+																</label>
+																<access>
+																	<operation name="Write"
+																		object="$decisionTable"
+																		type="ehome.runtime:DecisionTable"
+																	/>
+																</access>
+																<executability>
+																	<null-input-disabled/>
+																</executability>
+																<execute-script function="ruleDraft($decisionTable, 'outputs', `ehome.runtime:DecisionOutput`)">
+																	<with-result>
+																		<open-dialog
+																			bind-input-to="model"
+																			dialog-view="projects/create-part.view.xml"
+																		>
+																			<bind
+																				channel="selection"
+																				to="decisionOutput"
+																			/>
+																		</open-dialog>
+																	</with-result>
+																</execute-script>
+															</generic-command>
+															<generic-command
+																image="css:bi bi-trash"
+																inputs="decisionOutput"
+																placement="TOOLBAR"
+															>
+																<label>
+																	<en>Delete</en>
+																	<de>Löschen</de>
+																</label>
+																<executability>
+																	<null-input-disabled/>
+																</executability>
+																<confirm expr="#('Delete the output with its values?'@en, 'Den Ausgang mit seinen Werten löschen?'@de)"/>
+																<delete-object/>
+																<write-channel name="decisionOutput" clear="true"/>
+															</generic-command>
+															<generic-command
+																clique="edit"
+																image="css:bi bi-arrow-up"
+																inputs="decisionOutput"
+																placement="TOOLBAR"
+															>
+																<label>
+																	<en>Move up</en>
+																	<de>Nach oben</de>
+																</label>
+																<access>
+																	<operation name="Write"
+																		object="$decisionOutput"
+																		type="ehome.runtime:DecisionOutput"
+																	/>
+																</access>
+																<executability>
+																	<null-input-disabled/>
+																	<disabled-if expr="ruleMoveVeto($decisionOutput, -1)"/>
+																</executability>
+																<with-transaction>
+																	<execute-script function="ruleMove($decisionOutput, -1)"/>
+																</with-transaction>
+															</generic-command>
+															<generic-command
+																clique="edit"
+																image="css:bi bi-arrow-down"
+																inputs="decisionOutput"
+																placement="TOOLBAR"
+															>
+																<label>
+																	<en>Move down</en>
+																	<de>Nach unten</de>
+																</label>
+																<access>
+																	<operation name="Write"
+																		object="$decisionOutput"
+																		type="ehome.runtime:DecisionOutput"
+																	/>
+																</access>
+																<executability>
+																	<null-input-disabled/>
+																	<disabled-if expr="ruleMoveVeto($decisionOutput, 1)"/>
+																</executability>
+																<with-transaction>
+																	<execute-script function="ruleMove($decisionOutput, 1)"/>
+																</with-transaction>
+															</generic-command>
+														</commands>
+														<split-panel
+															orientation="vertical"
+															resizable="true"
+														>
+															<panes>
+																<pane
+																	size="50"
+																	unit="%"
+																>
+																	<table
+																		observed-types="ehome.runtime:DecisionOutput,ehome.runtime:DecisionTable"
+																		selection="decisionOutput"
+																		types="ehome.runtime:DecisionOutput"
+																	>
+																		<inputs>
+																			<input channel="decisionTable"/>
+																		</inputs>
+																		<columns>
+																			<column attribute="datapoint"/>
+																			<column attribute="label"/>
+																		</columns>
+																		<rows>if($decisionTable == null, [], $decisionTable.get(`ehome.runtime:DecisionTable#outputs`))</rows>
+																	</table>
+																</pane>
+																<pane
+																	size="50"
+																	unit="%"
+																>
+																	<form
+																		input="decisionOutput"
+																		with-inset="true"
+																	>
+																		<field attribute="datapoint"/>
+																		<field attribute="label"/>
+																	</form>
+																</pane>
+															</panes>
+														</split-panel>
+													</panel>
+												</pane>
+											</panes>
+										</split-panel>
+									</pane>
+									<pane
+										size="60"
+										unit="%"
+									>
+										<panel>
+											<title>
+												<en>Rows</en>
+												<de>Zeilen</de>
+											</title>
+											<commands>
+												<generic-command
+													image="css:bi bi-table"
+													inputs="rule"
+													placement="TOOLBAR"
+												>
+													<label>
+														<en>New decision table</en>
+														<de>Neue Entscheidungstabelle</de>
+													</label>
+													<access>
+														<operation name="Write"
+															object="$rule"
+															type="ehome.runtime:Rule"
+														/>
+													</access>
+													<executability>
+														<null-input-disabled/>
+														<disabled-if expr="$rule.get(`ehome.runtime:Rule#decisionTable`) != null"/>
+													</executability>
+													<with-transaction>
+														<execute-script function="ruleCreate($rule, 'decisionTable', `ehome.runtime:DecisionTable`)"/>
+													</with-transaction>
+												</generic-command>
+												<generic-command
+													image="css:bi bi-x-square"
+													inputs="decisionTable"
+													placement="TOOLBAR"
+												>
+													<label>
+														<en>Delete decision table</en>
+														<de>Entscheidungstabelle löschen</de>
+													</label>
+													<executability>
+														<null-input-disabled/>
+													</executability>
+													<confirm expr="#('Delete the decision table with its inputs, outputs and rows?'@en, 'Die Entscheidungstabelle mit ihren Eingängen, Ausgängen und Zeilen löschen?'@de)"/>
+													<delete-object/>
+													<write-channel name="decisionRow" clear="true"/>
+												</generic-command>
+												<generic-command
+													image="css:bi bi-plus-lg"
+													inputs="decisionTable"
+													placement="TOOLBAR"
+												>
+													<label>
+														<en>New row</en>
+														<de>Neue Zeile</de>
+													</label>
+													<access>
+														<operation name="Write"
+															object="$decisionTable"
+															type="ehome.runtime:DecisionTable"
+														/>
+													</access>
+													<executability>
+														<null-input-disabled/>
+													</executability>
+													<!-- No dialog: the cells of the row are edited in the table. -->
+													<with-transaction>
+														<execute-script function="ruleCreate($decisionTable, 'rows', `ehome.runtime:DecisionRow`)"/>
+														<with-result>
+															<write-channel name="decisionRow"/>
+														</with-result>
+													</with-transaction>
+												</generic-command>
+												<generic-command
+													image="css:bi bi-trash"
+													inputs="decisionRow"
+													placement="TOOLBAR"
+												>
+													<label>
+														<en>Delete</en>
+														<de>Löschen</de>
+													</label>
+													<executability>
+														<null-input-disabled/>
+													</executability>
+													<confirm expr="#('Delete the row?'@en, 'Die Zeile löschen?'@de)"/>
+													<delete-object/>
+													<write-channel name="decisionRow" clear="true"/>
+												</generic-command>
+												<generic-command
+													clique="edit"
+													image="css:bi bi-arrow-up"
+													inputs="decisionRow"
+													placement="TOOLBAR"
+												>
+													<label>
+														<en>Move up</en>
+														<de>Nach oben</de>
+													</label>
+													<access>
+														<operation name="Write"
+															object="$decisionRow"
+															type="ehome.runtime:DecisionRow"
+														/>
+													</access>
+													<executability>
+														<null-input-disabled/>
+														<disabled-if expr="ruleMoveVeto($decisionRow, -1)"/>
+													</executability>
+													<with-transaction>
+														<execute-script function="ruleMove($decisionRow, -1)"/>
+													</with-transaction>
+												</generic-command>
+												<generic-command
+													clique="edit"
+													image="css:bi bi-arrow-down"
+													inputs="decisionRow"
+													placement="TOOLBAR"
+												>
+													<label>
+														<en>Move down</en>
+														<de>Nach unten</de>
+													</label>
+													<access>
+														<operation name="Write"
+															object="$decisionRow"
+															type="ehome.runtime:DecisionRow"
+														/>
+													</access>
+													<executability>
+														<null-input-disabled/>
+														<disabled-if expr="ruleMoveVeto($decisionRow, 1)"/>
+													</executability>
+													<with-transaction>
+														<execute-script function="ruleMove($decisionRow, 1)"/>
+													</with-transaction>
+												</generic-command>
+											</commands>
+											<switch
+												input="decisionColumns"
+												rebuild="true"
+											>
+												<case test="$decisionColumns != null">
+													<table
+														edit-in-place="true"
+														observed-types="ehome.runtime:DecisionRow,ehome.runtime:DecisionCondition,ehome.runtime:DecisionValue,ehome.runtime:DecisionTable"
+														row-role="if(decisionRowProblem($row) == null, null, 'warning')"
+														selection="decisionRow"
+														types="ehome.runtime:DecisionRow"
+													>
+														<inputs>
+															<input channel="decisionTable"/>
+														</inputs>
+														<row-editable>canWrite($row)</row-editable>
+														<columns>
+															<computed-column name="position"
+																sortable="false"
+																type="tl.core:Integer"
+															>
+																<label>
+																	<en>Row</en>
+																	<de>Zeile</de>
+																</label>
+																<value>$row.container().get(`ehome.runtime:DecisionTable#rows`).elementIndex($row) + 1</value>
+																<tooltip>decisionRowProblem($row)</tooltip>
+															</computed-column>
+															<dynamic-columns name="conditions"
+																cell-role="if(decisionCellProblem($row, $column) == null, null, 'warning')"
+																sortable="false"
+																type="tl.core:String"
+															>
+																<inputs>
+																	<input channel="decisionTable"/>
+																</inputs>
+																<columns>$decisionTable.get(`ehome.runtime:DecisionTable#inputs`)</columns>
+																<column-label>decisionLabel($column)</column-label>
+																<value>decisionCell($row, $column)</value>
+																<update>decisionSetCell($row, $column, $value)</update>
+																<tooltip>decisionCellProblem($row, $column)</tooltip>
+															</dynamic-columns>
+															<dynamic-columns name="values"
+																cell-role="if(decisionCellProblem($row, $column) == null, null, 'warning')"
+																header-role="'brand'"
+																sortable="false"
+																type="tl.core:String"
+															>
+																<inputs>
+																	<input channel="decisionTable"/>
+																</inputs>
+																<columns>$decisionTable.get(`ehome.runtime:DecisionTable#outputs`)</columns>
+																<column-label>decisionLabel($column)</column-label>
+																<value>decisionCell($row, $column)</value>
+																<update>decisionSetCell($row, $column, $value)</update>
+																<tooltip>decisionCellProblem($row, $column)</tooltip>
+															</dynamic-columns>
+															<computed-column name="description"
+																sortable="false"
+																type="tl.core:String"
+															>
+																<label>
+																	<en>Description</en>
+																	<de>Beschreibung</de>
+																</label>
+																<value>$row.get(`ehome.runtime:DecisionRow#description`)</value>
+																<update>$row.set(`ehome.runtime:DecisionRow#description`, $value)</update>
+															</computed-column>
+														</columns>
+														<rows>$decisionTable.get(`ehome.runtime:DecisionTable#rows`)</rows>
+													</table>
+												</case>
+											</switch>
+										</panel>
 									</pane>
 								</panes>
 							</split-panel>
