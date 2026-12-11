@@ -44,6 +44,11 @@
 							tool-class="de.haumacher.ehome.ai.logic.FunctionTools"
 						/>
 					</factory>
+					<factory name="ehome-external">
+						<implementation class="com.top_logic.ai.tool.api.registry.ReflectiveToolFactory"
+							tool-class="de.haumacher.ehome.ai.logic.ExternalTools"
+						/>
+					</factory>
 					<factory name="ehome-blocks">
 						<implementation class="com.top_logic.ai.tool.api.registry.ReflectiveToolFactory"
 							tool-class="de.haumacher.ehome.ai.logic.BlockTools"
@@ -289,6 +294,27 @@ Never deploy: the installer deploys the runtime image in the view "Runtime image
 						</tools>
 					</skill>
 
+					<skill name="EHome_externalValues"
+						description="Load to feed values from outside the installation into E-Home: the weather forecast for the controller's location (temperature, rain, wind, clouds, the forecast hours ahead) or any HTTP JSON service (a PV portal, a price API) as application datapoints that rules, pages and virtual devices read. Names the tools externalSources, saveExternalSource and deleteExternalSources."
+					>
+						<content><![CDATA[<workflow>
+An external source is fetched by the controller every 'interval' seconds; each binding feeds one application datapoint from the response. A rule reads a fed datapoint like any other (@weather.temperature > 25).
+1. `externalSources` - the project's sources and what the controller would refuse of them, the variables of the preset open-meteo with their types and units, the limits (8 sources, 32 bindings, interval 300..86400 s).
+2. The datapoints to feed: `automation` lists the application datapoints. A fed datapoint is not writable and of a type the value fits (real for a temperature or an amount, unsigned or enumeration for the weather code, boolean or string from a URL); it is fed by no other binding and no schedule entry. Create the missing ones with `saveAutomation` ({"datapoints": [{"id": "weather.temperature", "label": "Außentemperatur Prognose", "type": "real", "unit": "°C"}]}).
+3. `saveExternalSource` with dryRun=true, then without: the weather forecast as {"id": "weather", "preset": "open-meteo", "interval": 900, "bindings": [{"datapoint": "weather.temperature", "variable": "temperature"}, {"datapoint": "weather.rain_3h", "variable": "precipitation_3h"}]}; a service of its own as {"id": "pv", "url": "https://...?lat={lat}&lon={lon}", "bindings": [{"datapoint": "pv.power", "path": "data.power", "scale": 0.001, "unit": "kW"}]}. {lat} and {lon} are the controller's location. Ask the user for the URL of a service of their own and where the value is in its answer; never invent one. A source saved again under its id is replaced whole.
+4. `deleteExternalSources` with dryRun first: the fed datapoints stay, unfed.
+Never deploy: the controller fetches a source after the installer deploys the runtime image in the view "Runtime image". The controller's location (Settings of the controller) decides the forecast.
+</workflow>]]></content>
+						<tools>
+							<tool name="ehome-external.externalSources"/>
+							<tool name="ehome-external.saveExternalSource"/>
+							<tool name="ehome-external.deleteExternalSources"/>
+							<tool name="ehome-rules.automation"/>
+							<tool name="ehome-rules.saveAutomation"/>
+							<tool name="ehome-diagnosis.imageProblems"/>
+						</tools>
+					</skill>
+
 					<skill name="EHome_diagnose"
 						description="Load when something did not happen as expected (&quot;why did the light not switch at 7?&quot;), when the runtime image is refused, or to find out what uses a datapoint: carries the recordings of the group monitor, the explanation of rules, the replay in the simulation and the problems of the runtime image."
 					>
@@ -318,6 +344,7 @@ Report the cause with the evidence (recorded values with times, the rule's condi
 							<skill name="EHome_rules"/>
 							<skill name="EHome_functionsAndPages"/>
 							<skill name="EHome_blocks"/>
+							<skill name="EHome_externalValues"/>
 							<skill name="EHome_diagnose"/>
 						</skills>
 					</agent>

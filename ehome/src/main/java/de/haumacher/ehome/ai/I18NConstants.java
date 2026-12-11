@@ -90,6 +90,16 @@ public class I18NConstants extends I18NConstantsBase {
 	public static ResKey2 COMMIT_BLOCK_CREATED__ROOM_NAME;
 
 	/**
+	 * @en External source {1} saved in {0}
+	 */
+	public static ResKey2 COMMIT_EXTERNAL_SOURCE_SAVED__PROJECT_SOURCE;
+
+	/**
+	 * @en External sources {1} deleted in {0}
+	 */
+	public static ResKey2 COMMIT_EXTERNAL_SOURCES_DELETED__PROJECT_SOURCES;
+
+	/**
 	 * @en Datapoints bound to the virtual device {0}
 	 */
 	public static ResKey1 COMMIT_BLOCK_BOUND__BLOCK;

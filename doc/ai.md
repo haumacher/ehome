@@ -184,6 +184,7 @@ The tools of `de.haumacher.ehome.ai.logic`, configured with their skills in
 | `EHome_rules` | writing, changing, explaining and trying rules, schedule entries and application datapoints; the rule language with worked patterns | `automation`, `explainRule`, `datapointUsage`, `checkAutomation`, `simulate`, `imageProblems` (`data.read`); `saveAutomation`, `deleteAutomation` (`data.write`) |
 | `EHome_functionsAndPages` | functions from the proposal or by hand, control pages | `proposeFunctions`, `dismissFunctions`, `createFunction`, `createPage` (`data.write`) |
 | `EHome_blocks` | virtual devices (room controller, sun shading, ...) | `blockTypes`, `blockStatus` (`data.read`); `createBlock`, `bindBlock` (`data.write`) |
+| `EHome_externalValues` | the weather forecast and HTTP JSON services feeding application datapoints (#252) | `externalSources` (`data.read`); `saveExternalSource`, `deleteExternalSources` (`data.write`) |
 | `EHome_diagnose` | "why did X not happen?" | `datapointUsage`, `explainRule`, `datapointRecordings`, `simulate`, `imageProblems`, `blockStatus` (`data.read`) |
 
 - **Definitions.** Rules, schedule entries and application datapoints are written in the JSON of the
