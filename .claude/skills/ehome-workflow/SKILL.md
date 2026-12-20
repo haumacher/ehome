@@ -1,11 +1,15 @@
 ---
 name: ehome-workflow
-description: The working method for developing E-Home and its HomeControl controller (both repositories are owned here) — orchestrating sub-agents in the two TopLogic Maven modules (the app ehome/ and the development tooling ehome-virtual/), adversarial probe reviews, the verification gate (checkstyle plus the full test run), the run loop against the local app with browser checks, GitHub-issue triage, TopLogic-gap bookkeeping (Trac tickets and doc/tl-todo.md), the commit discipline, and the model/import doctrines. Load at the start of any session doing feature or bug work on this repository.
+description: E-Home's part of the working method for developing E-Home and its HomeControl controller (both repositories are owned here); the general method is the personal skill dev-workflow, loaded first. This skill adds, under the same section numbers, what holds for this repository — the two TopLogic Maven modules (the app ehome/ and the development tooling ehome-virtual/), the contents of an agent brief, the probe traps, the verification gate (checkstyle plus the full test run) and its time budget, the run loop against the local app, TopLogic-gap bookkeeping (Trac tickets and doc/tl-todo.md), the commit discipline, the model/import doctrines and the controller on the desk. Load at the start of any session doing feature or bug work on this repository.
 ---
 
 # The E-Home working method
 
-This skill is the meta-knowledge of how a session on this repository should run. It complements,
+The general method — the operating loop, agent briefs, concurrency, the probe review, the gate,
+committing, the run loop, the doctrines, the worktree pattern — is the personal skill
+`dev-workflow` (`~/.claude/skills/dev-workflow/`). **Load `dev-workflow` first.** This skill is
+E-Home's part of it: its sections carry the same numbers and add what holds for this repository;
+where both speak, this one decides. It complements,
 never duplicates, `CLAUDE.md` (build facts, conventions, generated code, the TL view layer),
 `doc/tl-todo.md` (what waits for a newer TopLogic, with the TL Trac ticket numbers) and
 `doc/knx/schema-coverage.md` (which parts of the KNX project schema the model covers). Read all
@@ -21,7 +25,9 @@ local dev setup, without a public host or a public certificate (§11).
 
 ## 1. The operating loop
 
-Work is a pipeline, not a pile:
+The loop is `dev-workflow` §1. The queue is two issue lists, `gh issue list -R haumacher/ehome`
+and `gh issue list -R haumacher/homecontrol`; both are re-read at every loop step. The labels are
+the GitHub defaults (`bug`, `enhancement`, `question`, `documentation`).
 
 0. **Engine upgrade — only when the user asks for it.** Do not look for a newer TopLogic version
    or poll the TL tickets at the start of a session. When the user requests an upgrade, it is a
@@ -33,58 +39,20 @@ Work is a pipeline, not a pile:
    ticket list and its migration notes (the breaking changes to check against the app). A ticket
    closed or in testing (`get_ticket`) is not shipped unless the release lists it; the newest
    version is in `maven-metadata.xml` of `tl-parent-app` in the Nexus repository.
-1. **Intake**: user reports (chat, screenshots, ETS XML snippets, GitHub issues) and the open
-   issues at `haumacher/ehome`. Bugs outrank queued features. Triage every new GitHub issue with a
-   diagnosis comment *before* fixing; use the repository's labels (`bug`, `enhancement`,
-   `question`, `documentation` — the GitHub defaults; do not invent new ones without the user).
-2. **Reproduce before dispatching.** An import or model report gets a headless reproduction
-   first: a JUnit test in the `TestEtsImport` harness against `ehome/samples/Test.knxproj` or a fixture
-   in `ehome/src/test/fixtures/` (§4 for the traps). A UI report gets a look at the running app
-   (§7) — a Playwright snapshot of the view, not a guess from the `.view.xml`. Know whether it is
-   a real bug, an engine gap already recorded in `doc/tl-todo.md`, or your own probe error before
-   an agent burns tokens. If the main tree is agent-owned, reproduce in a git worktree at HEAD
-   (`git worktree add <scratch>/repro <commit>`), never in the live tree.
-3. **Dispatch** one sub-agent per coherent package (§2). Sequential by default; parallel only with
-   disjoint file ownership stated in both briefs (§3). The natural split is importer/Java versus
-   views/configuration — but see §3 on why one app module makes parallel work rare.
-4. **Review with a novel probe** (§4). Non-negotiable.
-5. **Gate** (§5), **commit to master and push** (§6), **restart the app and check it** (§7),
-   close the issue with the fixing commit plus a summary comment naming the regression test.
-6. **Loop back to step 1 — immediately, in the same turn.** A closed issue is not the end of a
-   pass; it is the start of the next package. Re-read `gh issue list -R haumacher/ehome` and
-   `gh issue list -R haumacher/homecontrol` and take the next actionable issue without waiting for
-   the user. "Blocked on the firmware" or "needs a public host" is not a reason to stop: fix the
-   firmware, build the local path (§11). Anything you defer becomes an issue (or, for an engine
-   gap, a TL ticket plus a `doc/tl-todo.md` entry), so a crashed session loses nothing.
 
-**When a pass ends.** A pass ends only when both issue lists hold nothing actionable — never
-earlier. These are *not* reasons to end the turn:
+- **Reproduce**: an import or model report gets a JUnit test in the `TestEtsImport` harness
+  against `ehome/samples/Test.knxproj` or a fixture in `ehome/src/test/fixtures/` (§4 for the
+  traps); a UI report gets a Playwright snapshot of the view in the running app (§7), not a guess
+  from the `.view.xml`. An engine gap may already be recorded in `doc/tl-todo.md`.
+- **Dispatch**: the natural split is importer/Java versus views/configuration — but see §3 on why
+  one app module makes parallel work rare.
+- **Never a reason to stop**: "blocked on the firmware" or "needs a public host" — fix the
+  firmware, build the local path (§11). What is deferred becomes an issue or, for an engine gap, a
+  TL ticket plus a `doc/tl-todo.md` entry (§8).
 
-- a package was committed and pushed, or a run notice was written (a run notice is a progress
-  line, not a hand-off; write it and continue with the next issue);
-- a number of issues was done, the work "reached a good checkpoint", or the session has run long
-  (the context is summarized automatically; there is no reason to wrap up early);
-- the next issue is large, touches the model, or needs the controller on the desk;
-- a background agent is still running (wait for its notification, or work the next package with
-  disjoint files meanwhile, §3);
-- an issue needs a decision from the user. Post the question as a comment on that issue (with
-  the options and a recommendation), skip it, and take the next one. If the decision has a
-  sensible default, take the default, say so in the issue, and implement it (§9).
+## 2. Agent briefs
 
-An issue is not actionable only if it waits on something outside the session: an answer the user
-has to give (asked in the issue, per above), an upstream TopLogic fix (recorded in
-`doc/tl-todo.md`), or a physical action only the user can do. The final message of a pass lists
-every open issue that remains with the one reason it is not actionable; an open issue without
-such a reason means the pass was not finished — go back and do it.
-
-Track packages with TaskCreate/TaskUpdate; keep statuses honest (in_progress on dispatch,
-completed only after the commit is pushed).
-
-## 2. Agent briefs — what makes them work
-
-Use Opus for feature/bug packages (standing directive: Opus or cheaper; Sonnet only for genuinely
-mechanical chores). Run in background; you'll be notified. A brief that produces a good delivery
-contains, in order:
+The blocks of a brief (`dev-workflow` §2) with E-Home's content:
 
 - **Grounding**: "Read CLAUDE.md, doc/tl-todo.md and doc/knx/schema-coverage.md. Study <the
   specific packages, classes, model files, views and tests that are the behavioral contract>."
@@ -181,39 +149,14 @@ contains, in order:
   half-done — cut whole items only, refuse in-app with a visible reason, and report every cut**;
   an engine limitation is not silently worked around: name it in the report so it becomes a TL
   ticket and a `doc/tl-todo.md` entry (§8).
-- **Ask for a report**: mechanism chosen and why, alternatives rejected, cuts, engine gaps hit,
-  test count before/after. The report is your review input; a vague report predicts a vague
-  delivery.
 
-**Reworks go back to the same agent** via SendMessage with the failing probe path and the demand:
-*fix it generally, not to the probe*. If several rework rounds fail, question the architecture,
-not the tests.
+After a crash (`dev-workflow` §2): the transcripts are under
+`~/.claude/projects/-home-haui-devel-ehome/`, the compile check is `./mvnw -q compile`, and the
+app is gone (`ss -ltnp | grep 8080`; restart per §7). A quiet agent transcript with a busy `java`
+process is a TopLogic build booting its service stack, not a stall.
 
-**Stalled agents are real.** If a background agent's transcript goes quiet: arm a Monitor on the
-output file's mtime (10-minute quiet threshold, until-loop, not tail -f). **The tasks-dir output
-path is a symlink — stat it with `-L`**, or the monitor reads the symlink's own never-changing
-mtime and cries wolf in exact 600 s increments. Verify before acting on any event: a quiet
-transcript with a busy `java` process is a TopLogic build booting its service stack, not a stall.
-On silence: nudge-resume via SendMessage ("Resume exactly where you left off: <last visible
-step>"). If the transcript stays frozen after a resume, the agent is dead — take the remainder
-over yourself; its uncommitted work is usually further along than the last message suggests
-(`git status`, then run the tests before redoing anything).
+## 3. Concurrency
 
-**Crash recovery.** The crashed session's transcript is
-`~/.claude/projects/-home-haui-devel-ehome/<session-id>.jsonl`; its sub-agents' transcripts are
-`<session-id>/subagents/agent-*.jsonl` beside it; `~/.claude/tasks/<session-id>/` holds the task
-list. Pull the last `Agent` tool_use out of the session transcript with a short python filter —
-that is the brief, verbatim — and the last tool calls out of the newest sub-agent transcript to see
-where it died. The agent's uncommitted work is in the tree: `git status`, `./mvnw -q compile`,
-then **re-dispatch the same brief with a resume preamble** stating exactly what exists, what
-compiles, and what is not started; never redo the work. The app does **not** survive a crash
-(`ss -ltnp | grep 8080`; restart per §7). Check `gh issue list` immediately — reports filed during
-the crash are untriaged.
-
-## 3. Concurrency — the rules
-
-- **Never let two agents edit the same file.** When parallelizing, write an explicit FILE BOUNDARY
-  paragraph into *both* briefs ("do not touch X, Y, Z; if you must, STOP and report").
 - **The model XML has one owner per round.** A model change regenerates the Java bindings through
   `tl:generate-java`, and an install overwrites the one `1.0.0-SNAPSHOT` in `~/.m2` that the other
   trees' tooling builds resolve. Whoever changes a model file owns the regeneration and the
@@ -226,22 +169,17 @@ the crash are untriaged.
   artifacts (the tooling resolves the app from the reactor there).
 - **One app instance per tree.** The running app holds the H2 database in the root `tmp/` and port
   8080; a worktree that needs its own app starts it with `-Dtl.port=8081` and gets its own `tmp/`.
-- A commit made while an agent has uncommitted work in the tree must be **selective**
-  (`git add <files>`).
 
-## 4. The probe review (the quality mechanism)
+## 4. The probe review
 
-After a delivery reports done and before committing: **write a test the agent never saw**,
-composing the new feature with pre-existing features — import `TestDetails.knxproj` *and*
-`TestDynamic.knxproj` into one KB, re-import a project into existing data, read labels in `de`
-and `en`, a parameter block without a title of its own, a group address in each style, a device
-without a location, a conditional channel whose parameter takes the default case. Good probes ask
-"is the mechanism general?" not "does the happy path work?". Keep passing probes as permanent
-tests (named `Test<Feature>Probe`, in package `test.<package>` with a `suite()`, wrapped like
-`TestEtsImport` when they need the KB).
+Probes that compose (`dev-workflow` §4): import `TestDetails.knxproj` *and* `TestDynamic.knxproj`
+into one KB, re-import a project into existing data, read labels in `de` and `en`, a parameter
+block without a title of its own, a group address in each style, a device without a location, a
+conditional channel whose parameter takes the default case. Passing probes stay as tests named
+`Test<Feature>Probe`, in package `test.<package>` with a `suite()`, wrapped like `TestEtsImport`
+when they need the KB.
 
-**Expect your own probes to be wrong first.** The recurring traps — check these before blaming the
-delivery:
+E-Home's traps, beside the general ones:
 
 - **Nothing ran.** `./mvnw test` without `-DskipTests=false` is green with zero tests. Read the
   `Tests run:` line, not the banner.
@@ -283,29 +221,17 @@ delivery:
   `url:` line it prints instead of assuming 8080.
 - **TopLogic build output bypasses `-q`.** The install boots the full service stack through
   log4j; filter with `grep -E "^\[ERROR\]|BUILD (SUCCESS|FAILURE)"` instead of `-q` or `tail`.
-- **The Playwright MCP writes into the repository root** (`.playwright-mcp/`, snapshots, console
-  logs and screenshots), not the scratchpad. The directory is in `.gitignore`; still add files by
-  name rather than `git add -A`, because a screenshot saved elsewhere is not.
 - **`tmp/` is the database, and it is the user's.** `tmp/h2.mv.db` and `tmp/app-data` survive
   restarts, which is what you want (imported sample projects stay). Never `rm -rf tmp/`. When a
   model change cannot be migrated or `root`/`root1234` is refused (the initial password applies
   only to a fresh DB), **ask first**, then move the old data aside (`mv tmp tmp.bak-<timestamp>`)
   and start the app on an empty directory, so the old state stays restorable. `rm -rf` is for
   worktrees and files you created yourself under the session scratchpad, nothing else.
-- **The Bash tool resets its working directory between calls.** Use absolute paths or one `cd`
-  per command, and never `git add -A` after a relative `cd ..`.
 - **`pkill -f <pattern>` matches your own shell** when the pattern appears in the command line you
   are running. Stop the app through its endpoint instead: `curl -sf http://localhost:8080/admin/stop`,
   or by port: `kill $(ss -ltnp | grep ':8080' | sed -E 's/.*pid=([0-9]+).*/\1/')`, in its own call.
-- **A merge is not gated by the commits it merges.** Run the gate on the merged tree before
-  pushing, even when every branch was green on its own.
 
-When a probe legitimately fails: send it back (§2). When it exposes something deeper than the
-package (a model gap, an import that loses information, a view that cannot express the structure),
-fix small ones yourself with a regression test; spawn a package for large ones; and when the cause
-is the engine, file the TL ticket and record it (§8). Two classics to stay paranoid about: silent
-refusals (nothing may decline without a visible message), and an import that overwrites what the
-user edited after the previous import.
+Stay paranoid about an import that overwrites what the user edited after the previous import.
 
 ## 5. The verification gate (before every commit)
 
@@ -476,11 +402,6 @@ Parallel packages work when, and only when, they are physically separated:
   push.
 - After a merge, `git ls-files` the new directories the report names; the `.gitignore` rules
   (`/tmp/`, `target/` and `tmp/` of the modules) can swallow a wrongly placed source directory.
-- **A session limit kills every running agent at once** (HTTP 429 mid-flight). Their uncommitted
-  work is in the trees; when the limit resets, `SendMessage` each one "Resume exactly where you
-  left off: <its last visible step, read from the transcript's last tool calls>" rather than
-  re-dispatching. Make the stall monitor grep the transcript tail for "session limit" so the two
-  cases are told apart.
 
 ## 11. The controller — the second half of the product
 
@@ -533,4 +454,3 @@ Parallel packages work when, and only when, they are physically separated:
 - **The paired state.** An enrolled device holds the project's installation key and refuses unsigned
   images; only a new enrollment or the factory reset changes that. E-Home signs every image it
   deploys; restoring a device image means deploying it from E-Home, not pushing it unsigned.
-
