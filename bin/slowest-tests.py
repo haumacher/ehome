@@ -16,7 +16,7 @@ classes are also listed by their wall time, which counts the time from the end o
 class's first test to the end of its last test, so its setup (and the teardown of the class before
 it) belongs to it.
 
-The budget (.claude/skills/ehome-workflow/SKILL.md, section 2): all suites together at most 95 s, a new
+The budget (CLAUDE.md, "Working method"): the app's suite at most 150 s, the tooling's 36 s, a new
 test class at most 5 s unless its javadoc names why it needs more.
 """
 import os
