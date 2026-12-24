@@ -25,7 +25,7 @@ public class DeviceResourceProvider extends WrapperResourceProvider {
 	 * Creates a {@link DeviceResourceProvider}.
 	 */
 	public DeviceResourceProvider() {
-		super(null);
+		super();
 	}
 
 	@Override

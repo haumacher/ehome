@@ -879,22 +879,15 @@ public final class DecisionTables {
 		if (syntax) {
 			return syntaxProblem(stored, attribute, text);
 		}
-		ResKey syntaxProblem = syntaxProblem(stored, attribute, text);
-		if (syntaxProblem != null) {
-			// A cell of the grid keeps what was typed and shows its problem: the grid edits in place,
-			// where a refused value would be lost.
-			return isCell(stored, attribute) ? syntaxProblem : null;
+		if (syntaxProblem(stored, attribute, text) != null) {
+			// Reported as the error of the field, not again as a warning.
+			return null;
 		}
 		ResKey problem = tableProblem(stored, attribute, text);
 		if (problem != null || stored instanceof DecisionTable || stored instanceof DecisionRow) {
 			return problem;
 		}
 		return RuleExport.fieldProblem(obj, attribute, value, false);
-	}
-
-	private static boolean isCell(TLObject obj, String attribute) {
-		return (obj instanceof DecisionCondition && attribute.equals("text"))
-			|| (obj instanceof DecisionValue && attribute.equals("value"));
 	}
 
 	private static ResKey syntaxProblem(TLObject obj, String attribute, String text) {

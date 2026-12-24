@@ -31,7 +31,6 @@ import com.top_logic.knowledge.service.PersistencyLayer;
 import com.top_logic.knowledge.service.Transaction;
 import com.top_logic.knowledge.wrap.person.PersonManager;
 import com.top_logic.layout.provider.LabelProviderService;
-import com.top_logic.layout.view.channel.ViewScripts;
 import com.top_logic.model.TLClass;
 import com.top_logic.model.TLObject;
 import com.top_logic.model.TLStructuredTypePart;
@@ -39,6 +38,7 @@ import com.top_logic.model.search.expr.SearchExpression;
 import com.top_logic.model.search.expr.config.ExprFormat;
 import com.top_logic.model.search.expr.query.QueryExecutor;
 import com.top_logic.model.search.providers.OptionsByExpression;
+import com.top_logic.model.search.script.ImplicitVariables;
 import com.top_logic.model.util.TLModelUtil;
 import com.top_logic.util.error.TopLogicException;
 import com.top_logic.util.model.ModelService;
@@ -151,9 +151,9 @@ public class TestProgrammingPath extends BasicTestCase {
 			// The dialog opens with the devices in programming mode; the line is asked for "Line" only.
 			Element target = element(SCAN, "channel", "name", "target");
 			assertEquals(ScanTarget.PROGRAMMING_MODE,
-				ViewScripts.compile(ExprFormat.INSTANCE.getValue("init", target.getAttribute("init")), List.of()).execute());
+				ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("init", target.getAttribute("init")), List.of()).execute());
 			Element lineShown = element(SCAN, "visible-if", "input", "target");
-			QueryExecutor shown = ViewScripts.compile(ExprFormat.INSTANCE.getValue("expr", lineShown.getAttribute("expr")),
+			QueryExecutor shown = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("expr", lineShown.getAttribute("expr")),
 				List.of("target"));
 			for (ScanTarget choice : ScanTarget.values()) {
 				assertEquals(choice.name(), Boolean.valueOf(choice == ScanTarget.LINE), shown.execute(choice));
@@ -288,17 +288,17 @@ public class TestProgrammingPath extends BasicTestCase {
 		List<String> inputs = List.of(choiceChannel.getAttribute("inputs").split("\\s*,\\s*"));
 		assertEquals(List.of("project", "address", "selectedGateway", "selectedController"), inputs);
 		String choiceText = choiceChannel.getElementsByTagName("expr").item(0).getTextContent();
-		QueryExecutor choice = ViewScripts.compile(ExprFormat.INSTANCE.getValue("expr", choiceText), inputs);
+		QueryExecutor choice = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("expr", choiceText), inputs);
 
 		Element veto = element(DIALOG, "disabled-if", "expr", "$choice");
 		Element command = (Element) veto.getParentNode().getParentNode();
 		assertEquals(List.of("project", "choice"), List.of(command.getAttribute("inputs").split("\\s*,\\s*")));
-		QueryExecutor refusal = ViewScripts.compile(ExprFormat.INSTANCE.getValue("expr", veto.getAttribute("expr")),
+		QueryExecutor refusal = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("expr", veto.getAttribute("expr")),
 			List.of("project", "choice"));
 
 		NodeList functions = command.getElementsByTagName("function");
 		assertEquals(1, functions.getLength());
-		QueryExecutor apply = ViewScripts.compile(
+		QueryExecutor apply = ImplicitVariables.compile(
 			ExprFormat.INSTANCE.getValue("function", functions.item(0).getTextContent()), List.of("project", "choice"));
 		return (project, address, gateway, controller) -> {
 			Object decided = choice.execute(project, address, gateway, controller);
@@ -314,7 +314,7 @@ public class TestProgrammingPath extends BasicTestCase {
 	private static Object init(String channel, TLObject project) throws Exception {
 		Element element = element(DIALOG, "channel", "name", channel);
 		assertEquals("project", element.getAttribute("inputs"));
-		QueryExecutor init = ViewScripts.compile(ExprFormat.INSTANCE.getValue("init", element.getAttribute("init")),
+		QueryExecutor init = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("init", element.getAttribute("init")),
 			List.of("project"));
 		return TestDeviceChanges.asRoot(Locale.ENGLISH, () -> init.execute(project));
 	}
@@ -327,7 +327,7 @@ public class TestProgrammingPath extends BasicTestCase {
 		// The last input only re-decides the rule when a bus session or a controller changes (haumacher/ehome #161).
 		assertEquals(List.of("project", "target", "line", "busState"), inputs);
 		inputs = inputs.subList(0, 3);
-		return ViewScripts.compile(ExprFormat.INSTANCE.getValue("expr", rule.getAttribute("expr")), inputs);
+		return ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("expr", rule.getAttribute("expr")), inputs);
 	}
 
 	private static Element element(String file, String tag, String attribute, String containing) throws Exception {

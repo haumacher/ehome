@@ -49,6 +49,7 @@ import com.top_logic.ai.mcp.server.authentication.McpAuthenticationFilter;
 import com.top_logic.base.security.device.TLSecurityDeviceManager;
 import com.top_logic.base.services.InitialGroupManager;
 import com.top_logic.base.services.InitialRolesManager;
+import com.top_logic.basic.AliasManager;
 import com.top_logic.basic.module.ModuleUtil;
 import com.top_logic.basic.module.services.ServletContextService;
 import com.top_logic.basic.util.ResKey;
@@ -104,6 +105,8 @@ import de.haumacher.ehome.runtime.Json;
 @SuppressWarnings("javadoc")
 public class TestMcpEndpoint extends BasicTestCase {
 
+	private static final String HOST_VARIABLE = "tl_host";
+
 	private static final String CONTEXT = "/ehome";
 
 	private static final String QUERY = "model-query__query";
@@ -149,6 +152,8 @@ public class TestMcpEndpoint extends BasicTestCase {
 		}
 		_server.setHandler(context);
 		_server.start();
+		// The consent is given outside of a request here, where the issuer is the configured address.
+		host("http://127.0.0.1:" + _connector.getLocalPort());
 
 		// The MCP service initializes its transport with the servlet context of the application.
 		ServletContextService.startUpServletContextService(context.getServletContext());
@@ -157,6 +162,7 @@ public class TestMcpEndpoint extends BasicTestCase {
 
 	@Override
 	protected void tearDown() throws Exception {
+		host(null);
 		ModuleUtil.INSTANCE.shutDown(ServletContextService.Module.INSTANCE);
 		_server.stop();
 		_fixture.tearDown();
@@ -457,6 +463,16 @@ public class TestMcpEndpoint extends BasicTestCase {
 		List<String> groups = permissions.getPermissions().stream().filter(p -> permissions.isAvailable(p, owner))
 			.map(p -> p.getName()).toList();
 		return AccessTokens.create(owner, "test", null, groups, null).plain();
+	}
+
+	/** Sets the address of the application (<code>tl_host</code>), <code>null</code> for none. */
+	private static void host(String address) {
+		if (address == null) {
+			System.clearProperty(HOST_VARIABLE);
+		} else {
+			System.setProperty(HOST_VARIABLE, address);
+		}
+		AliasManager.getInstance().reload();
 	}
 
 	private String base() {

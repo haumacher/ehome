@@ -125,7 +125,7 @@
         #("The image refuses the virtual device:"@en, "Das Abbild lehnt das virtuelle Gerät ab:"@de).localize() + "\n" + $problem)
 })]]></expr>
 		</derived-channel>
-		<!-- The name of this page for the assistant (app.view.xml, <page-selection> below). -->
+		<!-- The name of this page for the assistant (app.view.xml, <feed-channel> below). -->
 		<derived-channel name="assistantPage"
 			expr="'Project, tab Virtual devices'"
 		/>
@@ -141,17 +141,14 @@
 				unit="%"
 			>
 				<!-- What the assistant is told about this page: its name and its selection (app.view.xml). -->
-				<page-selection to="pageView">
-					<inputs>
-						<input channel="assistantPage"/>
-					</inputs>
-				</page-selection>
-				<page-selection to="pageSelection">
-					<inputs>
-						<input channel="block"/>
-						<input channel="project"/>
-					</inputs>
-				</page-selection>
+				<feed-channel
+					channel="window:pageView"
+					inputs="assistantPage"
+				/>
+				<feed-channel
+					channel="window:pageSelection"
+					inputs="block, project"
+				/>
 				<panel>
 					<title>
 						<en>Virtual devices</en>

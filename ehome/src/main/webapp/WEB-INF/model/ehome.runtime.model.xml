@@ -2325,6 +2325,7 @@
 				>
 					<annotations>
 						<constraints>
+							<rule-constraint syntax="true"/>
 							<rule-constraint/>
 						</constraints>
 					</annotations>
@@ -2349,6 +2350,7 @@
 				>
 					<annotations>
 						<constraints>
+							<rule-constraint syntax="true"/>
 							<rule-constraint/>
 						</constraints>
 					</annotations>

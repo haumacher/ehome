@@ -16,7 +16,7 @@
 						name="scripted"
 					/>
 				</providers>
-				<model-catalog fetch-remote-catalog="false">
+				<model-catalog>
 					<model-overrides>
 						<model name="scripted-model"
 							context-window="200000"

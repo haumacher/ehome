@@ -261,7 +261,9 @@ models. The use is billed to the account of the key.
 The MCP endpoint for external agents (`/ehome/mcp`, `doc/ai.md`) is on and admits the OAuth sign-in
 with the E-Home account (E-Home is its own authorization server, TL #30274) and personal access
 tokens. Behind the nginx of the example, its location `/ehome/mcp` passes the server-sent events
-unbuffered; a proxy of its own needs the same (`proxy_buffering off` or its equivalent).
+unbuffered; a proxy of its own needs the same (`proxy_buffering off` or its equivalent). A client
+uploads a file to a one-time address below `/ehome/mcp-upload/`; the address is its credential, so the
+example keeps this location out of the access log, and a proxy of its own should too.
 
 The sign-in needs from the installation:
 

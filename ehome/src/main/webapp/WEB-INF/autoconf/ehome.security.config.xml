@@ -622,12 +622,10 @@
 						owner's by the policy the module ships (tl-ai-core.chatSecurity.config.xml). The types
 						below are read and written by the modules' code and by technical administrators only: the agents and skills authored
 						in the running application (E-Home's agents are configured, technical administrators author
-						further ones), the pages an agent publishes (the group "workspace", granted to nobody),
-						and the period of the agent monitor of the administration (transient).
+						further ones) and the period of the agent monitor of the administration (transient).
 					-->
 					<class name="tl.ai.core:Agent" internal="true"/>
 					<class name="tl.ai.core:Skill" internal="true"/>
-					<class name="tl.ai.htmlpages:GeneratedHtmlPage" internal="true"/>
 					<class name="tl.ai.monitor:Period" internal="true"/>
 					<!-- The open enrollment code of a project: its owners and editors only, a viewer must not enroll a controller. -->
 					<part name="ehome.project:Project#enrollmentCode">

@@ -30,10 +30,10 @@ import com.top_logic.knowledge.service.PersistencyLayer;
 import com.top_logic.knowledge.service.Transaction;
 import com.top_logic.knowledge.wrap.person.PersonManager;
 import com.top_logic.layout.provider.LabelProviderService;
-import com.top_logic.layout.view.channel.ViewScripts;
 import com.top_logic.model.TLObject;
 import com.top_logic.model.search.expr.config.ExprFormat;
 import com.top_logic.model.search.expr.query.QueryExecutor;
+import com.top_logic.model.search.script.ImplicitVariables;
 import com.top_logic.model.util.TLModelUtil;
 import com.top_logic.util.Resources;
 import com.top_logic.util.model.ModelService;
@@ -250,7 +250,7 @@ public class TestObjectKinds extends BasicTestCase {
 	}
 
 	private static void setType(TLObject template, Map<String, Object> kind, TLObject type) throws Exception {
-		QueryExecutor set = ViewScripts.compile(
+		QueryExecutor set = ImplicitVariables.compile(
 			ExprFormat.INSTANCE.getValue("function", "templateKindSetType($template, $kind, $value)"),
 			List.of("template", "kind", "value"));
 		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
@@ -262,7 +262,7 @@ public class TestObjectKinds extends BasicTestCase {
 	/** The rows of the tab "Communication objects" as the view computes them. */
 	@SuppressWarnings("unchecked")
 	private static List<Map<String, Object>> viewKinds(TLObject program, TLObject project) throws Exception {
-		QueryExecutor rows = ViewScripts.compile(ExprFormat.INSTANCE.getValue("rows", rows("templateKinds")),
+		QueryExecutor rows = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("rows", rows("templateKinds")),
 			List.of("program", "project"));
 		List<Map<String, Object>> result = new ArrayList<>();
 		for (Object row : (Collection<?>) asRoot(() -> rows.execute(program, project))) {
@@ -273,7 +273,7 @@ public class TestObjectKinds extends BasicTestCase {
 
 	/** The programs of the overview with its switch on, in the context of the given project. */
 	private static List<?> programs(TLObject project) throws Exception {
-		QueryExecutor rows = ViewScripts.compile(ExprFormat.INSTANCE.getValue("rows", rows("untypedOnly")),
+		QueryExecutor rows = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("rows", rows("untypedOnly")),
 			List.of("untypedOnly", "project"));
 		return new ArrayList<>((Collection<?>) asRoot(() -> rows.execute(Boolean.TRUE, project)));
 	}

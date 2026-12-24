@@ -18,7 +18,7 @@
 		<channel name="localHost"/>
 		<channel name="useNat"/>
 		<channel name="noMulticast"/>
-		<!-- The name of this page for the assistant (app.view.xml, <page-selection> below). -->
+		<!-- The name of this page for the assistant (app.view.xml, <feed-channel> below). -->
 		<derived-channel name="assistantPage"
 			expr="'Discover (KNX gateways on the network)'"
 		/>
@@ -26,11 +26,10 @@
 
 	<panel>
 		<!-- What the assistant is told about this page: its name and its selection (app.view.xml). -->
-		<page-selection to="pageView">
-			<inputs>
-				<input channel="assistantPage"/>
-			</inputs>
-		</page-selection>
+		<feed-channel
+			channel="window:pageView"
+			inputs="assistantPage"
+		/>
 		<title>
 			<en>KNX gateways</en>
 			<de>KNX-Gateways</de>

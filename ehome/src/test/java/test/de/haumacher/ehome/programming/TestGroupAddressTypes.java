@@ -30,10 +30,10 @@ import com.top_logic.knowledge.service.PersistencyLayer;
 import com.top_logic.knowledge.service.Transaction;
 import com.top_logic.knowledge.wrap.person.PersonManager;
 import com.top_logic.layout.provider.LabelProviderService;
-import com.top_logic.layout.view.channel.ViewScripts;
 import com.top_logic.model.TLObject;
 import com.top_logic.model.search.expr.config.ExprFormat;
 import com.top_logic.model.search.expr.query.QueryExecutor;
+import com.top_logic.model.search.script.ImplicitVariables;
 import com.top_logic.util.error.TopLogicException;
 import com.top_logic.util.model.ModelService;
 
@@ -226,7 +226,7 @@ public class TestGroupAddressTypes extends BasicTestCase {
 			Element element = (Element) nodes.item(n);
 			String text = element.hasAttribute("function") ? element.getAttribute("function") : element.getTextContent();
 			if (containing == null || text.contains(containing)) {
-				return ViewScripts.compile(ExprFormat.INSTANCE.getValue(tag, text), List.of(variables));
+				return ImplicitVariables.compile(ExprFormat.INSTANCE.getValue(tag, text), List.of(variables));
 			}
 		}
 		fail("No script " + tag + " in " + view);

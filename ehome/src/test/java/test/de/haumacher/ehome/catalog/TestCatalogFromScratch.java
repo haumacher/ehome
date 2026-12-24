@@ -36,7 +36,6 @@ import com.top_logic.knowledge.wrap.person.Person;
 import com.top_logic.knowledge.wrap.person.PersonManager;
 import com.top_logic.layout.provider.LabelProviderService;
 import com.top_logic.layout.provider.MetaLabelProvider;
-import com.top_logic.layout.view.channel.ViewScripts;
 import com.top_logic.model.TLClass;
 import com.top_logic.model.TLObject;
 import com.top_logic.model.TLStructuredTypePart;
@@ -44,6 +43,7 @@ import com.top_logic.model.annotate.TLConstraints;
 import com.top_logic.model.annotate.util.ConstraintCheck;
 import com.top_logic.model.search.expr.config.ExprFormat;
 import com.top_logic.model.search.expr.query.QueryExecutor;
+import com.top_logic.model.search.script.ImplicitVariables;
 import com.top_logic.model.util.TLModelUtil;
 import com.top_logic.util.Resources;
 import com.top_logic.util.TLContext;
@@ -669,7 +669,7 @@ public class TestCatalogFromScratch extends BasicTestCase {
 
 	private void checkCatalogTree() throws Exception {
 		// The children of the catalog tree, by the script of the view.
-		QueryExecutor children = ViewScripts.compile(ExprFormat.INSTANCE.getValue("children",
+		QueryExecutor children = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("children",
 			viewScript("src/main/webapp/WEB-INF/views/catalogs.view.xml", "children")), List.of("node"));
 		TLObject root = TLModelUtil.findType("ehome.catalog:ManufacturerRoot").getModule().getSingleton("ROOT");
 		assertTrue(childrenOf(children, root).contains(_manufacturer));

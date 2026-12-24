@@ -63,7 +63,7 @@
 			inputs="controller"
 			observed-types="ehome.runtime:Controller"
 		/>
-		<!-- The name of this page for the assistant (app.view.xml, <page-selection> below). -->
+		<!-- The name of this page for the assistant (app.view.xml, <feed-channel> below). -->
 		<derived-channel name="assistantPage"
 			expr="'Project, tab Controllers'"
 		/>
@@ -79,17 +79,14 @@
 				unit="%"
 			>
 				<!-- What the assistant is told about this page: its name and its selection (app.view.xml). -->
-				<page-selection to="pageView">
-					<inputs>
-						<input channel="assistantPage"/>
-					</inputs>
-				</page-selection>
-				<page-selection to="pageSelection">
-					<inputs>
-						<input channel="controller"/>
-						<input channel="project"/>
-					</inputs>
-				</page-selection>
+				<feed-channel
+					channel="window:pageView"
+					inputs="assistantPage"
+				/>
+				<feed-channel
+					channel="window:pageSelection"
+					inputs="controller, project"
+				/>
 				<panel>
 					<title>
 						<en>Controllers of the project</en>

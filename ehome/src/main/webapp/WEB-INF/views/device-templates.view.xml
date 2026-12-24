@@ -85,7 +85,7 @@
 		<derived-channel name="noPreset"
 			expr="#('Select a preset. A preset is saved from a configured channel of a device (tab Presets of the device).'@en, 'Wählen Sie eine Voreinstellung aus. Eine Voreinstellung wird aus einem konfigurierten Kanal eines Geräts gespeichert (Reiter Voreinstellungen des Geräts).'@de)"
 		/>
-		<!-- The name of this page for the assistant (app.view.xml, <page-selection> below). -->
+		<!-- The name of this page for the assistant (app.view.xml, <feed-channel> below). -->
 		<derived-channel name="assistantPage"
 			expr="'Device templates'"
 		/>
@@ -101,17 +101,14 @@
 				unit="%"
 			>
 				<!-- What the assistant is told about this page: its name and its selection (app.view.xml). -->
-				<page-selection to="pageView">
-					<inputs>
-						<input channel="assistantPage"/>
-					</inputs>
-				</page-selection>
-				<page-selection to="pageSelection">
-					<inputs>
-						<input channel="template"/>
-						<input channel="program"/>
-					</inputs>
-				</page-selection>
+				<feed-channel
+					channel="window:pageView"
+					inputs="assistantPage"
+				/>
+				<feed-channel
+					channel="window:pageSelection"
+					inputs="template, program"
+				/>
 				<panel>
 					<title>
 						<en>Device types</en>
@@ -666,7 +663,7 @@
 																	<field attribute="purpose"/>
 																	<field attribute="kind"/>
 																	<field attribute="operations"/>
-																	<composition-table attribute="objects">
+																	<attribute-table attribute="objects">
 																		<columns>
 																			<column attribute="label"
 																				width="300"
@@ -674,7 +671,7 @@
 																			<column attribute="placement"/>
 																			<column attribute="role"/>
 																		</columns>
-																	</composition-table>
+																	</attribute-table>
 																</form>
 																<panel>
 																	<title>

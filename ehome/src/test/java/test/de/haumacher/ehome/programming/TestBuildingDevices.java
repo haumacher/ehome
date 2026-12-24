@@ -31,11 +31,11 @@ import com.top_logic.knowledge.service.Transaction;
 import com.top_logic.knowledge.wrap.person.Person;
 import com.top_logic.knowledge.wrap.person.PersonManager;
 import com.top_logic.layout.provider.LabelProviderService;
-import com.top_logic.layout.view.channel.ViewScripts;
 import com.top_logic.model.TLClass;
 import com.top_logic.model.TLObject;
 import com.top_logic.model.search.expr.config.ExprFormat;
 import com.top_logic.model.search.expr.query.QueryExecutor;
+import com.top_logic.model.search.script.ImplicitVariables;
 import com.top_logic.model.util.TLModelUtil;
 import com.top_logic.util.TLContext;
 import com.top_logic.util.error.TopLogicException;
@@ -332,7 +332,7 @@ public class TestBuildingDevices extends BasicTestCase {
 	 * values on execution) without declaring them.
 	 */
 	private static QueryExecutor script(String source, String... variables) throws Exception {
-		return ViewScripts.compile(ExprFormat.INSTANCE.getValue("script", source), List.of(variables));
+		return ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("script", source), List.of(variables));
 	}
 
 	private static String viewText(String file, String element, int index) throws Exception {

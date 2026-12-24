@@ -25,7 +25,7 @@ public class EnumerationValueResourceProvider extends WrapperResourceProvider {
 	 * Creates a {@link EnumerationValueResourceProvider}.
 	 */
 	public EnumerationValueResourceProvider() {
-		super(null);
+		super();
 	}
 
 	@Override

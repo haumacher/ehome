@@ -27,11 +27,11 @@ import com.top_logic.knowledge.service.PersistencyLayer;
 import com.top_logic.knowledge.service.Transaction;
 import com.top_logic.knowledge.wrap.person.PersonManager;
 import com.top_logic.layout.provider.LabelProviderService;
-import com.top_logic.layout.view.channel.ViewScripts;
 import com.top_logic.model.TLClass;
 import com.top_logic.model.TLObject;
 import com.top_logic.model.search.expr.config.ExprFormat;
 import com.top_logic.model.search.expr.query.QueryExecutor;
+import com.top_logic.model.search.script.ImplicitVariables;
 import com.top_logic.model.util.TLModelUtil;
 import com.top_logic.util.model.ModelService;
 
@@ -141,7 +141,7 @@ public class TestBuildingContents extends BasicTestCase {
 		NodeList elements = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new File(BUILDINGS_VIEW))
 			.getElementsByTagName("rows");
 		String source = ((Element) elements.item(index)).getTextContent();
-		return ViewScripts.compile(ExprFormat.INSTANCE.getValue("script", source), List.of("part"));
+		return ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("script", source), List.of("part"));
 	}
 
 	private static KnowledgeBase kb() {

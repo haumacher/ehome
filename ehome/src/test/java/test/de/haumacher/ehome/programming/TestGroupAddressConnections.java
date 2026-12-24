@@ -32,11 +32,11 @@ import com.top_logic.knowledge.service.Transaction;
 import com.top_logic.knowledge.wrap.person.Person;
 import com.top_logic.knowledge.wrap.person.PersonManager;
 import com.top_logic.layout.provider.LabelProviderService;
-import com.top_logic.layout.view.channel.ViewScripts;
 import com.top_logic.model.TLClassifier;
 import com.top_logic.model.TLObject;
 import com.top_logic.model.search.expr.config.ExprFormat;
 import com.top_logic.model.search.expr.query.QueryExecutor;
+import com.top_logic.model.search.script.ImplicitVariables;
 import com.top_logic.model.util.TLModelUtil;
 import com.top_logic.util.TLContext;
 import com.top_logic.util.model.ModelService;
@@ -98,9 +98,9 @@ public class TestGroupAddressConnections extends BasicTestCase {
 		TLObject ga1 = groupAddress(tastsensor, 1);
 		TLObject ga34 = groupAddress(tastsensor, 34);
 
-		QueryExecutor children = ViewScripts.compile(ExprFormat.INSTANCE.getValue("children",
+		QueryExecutor children = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("children",
 			viewScript(ADDRESSES_VIEW, "children")), List.of("project", "untypedOnly", "node"));
-		QueryExecutor label = ViewScripts.compile(ExprFormat.INSTANCE.getValue("label",
+		QueryExecutor label = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("label",
 			columnText(ADDRESSES_VIEW)), List.of("value"));
 
 		// 0/0/1: the Tastsensor sends with its object 0.
@@ -146,7 +146,7 @@ public class TestGroupAddressConnections extends BasicTestCase {
 		int originalAssociations = originalImage.getAssociationTable().data()[0] & 0xFF;
 		TLClassifier receive = DeviceSettings.defaultKind(actuator, channelA);
 		assertEquals("receive", receive.getName());
-		QueryExecutor connect = ViewScripts.compile(ExprFormat.INSTANCE.getValue("function",
+		QueryExecutor connect = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("function",
 			viewAttribute(CONNECT_VIEW, "execute-script", "function")), List.of("device", "address", "kind", "interface"));
 		TLObject connection;
 		try (Transaction tx = kb().beginTransaction()) {
@@ -167,7 +167,7 @@ public class TestGroupAddressConnections extends BasicTestCase {
 		assertTrue(association(wired.getAssociationTable(), 0, groupAddressIndex(wired.getAddressTable(), 1)));
 
 		// Remove it with the operation of the view's command: the address and the image are as before.
-		QueryExecutor remove = ViewScripts.compile(ExprFormat.INSTANCE.getValue("function",
+		QueryExecutor remove = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("function",
 			scriptContaining(ADDRESSES_VIEW, "deviceDisconnect")), List.of("connection"));
 		try (Transaction tx = kb().beginTransaction()) {
 			asRoot(Locale.ENGLISH, () -> remove.execute(connection));

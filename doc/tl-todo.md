@@ -1,12 +1,41 @@
 # Waiting for TopLogic
 
 Gaps of the React UI (`ehome/src/main/webapp/WEB-INF/views/`; paths below are relative to the app module `ehome/` unless they name `ehome-virtual/`) and
-workarounds in the ETS import, that the TopLogic version in use (8.0.0-alpha13.838) cannot close yet.
+workarounds in the ETS import, that the TopLogic version in use (8.1.0-alpha5) cannot close yet.
 Check each item when upgrading TopLogic (an upgrade happens only when the user asks for one). Every
 entry names its TL ticket and what to remove once the engine covers it; a gap whose workaround would
 not be minimal is left visible instead.
 
-State of the upgrade to 8.0.0-alpha13.838 (2026-12-05; the builds 835, 836 and 838, their tickets and
+State of the upgrade to 8.1.0-alpha5 (2026-12-24, from 8.0.0-alpha13.838; the migration guides of
+8.0.0-rc1 and 8.1.0-alpha1 to alpha5 on https://dev.top-logic.com/tl/content/releases/). Adapted:
+- the pages hand their name and selection to the chat dock through window channels of the shell:
+  `<feed-channel channel="window:...">` instead of `<page-selection>` and `<chat-channels>` (TL #30931),
+  and the dock shows the chat of the shell's channel `chatSession` (TL #30874);
+- `<composition-table>` is `<attribute-table>` (TL #30937); such a table offers the other attributes of
+  the row type as columns, and "Copy" per row (TL #30934);
+- the scripts of view elements are functions (TL #30084): `ScriptLabelControlProvider` has `ItemFunction`
+  properties, the tests compile with `ImplicitVariables`, `ViewCommandScan.expression` unwraps a script;
+- the default secret store of the engine is a chain itself: the Debian package's chain replaces it with
+  `config:override="true"`, checked by `bin/build-deb.sh` (TL #30859);
+- the personal access tokens of `/mcp` have `scope-prefix="agent-endpoints:"` (TL #30944); the group
+  `data.write` publishes `prepareUpload` (TL #30843), its addresses stay out of the access log of the
+  nginx example;
+- the pages an agent published are gone (`tl.ai.htmlpages`, TL #30783), and with them their entry in
+  `ehome.security.config.xml`; `fetch-remote-catalog` of the model catalog is gone (TL #30950).
+The first start migrates the database, which cannot be undone: it deletes the assistant's recorded
+sessions (chats and runs, TL #30801; the memories stay) and the pages it published (TL #30783), and moves
+binary values to tables of their own (TL #29715). Replayed on a copy of the development database of
+8.0.0-alpha13.838: no error, no recovered table, and a second start without a migration.
+Shipped, and their workarounds removed:
+- the chats and memories of the chat page are read from the account (TL #30818): the `rows` of `chats` in
+  E-Home's `tl-chat/albert.view.xml` are gone, `testNoViewScansProjects` covers the memories too;
+- a refused value stays in its in-place cell with the reason (TL #30821): the syntax of a decision cell
+  is an error again;
+- nothing to remove: TL #30728, #30729, #30795, #30796, #30797, #30799, #30800, #30819, #30820.
+`<data-grid>` shipped (TL #30666) but does not replace the grid of parameter blocks, see below (TL #31002).
+Still open: TL #29797 (in part), #29884, #30048, #30105, #30311, #31002.
+
+Before (8.0.0-alpha13.838, 2026-12-05; the builds 835, 836 and 838, their tickets and
 migration notes from the release pages `PREVIEW/TL_8.0.0-alpha13.835`, `.836` and `.838` of
 `TopLogic/tl-engine-7`). Breaking changes adapted:
 - a composition part no longer delegates to its container by default (TL #30641): every part type of
@@ -263,7 +292,7 @@ grant them to its users.
 Workaround in `WEB-INF/autoconf/ehome.security.config.xml`: `SecurityCoverageCheck` excludes these
 15 modules.
 
-Still open, checked on 8.0.0-alpha13.838.
+Still open, checked on 8.1.0-alpha5.
 
 **When fixed** (the engine covers or marks its own modules, or the check can be limited to the
 application's modules): remove `excluded-modules`.
@@ -276,7 +305,7 @@ the refusal only after the submit. Workaround in `projects/device-item.view.xml`
 inputs switch to their read-only form with `!canWrite($device)`, repeating the `<access>` check of
 their `<on-submit>` (haumacher/ehome #65).
 
-Still open, checked on 8.0.0-alpha13.838.
+Still open, checked on 8.1.0-alpha5.
 
 **When fixed** (the input follows the state of its submit command): remove the `!canWrite($device)`
 case of the input kind in `device-item.view.xml`.
@@ -298,12 +327,12 @@ for an installation in the cloud, without a workaround in the app: every logged-
 a token (an agent then acts with that account's rights, no more); there is no MCP wrapper (hence
 `bin/ehome-agent.py`). Since 8.0.0-alpha13.833 (TL #30367) the token is an access token of the
 application with the permission to observe or operate the user interface, and an admitted request
-records its use at most once a minute. Still open, checked on 8.0.0-alpha13.838.
+records its use at most once a minute. Still open, checked on 8.1.0-alpha5.
 
 **When fixed:** decide whether E-Home restricts issuing tokens (e.g. to `ehome.Installer`) with the
 rule the module offers, and replace `bin/ehome-agent.py` by the MCP wrapper.
 
-## A grid of views whose rows and columns follow data (TL #30633, TL #30666)
+## A grid of views whose rows and columns follow data (TL #31002)
 
 A parameter block laid out as a table (haumacher/ehome #232) shows a computed grid: rows and columns
 with headers from the program, each cell the editing view of a placement (`device-item.view.xml`).
@@ -314,101 +343,13 @@ table by `.ehomeTable` in `ehome.css` (wrappers `display: contents`, scoped with
 keeps its own boxes). The column widths of the program (`TableColumn#width`) are stored and exported
 but not applied.
 
-TL #30633 was closed as wontfix (2026-12-02) in favor of `<data-grid>` (TL #30666, in testing, not
-in 8.0.0-alpha13.838, which has only `<kanban-board>`): rows and columns from expressions with
-`row-label`/`column-label`, an object's cell from its `row` and `column` functions, and a `<card>` of
-any views per object, created like the items of an `<object-list>`. A placement of the block is then
-one card holding `device-item.view.xml` (a table in a cell, haumacher/ehome #239, included).
+`<data-grid>` (TL #30666, which TL #30633 was closed in favor of) places any view per object in rows and
+columns from data, but as a board of cards: every header shows the number of its cards, a grid without
+headers is not possible, and the columns share the width equally. TL #31002 asks for a plain form.
 
-**When available** (the upgrade that brings TL #30666): replace the four `device-table*.view.xml` by
-one `<data-grid>` (rows and columns of `deviceTable`, one card per placement) and remove the
-`.ehomeTable` rules from `ehome.css`. Check then: the widths of the program (`TableColumn#width`; the
-grid divides the width equally), the number of cards the headers show, and that `hide-empty-rows`/
-`hide-empty-columns` match the hidden rows and columns of the program.
-
-## The annotations of a model element in a table cell (TL #30728)
-
-A table showing model elements with their attribute `annotations`, such as a result of the script
-console listing types or attributes, shows "Annotations can only be edited on a model element, but
-the field is a com.top_logic.layout.form.model.AbstractFieldModel" in that column: the engine's
-editor of annotations (`AnnotationsFieldControlProvider`, registered for `tl.model:TLAnnotation`)
-needs the form field of an object and refuses the display of a value in a cell. No workaround in
-E-Home (an engine page; E-Home shows no annotations of its own).
-
-**When fixed:** nothing to remove; check that the script console shows the column.
-
-## The reason of a disabled command on the page of secrets (TL #30729)
-
-On the engine's page *Administration › System › Secrets*, which the Debian package uses to set a
-provider key (haumacher/ehome #243, `doc/debian.md`), the disabled commands "Set secret" and
-"Remove secret" show one sentence listing every possible reason (no name, an override, no writable
-store, a store in front holding the name) instead of the one that applies, e.g. that the key is set
-in `/etc/ehome/ehome.env`. The service knows it (`SecretStoreService#storeProblem`). No workaround in
-E-Home (an engine page).
-
-**When fixed:** nothing to remove; check that a key in `ehome.env` disables "Set secret" with the
-reason that the environment holds the name.
-
-## The assistant's model tools mislead a smaller model (TL #30795, #30796, #30797)
-
-With a smaller model (GLM-5.3-Flash) the assistant failed the question who works in the user's
-projects, through three defects of the engine's tools: `getInstance` silently leaves out the members
-the user sees only by attribute grants, which `query` lists (TL #30795); the cut in the middle of a long
-tool result drops whole modules from `outlineModel`, here `ehome.project` (TL #30796); `searchModel`
-finds nothing for several words that each find a hit (TL #30797). No workaround in E-Home beyond the
-assistant's prompt (`ehome.ai.config.xml`), which names the qualified member attributes of a project.
-
-**When fixed:** nothing to remove; ask the question again with a smaller model.
-
-## The assistant's dock has a fixed size (TL #30799)
-
-The docked assistant (`<chat-dock>`) opens as a card of at most 1100 × 800 px without a handle to
-resize it and without a size option. No workaround in E-Home (an engine control).
-
-**When fixed:** nothing to remove; check that the dock can be resized and keeps its size.
-
-## The assistant shows no token usage without a price (TL #30800)
-
-A run of the docked assistant shows its cost only for a model with a price; for the local
-(OpenAI-compatible) model it shows nothing of its input, output and cached tokens, though the run
-records them. No workaround in E-Home (an engine control).
-
-**When fixed:** nothing to remove; check that a run of the local model shows its tokens.
-
-## The chat page reads the chats and memories over all accounts (TL #30818)
-
-`tl-chat/albert.view.xml`, which the dock embeds, lists the chats of the account as
-`all(AgentSession)` filtered by the owner, and the memories as `all(UserMemory)` the same way: the
-cost grows with the chats of every account (haumacher/ehome #172). Workaround: E-Home's overlay of
-the page replaces the `rows` of the list `chats` (`config:ref="chats"`) with the read backwards
-from the account, otherwise the engine's expression (`TestTenantLookups#testChatRail`,
-`TestUserProjects#testNoViewScansProjects`). The list of the memories has no id and stays as the
-engine has it.
-
-**When fixed:** remove the `<data-list config:ref="chats">` from E-Home's `tl-chat/albert.view.xml`;
-add `tl.ai.execution:UserMemory` to the types per account of `testNoViewScansProjects`.
-
-## A derived field of a form shows a stale value (TL #30819)
-
-The timeline's "Days without switching" (`RuleTimeline#unplannedDays`, haumacher/ehome #251) is
-computed from the days of its plans; after a plan is saved, the timeline's form in display mode
-keeps the old value until the rule is selected again or the page reloaded. No workaround.
-
-**When fixed:** nothing to remove; check that the field follows a change of a plan's days.
-
-## Weekdays in random order (TL #30820)
-
-An unordered multiple reference to an enumeration (the days of a day plan `TimelinePlan#days`, the
-days of a schedule entry) shows its values in any order ("Samstag, Mittwoch, Montag") instead of
-the enumeration's. No workaround.
-
-**When fixed:** nothing to remove; check the plans' "Weekdays" and the schedule entries' days.
-
-## A value refused in an in-place table cell is lost without a reason (TL #30821)
-
-The grid of a rule's decision table (haumacher/ehome #249, `rules.view.xml`) is edited in place. When the model's constraint refuses a cell value, the engine shows "Speichern nicht möglich. Wertüberprüfung fehlgeschlagen." with an empty list, and the typed text is lost. Workaround: the syntax check of a decision cell (`DecisionCondition#text`, `DecisionValue#value`) is a warning, not an error. The cell keeps what was typed and shows its problem (tint and tooltip, `DecisionTables#fieldProblem`). The image refuses the table anyway.
-
-**When fixed:** the syntax of a cell may become an error again (`<rule-constraint syntax="true"/>` on both attributes, and the `isCell` branch in `DecisionTables#fieldProblem` goes).
+**When fixed** (TL #31002): replace the four `device-table*.view.xml` by one `<data-grid>` (rows and
+columns of `deviceTable`, one card per placement, no counts, no headers for a grid, the widths of
+`TableColumn#width`) and remove the `.ehomeTable` rules from `ehome.css`.
 
 ## Upstream tickets to follow
 
@@ -417,9 +358,4 @@ The grid of a rule's decision table (haumacher/ehome #249, `rules.view.xml`) is 
 - TL #30105: see above (a refused submit leaves its `<value-input>` editable).
 - TL #30048: see above (agent access: the follow-ups of the module).
 - TL #30311: see above (memory of a product import committed step by step).
-- TL #30666: see above (`<data-grid>` replaces the grid of parameter blocks).
-- TL #30728: see above (the annotations of a model element in a table cell).
-- TL #30729: see above (the reason of a disabled command on the page of secrets).
-- TL #30795, #30796, #30797: see above (the assistant's model tools mislead a smaller model).
-- TL #30799: see above (the assistant's dock has a fixed size).
-- TL #30800: see above (the assistant shows no token usage without a price).
+- TL #31002: see above (`<data-grid>` as a plain grid of inputs).

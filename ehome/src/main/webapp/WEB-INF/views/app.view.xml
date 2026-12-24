@@ -12,11 +12,10 @@
 	(ehome.security.config.xml); what it reads and changes is decided by the user's roles in the
 	projects (haumacher/ehome #152). An account outside these groups sees no launcher, as the run access
 	policy lets it run no agent. Each turn tells the agent which page is
-	open and what is selected on it: the pages write their name into the shell channel pageView and
-	their selection into pageSelection (<page-selection> in each page, published to the pages by
-	<chat-channels>). The dock shows the chat page of tl-chat (tl-chat/albert.view.xml: the list of
-	the account's chats, the conversation, the rail with what the agent presents); E-Home's overlay of
-	that page (WEB-INF/views/tl-chat/albert.view.xml) adds the open page to the context of each turn.
+	open and what is selected on it: the pages write their name into the window channel pageView and
+	their selection into pageSelection (<feed-channel> in each page). The dock shows the chat page of
+	tl-chat (tl-chat/albert.view.xml: the list of the account's chats, the conversation, the rail with
+	what the agent presents); E-Home's overlay of that page (WEB-INF/views/tl-chat/albert.view.xml) adds the open page to the context of each turn.
 -->
 <view xmlns:config="http://www.top-logic.com/ns/config/6.0">
 	<channels>
@@ -30,11 +29,15 @@
 		-->
 		<channel name="assistantBadge"/>
 		<channel name="assistantOpen"/>
-		<!-- The page on screen and its selection, written by the pages (<page-selection>). -->
-		<channel name="pageView"/>
-		<channel name="pageSelection"/>
+		<!-- The conversation of the dock, on which its launcher reports. -->
+		<channel name="chatSession" init="chatNew()"/>
 	</channels>
 	<app-shell>
+		<window-channels>
+			<!-- The page on screen and its selection, written by the pages (<feed-channel>). -->
+			<channel name="pageView"/>
+			<channel name="pageSelection"/>
+		</window-channels>
 		<content>
 			<sidebar active-item="projects">
 				<header config:override="true">
@@ -150,11 +153,11 @@
 			</app-bar>
 		</header>
 		<footer>
-			<chat-channels channels="pageView, pageSelection"/>
 			<switch input="assistantAllowed">
 				<case test="$assistantAllowed">
 					<chat-dock badge="assistantBadge"
 						icon="css:bi bi-stars"
+						input="chatSession"
 						open-channel="assistantOpen"
 					>
 						<label>
@@ -162,8 +165,9 @@
 							<de>Assistent</de>
 						</label>
 						<view-ref view="tl-chat/albert.view.xml">
-							<bind channel="pageView" to="pageView"/>
-							<bind channel="pageSelection" to="pageSelection"/>
+							<bind channel="chatSession" to="chatSession"/>
+							<bind channel="pageView" to="window:pageView"/>
+							<bind channel="contextObject" to="window:pageSelection"/>
 							<bind channel="railBadge" to="assistantBadge"/>
 							<bind channel="chatShown" to="assistantOpen"/>
 						</view-ref>

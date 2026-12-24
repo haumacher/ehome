@@ -24,11 +24,11 @@ import com.top_logic.knowledge.service.PersistencyLayer;
 import com.top_logic.knowledge.service.Transaction;
 import com.top_logic.knowledge.wrap.person.PersonManager;
 import com.top_logic.layout.provider.LabelProviderService;
-import com.top_logic.layout.view.channel.ViewScripts;
 import com.top_logic.model.TLEnumeration;
 import com.top_logic.model.TLObject;
 import com.top_logic.model.search.expr.config.ExprFormat;
 import com.top_logic.model.search.expr.query.QueryExecutor;
+import com.top_logic.model.search.script.ImplicitVariables;
 import com.top_logic.model.util.TLModelUtil;
 import com.top_logic.util.model.ModelService;
 
@@ -141,11 +141,11 @@ public class TestDatapointEffect extends BasicTestCase {
 			Interface placed = GroupAddressConnections.object(connection);
 			TLObject press = function(project, "button", "Taste", Map.of("press", key));
 
-			QueryExecutor objectProblem = ViewScripts.compile(ExprFormat.INSTANCE.getValue("expr",
+			QueryExecutor objectProblem = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("expr",
 				"deviceObjectProblem($device, $object)"), List.of("device", "object"));
-			QueryExecutor deviceProblems = ViewScripts.compile(ExprFormat.INSTANCE.getValue("expr",
+			QueryExecutor deviceProblems = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("expr",
 				"deviceConnectionProblems($device)"), List.of("device"));
-			QueryExecutor senders = ViewScripts.compile(ExprFormat.INSTANCE.getValue("expr",
+			QueryExecutor senders = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("expr",
 				"groupAddressSenders($address)"), List.of("address"));
 
 			// In effect: the key sends, nothing to report.

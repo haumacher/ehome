@@ -17,8 +17,8 @@ rules, functions, schedules and pages follow in #128.
   rename, delete), the conversation, and a rail with what the agent presents (tables, charts, forms),
   its plan, its sources and what it remembers. E-Home's overlay of that page
   (`WEB-INF/views/tl-chat/albert.view.xml`) only adds the open page to the context of each turn. Every turn tells the agent the open page and what is
-  selected on it (`<turn-context>`): each page writes its name and its selection into the shell's
-  channels `pageView` and `pageSelection` (`<page-selection>`), so "this device" and "this project"
+  selected on it (`<turn-context>`): each page writes its name and its selection into the window
+  channels `pageView` and `pageSelection` of the shell (`<feed-channel>`), so "this device" and "this project"
   work.
 - **The agent** is the engine's chat agent `TL_SingleAgent` ("Albert") with E-Home's application
   context (`WEB-INF/autoconf/ehome.ai.config.xml`): E-Home's terms (project, line, device,
@@ -294,7 +294,9 @@ What the endpoint publishes (`<exposed-tools>`): the tool groups `model.read`, `
 account exactly as in the chat: a viewer's client reads and is refused every writing tool. The tool
 list (`tools/list`) names only the published tools the caller's groups grant; since every account
 holds `data.write` and the role in each project decides per object, a viewer's client still lists the
-writing tools, and is refused them in the projects it only views.
+writing tools, and is refused them in the projects it only views. The group `data.write` contains
+`prepareUpload`, which gives a client a one-time address below `/ehome/mcp-upload/` to send a file to
+(the proxy keeps these addresses out of its log, `doc/debian.md`).
 
 An MCP call has nobody in E-Home to approve it: it is a background run, capped by the policy's
 `<background-allowlist>`, which admits `model.read`, `data.read` and `data.write`. An installer's

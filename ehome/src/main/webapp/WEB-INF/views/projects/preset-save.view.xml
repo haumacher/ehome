@@ -105,14 +105,14 @@
 					<field attribute="purpose"/>
 					<field attribute="kind"/>
 					<field attribute="operations"/>
-					<composition-table attribute="objects">
+					<attribute-table attribute="objects">
 						<columns>
 							<column attribute="label"
 								width="320"
 							/>
 							<column attribute="role"/>
 						</columns>
-					</composition-table>
+					</attribute-table>
 					<commands>
 						<generic-command
 							image="css:bi bi-bookmark-check"

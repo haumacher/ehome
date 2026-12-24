@@ -101,7 +101,7 @@
 			expr="if($target == null, #('Choose an address in the table or enter one.'@en, 'Eine Adresse in der Tabelle wählen oder eingeben.'@de), if($target['problem'] != null, $target['problem'], $target['label']))"
 			inputs="target"
 		/>
-		<!-- The name of this page for the assistant (app.view.xml, <page-selection> below). -->
+		<!-- The name of this page for the assistant (app.view.xml, <feed-channel> below). -->
 		<derived-channel name="assistantPage"
 			expr="'Project, tab Monitor'"
 		/>
@@ -117,17 +117,14 @@
 				unit="%"
 			>
 				<!-- What the assistant is told about this page: its name and its selection (app.view.xml). -->
-				<page-selection to="pageView">
-					<inputs>
-						<input channel="assistantPage"/>
-					</inputs>
-				</page-selection>
-				<page-selection to="pageSelection">
-					<inputs>
-						<input channel="selectedRecording"/>
-						<input channel="project"/>
-					</inputs>
-				</page-selection>
+				<feed-channel
+					channel="window:pageView"
+					inputs="assistantPage"
+				/>
+				<feed-channel
+					channel="window:pageSelection"
+					inputs="selectedRecording, project"
+				/>
 				<panel>
 					<title>
 						<en>Group monitor</en>

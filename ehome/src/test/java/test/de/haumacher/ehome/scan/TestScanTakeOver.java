@@ -40,7 +40,6 @@ import com.top_logic.knowledge.service.PersistencyLayer;
 import com.top_logic.knowledge.service.Transaction;
 import com.top_logic.knowledge.wrap.person.PersonManager;
 import com.top_logic.layout.provider.LabelProviderService;
-import com.top_logic.layout.view.channel.ViewScripts;
 import com.top_logic.layout.view.command.OpenDialogAction;
 import com.top_logic.layout.view.job.JobState;
 import com.top_logic.layout.view.job.JobStatus;
@@ -49,6 +48,7 @@ import com.top_logic.model.TLClassifier;
 import com.top_logic.model.TLObject;
 import com.top_logic.model.search.expr.config.ExprFormat;
 import com.top_logic.model.search.expr.query.QueryExecutor;
+import com.top_logic.model.search.script.ImplicitVariables;
 import com.top_logic.model.util.TLModelUtil;
 import com.top_logic.util.Resources;
 import com.top_logic.util.model.ModelService;
@@ -322,7 +322,7 @@ public class TestScanTakeOver extends BasicTestCase {
 		// The derived channel of the devices view the dialog's line starts with.
 		Element channel = element(DEVICES, "derived-channel", "name", "scanLine");
 		assertEquals("selected", channel.getAttribute("inputs"));
-		QueryExecutor scanLine = ViewScripts.compile(ExprFormat.INSTANCE.getValue("expr", channel.getAttribute("expr")),
+		QueryExecutor scanLine = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("expr", channel.getAttribute("expr")),
 			List.of("selected"));
 		assertEquals("1.3", scanLine.execute(line));
 		assertNull(scanLine.execute(area));
@@ -339,7 +339,7 @@ public class TestScanTakeOver extends BasicTestCase {
 		assertEquals("scanLine", dialog.getBindings().get(0).getTo().getChannelName());
 		Element field = element(VIEW, "channel", "name", "line");
 		assertEquals("startLine", field.getAttribute("inputs"));
-		QueryExecutor init = ViewScripts.compile(ExprFormat.INSTANCE.getValue("init", field.getAttribute("init")),
+		QueryExecutor init = ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("init", field.getAttribute("init")),
 			List.of("startLine"));
 		assertEquals("1.3", init.execute("1.3"));
 		assertNull(init.execute((Object) null));

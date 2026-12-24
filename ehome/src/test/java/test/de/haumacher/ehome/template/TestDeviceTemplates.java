@@ -37,10 +37,10 @@ import com.top_logic.knowledge.service.PersistencyLayer;
 import com.top_logic.knowledge.service.Transaction;
 import com.top_logic.knowledge.wrap.person.PersonManager;
 import com.top_logic.layout.provider.LabelProviderService;
-import com.top_logic.layout.view.channel.ViewScripts;
 import com.top_logic.model.TLObject;
 import com.top_logic.model.search.expr.config.ExprFormat;
 import com.top_logic.model.search.expr.query.QueryExecutor;
+import com.top_logic.model.search.script.ImplicitVariables;
 import com.top_logic.util.error.TopLogicException;
 import com.top_logic.util.model.ModelService;
 
@@ -193,7 +193,7 @@ public class TestDeviceTemplates extends BasicTestCase {
 			TLObject ofItsSize = DeviceTemplates.typeChoices(unconnected).get(0);
 			setTypes(unconnectedOverlay, ofItsSize);
 			assertEquals(ofItsSize, ObjectTypes.effective(device, unconnected));
-			QueryExecutor create = ViewScripts.compile(
+			QueryExecutor create = ImplicitVariables.compile(
 				ExprFormat.INSTANCE.getValue("function", "deviceObjectConnectorCreate($device, $item)"),
 				List.of("device", "item"));
 			TLObject created;
@@ -267,7 +267,7 @@ public class TestDeviceTemplates extends BasicTestCase {
 			String text = nodes.item(n).getTextContent();
 			if (text.contains("untypedOnly")) {
 				QueryExecutor rows =
-					ViewScripts.compile(ExprFormat.INSTANCE.getValue("rows", text), List.of("untypedOnly", "project"));
+					ImplicitVariables.compile(ExprFormat.INSTANCE.getValue("rows", text), List.of("untypedOnly", "project"));
 				return new ArrayList<>((Collection<?>) asRoot(() -> rows.execute(Boolean.TRUE, project)));
 			}
 		}

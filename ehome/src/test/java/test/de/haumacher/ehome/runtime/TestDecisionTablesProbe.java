@@ -19,11 +19,13 @@ import com.top_logic.knowledge.service.PersistencyLayer;
 import com.top_logic.knowledge.service.Transaction;
 import com.top_logic.knowledge.wrap.person.PersonManager;
 import com.top_logic.layout.provider.LabelProviderService;
+import com.top_logic.layout.react.control.CommandErrors;
 import com.top_logic.model.TLClass;
 import com.top_logic.model.TLEnumeration;
 import com.top_logic.model.TLObject;
 import com.top_logic.model.util.TLModelUtil;
 import com.top_logic.util.Resources;
+import com.top_logic.util.error.TopLogicException;
 import com.top_logic.util.model.ModelService;
 
 import de.haumacher.ehome.knx.GA;
@@ -197,18 +199,24 @@ public class TestDecisionTablesProbe extends BasicTestCase {
 	}
 
 	/**
-	 * A cell that does not parse is stored as typed (the grid edits in place), shown as the cell's
-	 * problem, and the image is refused.
+	 * A cell that does not parse is refused with the reason, for a condition and for a value; the
+	 * stored text stays (haumacher/ehome #249).
 	 */
-	public void testBadCellStored() throws Exception {
+	public void testBadCellRefused() throws Exception {
 		DecisionRow row = _table.getRows().get(1);
-		try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
-			DecisionTables.setCellText(row, _jahreszeit, "< <");
-			tx.commit();
+		for (TLObject column : List.of(_jahreszeit, _table.getOutputs().iterator().next())) {
+			String before = DecisionTables.cellText(row, column);
+			try (Transaction tx = PersistencyLayer.getKnowledgeBase().beginTransaction()) {
+				DecisionTables.setCellText(row, column, "< <");
+				tx.commit();
+				fail("The cell does not parse.");
+			} catch (TopLogicException expected) {
+				String problems = CommandErrors.text(expected);
+				assertTrue(problems, problems.contains("Not in the rule language"));
+			}
+			assertEquals(before, DecisionTables.cellText(row, column));
+			assertNull(DecisionTables.cellProblem(row, column));
 		}
-		assertEquals("< <", DecisionTables.cellText(row, _jahreszeit));
-		assertNotNull(DecisionTables.cellProblem(row, _jahreszeit));
-		assertFalse(RuntimeImage.build(_project, 1, NIGHT).validate().isValid());
 	}
 
 	/** A deleted input takes its cells along; the table still compiles and validates. */

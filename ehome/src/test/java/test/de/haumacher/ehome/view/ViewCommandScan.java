@@ -191,10 +191,35 @@ public class ViewCommandScan {
 				result.add(polymorphic.getImplementationClass().getSimpleName());
 			}
 			if (action instanceof ExecuteScriptAction.Config script) {
-				writingFunctions(script.getFunction(), result);
+				writingFunctions(expression(script.getFunction()), result);
 			}
 		}
 		return result;
+	}
+
+	/**
+	 * The TL-Script expression the given function of a view is implemented by: a script property is
+	 * configured as implementation of a function interface, with its expression in the property of the
+	 * method. Fails for a function that is no script, so that no scan passes over one.
+	 *
+	 * @param function
+	 *        The configured function, <code>null</code> for none.
+	 * @return The expression, <code>null</code> for no function.
+	 */
+	public static Expr expression(ConfigurationItem function) {
+		if (function == null) {
+			return null;
+		}
+		List<Expr> result = new ArrayList<>();
+		for (PropertyDescriptor property : function.descriptor().getProperties()) {
+			if (Expr.class.isAssignableFrom(property.getType()) && function.value(property) instanceof Expr expression) {
+				result.add(expression);
+			}
+		}
+		if (result.size() != 1) {
+			throw new AssertionError("Not implemented by one expression: " + function + " (" + function.location() + ")");
+		}
+		return result.get(0);
 	}
 
 	/**

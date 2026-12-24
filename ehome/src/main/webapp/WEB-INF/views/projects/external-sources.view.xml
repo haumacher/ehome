@@ -17,25 +17,21 @@
 		<channel name="project"/>
 		<channel name="source"/>
 		<channel name="binding"/>
-		<!-- The name of this page for the assistant (app.view.xml, <page-selection> below). -->
+		<!-- The name of this page for the assistant (app.view.xml, <feed-channel> below). -->
 		<derived-channel name="assistantPage"
 			expr="'Project, tab External sources'"
 		/>
 	</channels>
 	<panel>
 		<!-- What the assistant is told about this page: its name and its selection (app.view.xml). -->
-		<page-selection to="pageView">
-			<inputs>
-				<input channel="assistantPage"/>
-			</inputs>
-		</page-selection>
-		<page-selection to="pageSelection">
-			<inputs>
-				<input channel="binding"/>
-				<input channel="source"/>
-				<input channel="project"/>
-			</inputs>
-		</page-selection>
+		<feed-channel
+			channel="window:pageView"
+			inputs="assistantPage"
+		/>
+		<feed-channel
+			channel="window:pageSelection"
+			inputs="binding, source, project"
+		/>
 		<title>
 			<en>External sources</en>
 			<de>Externe Quellen</de>

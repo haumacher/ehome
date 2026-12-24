@@ -25,6 +25,7 @@ import test.de.haumacher.ehome.runtime.ControllerFixture;
 import test.de.haumacher.ehome.view.ViewCommandScan;
 
 import com.top_logic.base.security.device.TLSecurityDeviceManager;
+import com.top_logic.base.security.util.Secret;
 import com.top_logic.base.services.InitialGroupManager;
 import com.top_logic.base.services.InitialRolesManager;
 import com.top_logic.basic.config.ConfigurationItem;
@@ -834,7 +835,7 @@ public class TestAccessRights extends BasicTestCase {
 		result.setClientName(client);
 		result.setResource("http://localhost/ehome/mcp");
 		result.setCreatedAt(new Date());
-		result.setCodeHash("ehomeTestAccessRights-" + client);
+		result.setCodeHash(Secret.of("ehomeTestAccessRights-" + client));
 		return result;
 	}
 

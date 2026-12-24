@@ -6,7 +6,7 @@
 <view>
 	<channels>
 		<channel name="navPath"/>
-		<!-- The name of this page for the assistant (app.view.xml, <page-selection> below). -->
+		<!-- The name of this page for the assistant (app.view.xml, <feed-channel> below). -->
 		<derived-channel name="assistantPage"
 			expr="'Projects'"
 		/>
@@ -14,11 +14,10 @@
 
 	<stack>
 		<!-- What the assistant is told about this page: its name and its selection (app.view.xml). -->
-		<page-selection to="pageView">
-			<inputs>
-				<input channel="assistantPage"/>
-			</inputs>
-		</page-selection>
+		<feed-channel
+			channel="window:pageView"
+			inputs="assistantPage"
+		/>
 		<slot-content to="appbar-content">
 			<tile-breadcrumb path="navPath">
 				<home-label>

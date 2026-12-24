@@ -3,7 +3,6 @@
  */
 package de.haumacher.ehome.view;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
@@ -23,12 +22,10 @@ import com.top_logic.layout.react.control.table.ReactResourceCellControl;
 import com.top_logic.layout.react.controlprovider.ReactControlProvider;
 import com.top_logic.layout.view.ViewContext;
 import com.top_logic.layout.view.channel.ChannelInputs;
-import com.top_logic.layout.view.channel.InputRef;
 import com.top_logic.layout.view.channel.Inputs;
+import com.top_logic.layout.view.channel.ItemFunction;
+import com.top_logic.layout.view.channel.Supplies;
 import com.top_logic.layout.view.channel.ViewChannel;
-import com.top_logic.layout.view.channel.ViewScripts;
-import com.top_logic.model.search.expr.config.dom.Expr;
-import com.top_logic.model.search.expr.query.QueryExecutor;
 
 /**
  * Display of a node of a <code>&lt;tree&gt;</code> (its <code>nodeContent</code>) with a label
@@ -88,7 +85,8 @@ public class ScriptLabelControlProvider implements ReactControlProvider {
 		 */
 		@Name(LABEL)
 		@Nullable
-		Expr getLabel();
+		@Supplies(VALUE)
+		PolymorphicConfiguration<? extends ItemFunction> getLabel();
 
 		/**
 		 * Expression computing the CSS class of a node from its object (the variable
@@ -96,7 +94,8 @@ public class ScriptLabelControlProvider implements ReactControlProvider {
 		 */
 		@Name(CSS_CLASS)
 		@Nullable
-		Expr getCssClass();
+		@Supplies(VALUE)
+		PolymorphicConfiguration<? extends ItemFunction> getCssClass();
 
 		/**
 		 * Expression computing a picture of a node from its object (the variable
@@ -105,19 +104,20 @@ public class ScriptLabelControlProvider implements ReactControlProvider {
 		 */
 		@Name(IMAGE)
 		@Nullable
-		Expr getImage();
+		@Supplies(VALUE)
+		PolymorphicConfiguration<? extends ItemFunction> getImage();
 	}
 
-	/** The variable holding the object of the node, behind the inputs. */
+	/** The variable holding the object of the node. */
 	private static final String VALUE = "value";
 
 	private final Config _config;
 
-	private final QueryExecutor _label;
+	private final ItemFunction _label;
 
-	private final QueryExecutor _cssClass;
+	private final ItemFunction _cssClass;
 
-	private final QueryExecutor _image;
+	private final ItemFunction _image;
 
 	/**
 	 * Creates a {@link ScriptLabelControlProvider} from configuration.
@@ -125,11 +125,9 @@ public class ScriptLabelControlProvider implements ReactControlProvider {
 	@CalledByReflection
 	public ScriptLabelControlProvider(InstantiationContext context, Config config) {
 		_config = config;
-		List<String> variables = new ArrayList<>(InputRef.names(config.getInputs()));
-		variables.add(VALUE);
-		_label = ViewScripts.compileOptional(config.getLabel(), variables);
-		_cssClass = ViewScripts.compileOptional(config.getCssClass(), variables);
-		_image = ViewScripts.compileOptional(config.getImage(), variables);
+		_label = context.getInstance(config.getLabel());
+		_cssClass = context.getInstance(config.getCssClass());
+		_image = context.getInstance(config.getImage());
 	}
 
 	@Override
@@ -185,8 +183,8 @@ public class ScriptLabelControlProvider implements ReactControlProvider {
 		};
 	}
 
-	private static Object evaluate(QueryExecutor function, List<ViewChannel> inputs, Object object) {
-		return function.execute(ChannelInputs.arguments(inputs, object));
+	private Object evaluate(ItemFunction function, List<ViewChannel> inputs, Object object) {
+		return function.apply(ChannelInputs.values(_config.getInputs(), inputs), object);
 	}
 
 }

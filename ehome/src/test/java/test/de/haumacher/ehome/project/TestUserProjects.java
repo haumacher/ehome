@@ -232,7 +232,8 @@ public class TestUserProjects extends BasicTestCase {
 	 * this one, nobody else; for an E-Home administrator, who is no member, the same - nobody.
 	 */
 	public void testAccountsOffered() {
-		Expr options = valueInput("projects/member-add.view.xml", "account").getOptions();
+		Expr options =
+			ViewCommandScan.expression(valueInput("projects/member-add.view.xml", "account").getOptions());
 		assertEquals(Set.of(_viewer), offered(_owner, options, _b));
 		assertEquals(Set.of(_owner, _editor, _viewer), offered(_user, options, _a));
 		assertEquals("No other project.", Set.of(), offered(_viewer, options, _c));
@@ -264,14 +265,15 @@ public class TestUserProjects extends BasicTestCase {
 	/**
 	 * No expression of a view of the app reads all objects of a type a project consists of: neither
 	 * <code>all()</code> of the project, of a type a project holds (in its compositions, at any
-	 * depth), nor of a generalization of one of them; nor all accounts or all conversations of the
-	 * assistant (haumacher/ehome #172).
+	 * depth), nor of a generalization of one of them; nor all accounts, all conversations or
+	 * all memories of the assistant (haumacher/ehome #172).
 	 */
 	public void testNoViewScansProjects() throws IOException {
 		Set<TLClass> projectTypes = projectTypes();
-		// Neither the objects that grow with the accounts (haumacher/ehome #172): the accounts and the
-		// conversations of the assistant, read backwards from the account instead.
-		for (String perAccount : List.of("tl.accounts:Person", "tl.ai.execution:AgentSession")) {
+		// Neither the objects that grow with the accounts (haumacher/ehome #172): the accounts, the
+		// conversations and the memories of the assistant, read backwards from the account instead.
+		for (String perAccount : List.of("tl.accounts:Person", "tl.ai.execution:AgentSession",
+			"tl.ai.execution:UserMemory")) {
 			projectTypes.addAll(TLModelUtil.getReflexiveTransitiveSpecializations((TLClass) TLModelUtil.findType(perAccount)));
 		}
 		List<String> scans = new ArrayList<>();
@@ -353,7 +355,7 @@ public class TestUserProjects extends BasicTestCase {
 	private static Object evalChannel(String name, String search) {
 		for (ConfigurationItem item : ViewCommandScan.items(load(OVERVIEW))) {
 			if (item instanceof DerivedChannelConfig channel && name.equals(channel.getName())) {
-				return QueryExecutor.compile(channel.getExpr(), List.of("search")).execute(search);
+				return QueryExecutor.compile(ViewCommandScan.expression(channel.getExpr()), List.of("search")).execute(search);
 			}
 		}
 		throw new AssertionError("No channel " + name + " in " + OVERVIEW);
