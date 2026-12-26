@@ -29,7 +29,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
+
+      # Not the cache of setup-java: it is found for the same pom.xml files only, so every release,
+      # which changes their version, would download everything again and fail when Maven Central
+      # limits the requests of the runner (429). Here the latest cache of master serves then.
+      # It holds the Maven distribution of the wrapper as well.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper/dists
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-
 
       # The resource bundles are committed: no machine translation (it needs a DeepL key) in CI.
       # The download of the Maven distribution from Maven Central fails now and then on the runners
