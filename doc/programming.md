@@ -638,7 +638,7 @@ Start with the actuator 1.3.5: no stamps, no skipped step, the hardware type che
 3. Start an app with writing switched on, e.g.
    `./mvnw exec:java -Dtl.port=8081 -Dtl_ehome_programming_write_enabled=true` (with its own data dir:
    environment `h2_name` and `tl_storage_path`).
-4. Import `ehome/samples/KNX-Testsystem.knxproj`; set the project's gateway to `192.0.2.10:3671`.
+4. Import `ehome/samples/KNX-Testsystem.knxproj`; set the project's gateway to the address in `~/.config/homecontrol/knx-test-gateway`.
 5. Actuator → "Programmierung" → "Mit dem Gerät vergleichen": every block identical.
 6. Read the plan; then "Herunterladen", confirm the dialog naming 1.3.5 and the gateway of the test system.
    The download takes about 20-40 s. During it, the actuator does not switch.
