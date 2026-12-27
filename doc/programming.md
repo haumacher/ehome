@@ -22,9 +22,9 @@ does, how to run the first real download on the test system, and how to recover 
   `tl_ehome_local_network=false` (a hosted instance, `doc/debian.md`) the project's gateway address is
   kept but every connection to it is refused, and "Gateway wählen" offers only the project's
   controllers: the path through a controller is what stays available.
-- **The test system only.** The test system is reached through the IP router 192.168.178.81:3671
-  (MAC 00-24-6D-01-58-64). The other router the search finds, "KNX IP Router 750", is the home
-  installation: never choose it as the gateway of a project you program or compare.
+- **The test system only.** Connect only to the address in
+  `~/.config/homecontrol/knx-test-gateway`. Every other router the search finds is off limits: it
+  runs a home. Never choose it as the gateway of a project you program or compare.
 - Comparing never writes: it reads the device descriptor, the program version, the load states
   (through properties on mask 7.5, the bytes B6EA-B6ED on mask 7.1) and the memory of every block of
   the image.
@@ -33,9 +33,9 @@ does, how to run the first real download on the test system, and how to recover 
 
 Project → tab "Geräte" → a device → tab "Programmierung":
 
-- "Gateway wählen": the project's path to the bus, shown above as "Gateway 192.168.178.81:3671" or
-  "Controller homecontrol-f883ec": a gateway (`Project#gateway`), entered (`192.168.178.81` or
-  `192.168.178.81:3671`) or taken from a search, or one of the project's enrolled controllers
+- "Gateway wählen": the project's path to the bus, shown above as "Gateway 192.0.2.10:3671" or
+  "Controller homecontrol-f883ec": a gateway (`Project#gateway`), entered (`192.0.2.10` or
+  `192.0.2.10:3671`) or taken from a search, or one of the project's enrolled controllers
   (`Project#programmingController`). The two are exclusive: "Übernehmen" sets the one chosen and
   clears the other.
 - The plan of the full download: every operation with its step of the load procedure, its
@@ -68,7 +68,7 @@ Project → tab "Geräte" → a device → tab "Programmierung":
   written again completely and verified as before. A genuine answer of the device (a short read, a
   verification differing) still fails as before.
 - "Herunterladen": asks for confirmation naming the device, its address and the path ("über Gateway
-  192.168.178.81:3671" or "über Controller homecontrol-f883ec"), then appends the device to the
+  192.0.2.10:3671" or "über Controller homecontrol-f883ec"), then appends the device to the
   project's queue (below), which runs the plan with progress in its row and keeps the report: success
   (operations, duration) or the failing operation with the device's answer. On success the device records the download (`loaded`, `lastDownload`) and,
   for a full download, the revision of the project data the plan was computed from
@@ -240,7 +240,7 @@ alike: the comparison, the download, the individual address, the scan, the read-
 ## Comparing (safe)
 
 1. Start an app (any port), log in, import the project of the test system.
-2. Set the project's gateway to `192.168.178.81:3671`.
+2. Set the project's gateway to the address in `~/.config/homecontrol/knx-test-gateway`.
 3. On a device's tab "Programmierung" press "Mit dem Gerät vergleichen".
 
 Result of 2026-10-11 against the test system with `ehome/samples/EHomeDemo.knxproj` (the devices hold the
@@ -634,13 +634,13 @@ Start with the actuator 1.3.5: no stamps, no skipped step, the hardware type che
 
 1. Make sure ETS can restore the devices: the ETS project of the test system is at hand and was
    last downloaded from that project.
-2. Stop nothing of the home installation; connect only to 192.168.178.81.
+2. Stop nothing of the home installation; connect only to the address in `~/.config/homecontrol/knx-test-gateway`.
 3. Start an app with writing switched on, e.g.
    `./mvnw exec:java -Dtl.port=8081 -Dtl_ehome_programming_write_enabled=true` (with its own data dir:
    environment `h2_name` and `tl_storage_path`).
-4. Import `ehome/samples/KNX-Testsystem.knxproj`; set the project's gateway to `192.168.178.81:3671`.
+4. Import `ehome/samples/KNX-Testsystem.knxproj`; set the project's gateway to `192.0.2.10:3671`.
 5. Actuator → "Programmierung" → "Mit dem Gerät vergleichen": every block identical.
-6. Read the plan; then "Herunterladen", confirm the dialog naming 1.3.5 and 192.168.178.81:3671.
+6. Read the plan; then "Herunterladen", confirm the dialog naming 1.3.5 and the gateway of the test system.
    The download takes about 20-40 s. During it, the actuator does not switch.
 7. The row of the actuator in the queue says "Fertig" ("Bericht" shows the report); compare again: every block identical. Switch a channel on the bus
    (wall switch or ETS group monitor) to see the actuator work.
@@ -749,7 +749,7 @@ choice "Suchen nach" stays on "Geräte im Programmiermodus". Everything here onl
   gateway. **Not yet executed against a real device**: tested only against the mock; the first real
   toggle is the user's decision.
 
-Result of 2026-10-11 on the test system (gateway 192.168.178.81:3671, line 1.3, into an empty
+Result of 2026-10-11 on the test system (line 1.3, into an empty
 project on an own app instance with the catalog of `ehome/samples/KNX-Testsystem.knxproj`):
 
 - 1.3.1 through local device management: EIBMARKT (M-006A), serial 00C5:0101BC95, order info

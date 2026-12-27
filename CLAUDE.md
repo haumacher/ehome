@@ -38,6 +38,13 @@ The method is the personal skills `dev-workflow` and `spec-round` (`~/.claude/sk
 - Gate, in the root: `./mvnw checkstyle:check`, `./mvnw install -DskipTests=false` (`clean install` after a merge or an engine upgrade), `bin/slowest-tests.py`. Budget: the app's suite 150 s, the tooling's 36 s, a new test class 5 s.
 - The fixtures `TestDetails.knxproj` and `TestDynamic.knxproj` change only through `ehome/src/test/fixtures/make-fixtures.py`.
 - Ledger of engine gaps: `doc/tl-todo.md` with the TL Trac tickets (written in the engine's terms, without E-Home); ideas put off in a specification round: `doc/ideas.md`.
+- **E-Home fully replaces ETS**, for any installation, not only the owner's. A missing ETS construct is built completely; a device or parameter is never made read-only or refused to avoid the work. No step relies on ETS having computed something: imported data is at most a check of E-Home's own result, and ETS an outside reference in tests.
+- **The owner's house is read-only**: no rule or setting saved in the production project, no bus access, no deployment without an explicit yes to that very change. Propose one short change and wait.
+- **KNX in development**: connect only to the address in `~/.config/homecontrol/knx-test-gateway`. Every other router is off limits, also one found on the network; if the file is missing, ask. Writing to the devices of the test system needs no question.
+- **Release** E-Home and the firmware together, once no issue of either tracker is actionable. A defect in production is fixed and tested on the affected controller with a test build, not released on its own.
+- **Private projects** in `~/incoming` (the house, `ETS6-Demo`) serve for checks only: never in the repository, a sample or a fixture, never programmed. The demo and the samples may be imported into the local app without asking.
+- **UI texts**: one `ResKey` per whole sentence, never a sentence put together from words. The build translates new German keys by machine, and again when the English text changes: read the diff of `messages_de.properties` after it and correct it. The texts of TL-Script functions come from their Javadoc; correct them there.
+- TL Trac tickets on AI topics (`tl-ai-*`, `tl-chat`, agent tools, MCP) get the keyword `AI`.
 - `curl -sf http://localhost:8080/admin/stop` ends Jetty, not the Maven JVM of `exec:java`: kill the pid that held the port.
 - Nothing computes over the data of all projects (assume 10 000 of them).
 
@@ -58,7 +65,7 @@ The method is the personal skills `dev-workflow` and `spec-round` (`~/.claude/sk
 - A display text naming a datapoint (group address, application or Zigbee datapoint, rule parameter) names it as `Name (id)`, the id alone without a name, through the one helper `runtime.DatapointNames` (`format`, `name`, `datapoint`, `reference`, `labels` for texts written outside a request such as the simulation's timeline, and `expression`/`message` for rule expressions, whose references it finds with `RuleText`'s parser; haumacher/ehome #113). Input fields keep the rule language; the controller's own texts (the logs of its port in the simulation, the refusals of the image loaders, which know only ids) stay as they are.
 - A changed `.view.xml` is not picked up by a running app; restart it. `TestViewsLoad` (in each module) loads and instantiates every view, so a configuration error of a view fails the suite.
 - `doc/knx/schema-coverage.md` tracks which parts of the KNX project schema the model covers; extend the model there in its own terms, not as a copy of the XML.
-- `doc/tl-todo.md` lists the gaps that wait for a newer TopLogic version (tree tables, Excel export, TL #29791). Engine gaps and defects get a TL ticket, a minimal workaround (or none, leaving the problem visible) and an entry there. A TopLogic upgrade happens only when the user asks for one; then check every entry and undo the workarounds whose fix has shipped. Do not look for newer engine versions or poll the tickets on your own.
+- `doc/tl-todo.md` lists the gaps that wait for a newer TopLogic version (tree tables, Excel export, TL #29791). Engine gaps and defects get a TL ticket and an entry there; no workaround unless the user asks for one. A TopLogic upgrade happens only when the user asks for one; then check every entry and undo the workarounds whose fix has shipped. Do not look for newer engine versions or poll the tickets on your own.
 
 ## Stale files (ignore)
 
